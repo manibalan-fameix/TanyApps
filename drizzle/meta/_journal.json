@@ -358,6 +358,27 @@
       "when": 1795765310399,
       "tag": "0050_custom_domains",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795969742662,
+      "tag": "0051_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796056140000,
+      "tag": "0052_dealer_payment_gateways",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796056141000,
+      "tag": "0053_gateway_provider_credentials",
+      "breakpoints": true
     }
   ]
 }
