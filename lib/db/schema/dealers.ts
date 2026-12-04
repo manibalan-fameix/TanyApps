@@ -47,6 +47,24 @@ export const dealers = pgTable("dealers", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+/** One customer-payment gateway connection per brand. Secrets are encrypted before they reach this table. */
+export const dealerPaymentGateways = pgTable(
+  "dealer_payment_gateways",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dealerId: uuid("dealer_id").notNull().references(() => dealers.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("razorpay"),
+    keyId: text("key_id").notNull(),
+    secretEnc: text("secret_enc").notNull(),
+    webhookSecretEnc: text("webhook_secret_enc"),
+    credentialsEnc: text("credentials_enc"),
+    status: text("status").notNull().default("connected"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("dealer_payment_gateways_dealer_uq").on(t.dealerId)],
+)
+
 export const dealerDomains = pgTable(
   "dealer_domains",
   {
