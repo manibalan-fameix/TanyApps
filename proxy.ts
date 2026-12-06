@@ -2,9 +2,10 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { customDomainOrigin, getRootDomain } from "./lib/env"
 import { looksLikeShortCode } from "./lib/slug"
-import { TENANT_HEADER, type HostTarget, classifyHost, devLanSlug, isLocalNetworkIp } from "./lib/tenant/host"
+import { TENANT_HEADER, type HostTarget, classifyHost, devLanSlug, isLocalNetworkIp, normalizeHost } from "./lib/tenant/host"
 import { classifySource, deviceOf, isBot } from "./lib/analytics/events"
 import { recordEvent } from "./lib/analytics/track"
+import { robotsResponse } from "./lib/tenant/robots"
 import { resolveCustomDomain, resolvePrimaryHost, resolveShortLink } from "./lib/tenant/lookup"
 
 const notFound = () => new NextResponse("Not found", { status: 404 })
@@ -36,6 +37,9 @@ export async function proxy(request: NextRequest) {
 
   const lanSlug = process.env.NODE_ENV === "development" ? devLanSlug(request.headers.get("host")) : null
   const target: HostTarget = lanSlug ? { kind: "subdomain", slug: lanSlug } : classifyHost(request.headers.get("host"), root)
+
+  // Fixed text per environment and host kind: no rendering, no database.
+  if (pathname === "/robots.txt" && target.kind !== "invalid") return robotsResponse(target.kind, normalizeHost(root))
 
   switch (target.kind) {
     case "invalid":
@@ -102,5 +106,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Skip Next internals and static files (anything with an extension).
   // /api/upload does its own dealer check and takes request bodies larger than the proxy passes on.
-  matcher: ["/((?!_next/|api/upload/|.*\\.[a-zA-Z0-9]+$).*)"],
+  // /robots.txt is listed separately because it has an extension; the proxy answers it directly.
+  matcher: ["/robots.txt", "/((?!_next/|api/upload/|.*\\.[a-zA-Z0-9]+$).*)"],
 }
