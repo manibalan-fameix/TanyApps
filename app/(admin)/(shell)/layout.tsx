@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 
 import { AdminMobileNav } from "@/components/admin/mobile-nav"
 import { AdminBreadcrumb } from "@/components/admin/admin-breadcrumb"
-import { desc } from "drizzle-orm"
+import { sql } from "drizzle-orm"
 
 import { OrderAlertsBell, OrderAlertsProvider } from "@/components/restaurant/order-alerts"
 import { PullToRefresh } from "@/components/pull-to-refresh"
@@ -15,6 +15,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { addableProducts } from "@/lib/auth/businesses"
 import { copy } from "@/lib/copy"
 import { getDealerContext } from "@/lib/auth/context"
+import { recentCarLabel } from "@/lib/cars/title"
 import { cars } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { siteUrl } from "@/lib/tenant/domains"
@@ -49,11 +50,11 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   if (ctx.status === "ok") {
     const rows = !ctx.dealerInDb
       ? DEMO_CARS
-      : await scopedDb(ctx.dealer.id).cars.select(undefined, { orderBy: [desc(cars.listedAt)], limit: 4 })
+      : await scopedDb(ctx.dealer.id).cars.select(undefined, { orderBy: [sql`${cars.listedAt} desc nulls last`], limit: 4 })
     // Only id, year, plate prefix and short code go to the client. Never the encrypted reg number.
     recentCars = rows.map((c) => ({
       id: c.id,
-      name: `${c.year} ${(c.regPrefix ?? "").toUpperCase()}`.trim(),
+      name: recentCarLabel(c.year, c.regPrefix, copy.admin.cars.untitled),
       shareUrl: `${publicUrl}${c.shortCode}`,
     }))
   }
