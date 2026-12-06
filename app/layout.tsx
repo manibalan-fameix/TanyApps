@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils"
 
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-sans" })
 
-export const metadata: Metadata = { title: "Tany", appleWebApp: { capable: true, title: "Tany", statusBarStyle: "default" }, formatDetection: { telephone: false } }
+// The dashboard manifest is a static file (public/manifest.webmanifest), served without running the Worker.
+export const metadata: Metadata = { title: "Tany", manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: "Tany", statusBarStyle: "default" }, formatDetection: { telephone: false } }
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" }
 
 // Root layout is theme-neutral. The admin layout adds next-themes; tenant pages get the
