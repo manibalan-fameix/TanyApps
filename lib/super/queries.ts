@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm"
 
 import { unscopedDb as db } from "../db/client"
+import { protectedName, protectedText } from "./format"
 import {
   banners,
   bookings,
@@ -944,7 +945,7 @@ export async function loadActivity(limit = 25): Promise<ActivityItem[]> {
     ...l.map(({ l: x, dealer }) => ({
       at: x.createdAt.toISOString(),
       kind: "lead" as const,
-      title: `New lead: ${x.name}`,
+      title: `New lead: ${protectedName(x.name)}`,
       detail: x.source.replace("_", " "),
       business: dealer,
       businessId: x.dealerId,
@@ -961,14 +962,14 @@ export async function loadActivity(limit = 25): Promise<ActivityItem[]> {
       at: x.createdAt.toISOString(),
       kind: "booking" as const,
       title: `Booking paid · ₹${x.amount.toLocaleString("en-IN")}`,
-      detail: x.buyerName,
+      detail: protectedName(x.buyerName),
       business: dealer,
       businessId: x.dealerId,
     })),
     ...r.map(({ r: x, dealer }) => ({
       at: x.createdAt.toISOString(),
       kind: "review" as const,
-      title: `${x.rating}★ review from ${x.name}`,
+      title: `${x.rating}★ review from ${protectedName(x.name)}`,
       detail: x.comment.slice(0, 80),
       business: dealer,
       businessId: x.dealerId,
@@ -976,8 +977,8 @@ export async function loadActivity(limit = 25): Promise<ActivityItem[]> {
     ...e.map(({ e: x, dealer }) => ({
       at: x.createdAt.toISOString(),
       kind: "enquiry" as const,
-      title: `Enquiry from ${x.name}`,
-      detail: x.message.slice(0, 80),
+      title: `Enquiry from ${protectedName(x.name)}`,
+      detail: protectedText(x.message, 80),
       business: dealer,
       businessId: x.dealerId,
     })),
