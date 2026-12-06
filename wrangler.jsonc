@@ -7,6 +7,8 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "vars": {
     "ROOT_DOMAIN": "tany.in",
+    // The Worker that serves this environment's shops (lib/cloudflare/domains.ts attaches shop subdomains to it).
+    "WORKER_NAME": "tanyapps",
     "CLOUDFLARE_ZONE_ID": "aa82f4018aed83289d6805c42dc02e3e",
     "AUTH_TRUST_HOST": "true",
     "FIREBASE_API_KEY": "AIzaSyDwdZSWGytJA4jgaefwFK05woapq84MTdI",
@@ -53,6 +55,7 @@
       "name": "tanyapps-staging",
       "vars": {
         "ROOT_DOMAIN": "tanystaging.in",
+        "WORKER_NAME": "tanyapps-staging",
         // CLOUDFLARE_ZONE_ID (the tanystaging.in zone) is a secret on staging: see .env.staging in STAGING.md.
         "AUTH_TRUST_HOST": "true",
         // The Firebase web config (FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, FIREBASE_APP_ID) is NOT here: staging has its

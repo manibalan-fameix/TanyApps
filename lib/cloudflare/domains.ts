@@ -2,7 +2,9 @@ import { getRootDomain } from "../env"
 
 export type MapResult = { ok: true } | { ok: false; skipped?: boolean; reason: string }
 
-const WORKER_NAME = "tanyapps"
+/** Which Worker serves this environment's shops (`tanyapps` or `tanyapps-staging`, set in wrangler.jsonc). Never guessed: a
+ *  hard-coded name once attached staging shops to the production Worker. */
+const workerName = () => process.env.WORKER_NAME?.trim()
 
 /**
  * Attaches `<slug>.<ROOT_DOMAIN>` to the Worker as a Workers Custom Domain, so it appears under
@@ -19,12 +21,14 @@ export async function mapDealerSubdomain(slug: string): Promise<MapResult> {
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim()
   if (!root || root.startsWith("localhost") || root.includes(".localhost")) return { ok: false, skipped: true, reason: "local root domain" }
   if (!token || !accountId || !zoneId) return { ok: false, skipped: true, reason: "Cloudflare API is not configured" }
+  const worker = workerName()
+  if (!worker) return { ok: false, skipped: true, reason: "WORKER_NAME is not set" }
 
   try {
     const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/domains`, {
       method: "PUT",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ hostname: `${slug}.${root}`, service: WORKER_NAME, zone_id: zoneId, environment: "production" }),
+      body: JSON.stringify({ hostname: `${slug}.${root}`, service: worker, zone_id: zoneId, environment: "production" }),
       signal: AbortSignal.timeout(8000),
     })
     if (res.ok) return { ok: true }
