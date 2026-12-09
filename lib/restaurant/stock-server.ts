@@ -4,6 +4,8 @@ import { coupons, menuItems, orders, stockAdjustments } from "../db/schema"
 import { scopedDb, scopedTransaction, type ScopedDb } from "../db/scoped"
 import { newOrderCode } from "./orders"
 import { unitsByItem } from "./stock"
+import { queueSafely, whatsappActive } from "../whatsapp/queue"
+import { updateForChange } from "../whatsapp/updates"
 
 export type Reserved = { itemId: string; qty: number; after: number }
 
@@ -26,7 +28,7 @@ export async function reserveStockIn(db: ScopedDb, lines: { itemId: string; qty:
           stockQuantity: sql`${menuItems.stockQuantity} - ${qty}` as unknown as number,
           isAvailable: sql`${menuItems.stockQuantity} - ${qty} > 0` as unknown as boolean,
         },
-        and(eq(menuItems.id, itemId), isNotNull(menuItems.stockQuantity), gte(menuItems.stockQuantity, qty))!,
+        and(eq(menuItems.id, itemId), eq(menuItems.published, true), isNotNull(menuItems.stockQuantity), gte(menuItems.stockQuantity, qty))!,
       )
       .returning({ after: menuItems.stockQuantity })
     if (rows.length === 1) {
@@ -35,7 +37,8 @@ export async function reserveStockIn(db: ScopedDb, lines: { itemId: string; qty:
     }
     // Either stock is not tracked for this dish (fine), or someone else just took it (not fine).
     const [item] = await db.menuItems.select(eq(menuItems.id, itemId), { limit: 1 })
-    if (item && item.stockQuantity !== null) throw new StockShortage(item.stockQuantity <= 0 ? `${item.name} just sold out.` : `Only ${item.stockQuantity} left of ${item.name}.`)
+    if (!item || !item.published) throw new StockShortage("This item is no longer available.")
+    if (item.stockQuantity !== null) throw new StockShortage(item.stockQuantity <= 0 ? `${item.name} just sold out.` : `Only ${item.stockQuantity} left of ${item.name}.`)
   }
   return reserved
 }
@@ -112,15 +115,19 @@ export async function cancelAndRestock(
   why: string,
   set: { updatedAt?: Date } = {},
 ): Promise<boolean> {
-  return scopedTransaction(dealerId, async (db) => {
+  // Cancelling an order that was never paid for tells the customer nothing. Checked before the transaction opens.
+  const update = from.includes("pending_payment") ? null : updateForChange(from[0] ?? "", "cancelled", "")
+  const notify = update !== null && (await whatsappActive(dealerId))
+  return scopedTransaction(dealerId, async (db, savepoint) => {
     const claimed = await db.orders
       .update(
         { status: "cancelled", stockReleased: true, updatedAt: set.updatedAt ?? new Date() },
         and("id" in ref ? eq(orders.id, ref.id) : eq(orders.code, ref.code), inArray(orders.status, from), eq(orders.stockReleased, false))!,
       )
-      .returning({ code: orders.code })
+      .returning({ id: orders.id, code: orders.code })
     if (claimed.length !== 1) return false
     await releaseOrderStock(dealerId, claimed[0].code, why, db)
+    if (notify) await queueSafely(savepoint, claimed[0].id, "cancelled")
     return true
   })
 }

@@ -54,7 +54,7 @@ export default async function SearchPage({
   ]
   const total = groups.reduce((s, g) => s + g.rows.length, 0)
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Search"
         description="Find any business, person, order or car by name, email, phone, order code or registration."
@@ -74,7 +74,7 @@ export default async function SearchPage({
             <Card key={g.title}>
               <CardHeader>
                 <CardDescription>{g.rows.length} found</CardDescription>
-                <CardTitle className="text-base">{g.title}</CardTitle>
+                <CardTitle>{g.title}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col divide-y text-sm">
                 {g.rows.map((x) => (

@@ -7,7 +7,7 @@ export const metadata = { title: "Customers" }
 export default async function Page() {
   const rows = await loadCustomers()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Customers"
         description="Every guest who has ordered from any restaurant, with how often and how much. Phone numbers show the last four digits only."

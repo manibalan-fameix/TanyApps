@@ -149,7 +149,7 @@ export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, cate
     <div className="grid min-w-0 gap-4 xl:grid-cols-[25rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-3">
         {owner ? null : <p className="text-sm text-muted-foreground">Only the owner can change the home page.</p>}
-        <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+        <div className="card-surface p-3 text-sm">
           <p className="font-medium">Header and delivery bar</p>
           <p className="mt-1 text-muted-foreground">
             Always at the top.{" "}
@@ -187,7 +187,7 @@ export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, cate
         </Reorder.Group>
 
         {owner ? (
-          <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t bg-background py-3">
+          <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t bg-(--backend-canvas) py-3">
             <Button disabled={!dirty || pending} onClick={save}>
               {pending ? "Saving..." : "Save changes"}
             </Button>
@@ -367,7 +367,7 @@ function Preview({ draft }: { draft: Homepage }) {
   const height = 760
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-4 xl:self-start">
+    <div className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-[calc(var(--header-height)+1rem)] xl:self-start">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">Preview</p>
         <Tabs value={device} onValueChange={(v) => setDevice(v as "desktop" | "phone")}>

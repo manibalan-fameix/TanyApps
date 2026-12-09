@@ -1,3 +1,4 @@
+import { msg } from "../i18n/translate.ts"
 import { z } from "zod"
 
 /** The shop's offer to monthly-grocery subscribers, applied to every monthly order when it is created. */
@@ -41,9 +42,9 @@ export function readOrderSettings(stored: unknown): OrderSettings {
 export const FULFILMENTS = ["delivery", "pickup", "dine_in"] as const
 export type Fulfilment = (typeof FULFILMENTS)[number]
 export const FULFILMENT_LABEL: Record<Fulfilment, string> = {
-  delivery: "Delivery",
-  pickup: "Pickup",
-  dine_in: "Dine in",
+  delivery: msg("Delivery"),
+  pickup: msg("Pickup"),
+  dine_in: msg("Dine in"),
 }
 
 export function enabledFulfilments(s: OrderSettings): Fulfilment[] {

@@ -603,6 +603,7 @@ export const copy = {
         whatsappDesktop: "WhatsApp opened with your caption. Download the photos below and drag them into the chat — desktop browsers can't attach them automatically.",
         sources: { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook" },
         captionCopiedForPaste: "Caption copied. In Instagram, paste it into the caption box.",
+        captionCopiedForFacebook: "Caption copied. Paste it into your Facebook post.",
         share: "Share photos and caption",
         download: "Download photos",
         carousel: "Carousel photos (4:5)",

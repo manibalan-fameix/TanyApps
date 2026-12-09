@@ -1,3 +1,6 @@
+"use client"
+
+import { useT } from "@/components/i18n/i18n-provider"
 import Link from "next/link"
 import { Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -18,9 +21,10 @@ export function CategoryGrid({
   categories: StoreCategory[]
   banners: StoreBanner[]
 }) {
+  const t = useT()
   return (
     <div className="pb-24 md:hidden">
-      <h1 className="sr-only">Categories</h1>
+      <h1 className="sr-only">{t("Categories")}</h1>
       <form
         action="/search"
         role="search"
@@ -35,8 +39,8 @@ export function CategoryGrid({
           <Input
             type="search"
             name="q"
-            placeholder="Search"
-            aria-label="Search"
+            placeholder={t("Search")}
+            aria-label={t("Search")}
             className="h-10 w-full rounded-xl pl-9"
           />
         </div>
@@ -45,13 +49,13 @@ export function CategoryGrid({
         <PromoBanners banners={banners} />
       </div>
       <h2 className="mt-6 px-4 text-xl font-semibold tracking-tight">
-        Shop by category
+        {t("Shop by category")}
       </h2>
       {categories.length === 0 ? (
         <div className="px-4 pt-4">
           <StoreEmpty
-            title="No categories yet"
-            body="Please check back shortly."
+            title={t("No categories yet")}
+            body={t("Please check back shortly.")}
           />
         </div>
       ) : (

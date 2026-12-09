@@ -5,9 +5,11 @@ import { z } from "zod"
 
 import { getDealerContext } from "@/lib/auth/context"
 import { customerPaymentsEnabled } from "@/lib/core/payments/customer-payments"
+import { parseGatewayInput } from "@/lib/core/payments/gateway-profiles"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { createLinkedAccount, getAccountStatus, requestRouteProduct } from "@/lib/route/razorpay"
 import { getDealerRouteAccount, updateDealerRouteAccount } from "@/lib/tenant/route"
+import { disconnectDealerPaymentGateway, saveDealerPaymentGateway } from "@/lib/tenant/payment-gateway"
 
 type Result = { ok: true } | { ok: false; error: string }
 
@@ -73,6 +75,38 @@ export async function refreshAccountStatus(): Promise<Result> {
   } catch (error) {
     console.error(`refresh account status failed: ${error instanceof Error ? error.message : "unknown"}`)
     return { ok: false, error: "Could not refresh right now. Please try again." }
+  }
+  revalidatePath("/settings/payments")
+  return { ok: true }
+}
+
+/** Stores a brand's own customer-payment account. Secrets are encrypted per brand before storage. */
+export async function connectOwnPaymentGateway(input: unknown): Promise<Result> {
+  const who = await owner()
+  if (!who.ctx) return { ok: false, error: who.error }
+  if (!(await rateLimit(`gateway-connect:${who.ctx.user.id}`, 5, 10 * 60_000))) return { ok: false, error: "Too many attempts. Try again in a few minutes." }
+
+  const parsed = parseGatewayInput(input)
+  if (!parsed.ok) return parsed
+
+  try {
+    await saveDealerPaymentGateway({ dealerId: who.ctx.dealer.id, ...parsed.gateway })
+  } catch (error) {
+    console.error(`save payment gateway failed: ${error instanceof Error ? error.message : "unknown"}`)
+    return { ok: false, error: "Could not save the gateway right now. Please try again." }
+  }
+  revalidatePath("/settings/payments")
+  return { ok: true }
+}
+
+export async function disconnectOwnPaymentGateway(): Promise<Result> {
+  const who = await owner()
+  if (!who.ctx) return { ok: false, error: who.error }
+  try {
+    await disconnectDealerPaymentGateway(who.ctx.dealer.id)
+  } catch (error) {
+    console.error(`disconnect payment gateway failed: ${error instanceof Error ? error.message : "unknown"}`)
+    return { ok: false, error: "Could not disconnect the gateway right now. Please try again." }
   }
   revalidatePath("/settings/payments")
   return { ok: true }

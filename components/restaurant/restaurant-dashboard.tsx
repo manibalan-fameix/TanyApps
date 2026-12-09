@@ -84,7 +84,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
   const top = topDishes(recent, 6)
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <WelcomeDialog
         dealerId={dealer.id}
         isNew={isRecent(dealer.createdAt)}
@@ -97,7 +97,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Welcome, {dealer.displayName}</h1>
+          <h1 className="type-welcome">Welcome, {dealer.displayName}</h1>
           <p className="text-sm text-muted-foreground">Here is how your {t.business} is doing.</p>
         </div>
         <div className="flex gap-2">
@@ -128,7 +128,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         <Card>
           <CardHeader>
             <CardDescription>Latest activity</CardDescription>
-            <CardTitle className="text-base">Recent orders</CardTitle>
+            <CardTitle>Recent orders</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y text-sm">
             {recent.length === 0 ? (
@@ -155,7 +155,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         <Card>
           <CardHeader>
             <CardDescription>Needs attention</CardDescription>
-            <CardTitle className="text-base">Open inbox</CardTitle>
+            <CardTitle>Open inbox</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y text-sm">
             {[
@@ -176,7 +176,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         <Card>
           <CardHeader>
             <CardDescription>Plan</CardDescription>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2">
               {PLANS[plan].label}
               <Badge variant="secondary">{role}</Badge>
             </CardTitle>

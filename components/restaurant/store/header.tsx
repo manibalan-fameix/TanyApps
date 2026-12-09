@@ -1,5 +1,7 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
+import { msg } from "@/lib/i18n/translate"
 import { useStorePathname } from "@/components/restaurant/store/store-path"
 import { useRouter } from "next/navigation"
 import { ArrowLeft02Icon } from "@hugeicons/core-free-icons"
@@ -9,22 +11,24 @@ import { cn } from "@/lib/utils"
 import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 
 const TITLES: Record<string, string> = {
-  offers: "Offers",
-  about: "Our story",
-  contact: "Contact",
-  favourites: "Saved",
-  cart: "Cart",
-  search: "Search",
-  info: "Store info",
-  "track-order": "Track order",
-  checkout: "Checkout",
-  addresses: "Saved addresses",
-  account: "Account",
-  "book-table": "Book a table",
+  offers: msg("Offers"),
+  about: msg("Our story"),
+  contact: msg("Contact"),
+  favourites: msg("Saved"),
+  cart: msg("Cart"),
+  search: msg("Search"),
+  info: msg("Store info"),
+  "track-order": msg("Track order"),
+  checkout: msg("Checkout"),
+  addresses: msg("Saved addresses"),
+  account: msg("Account"),
+  "book-table": msg("Book a table"),
+  profile: msg("Profile"),
 }
 
 /** Phone top bar for the inner pages: just the page title (the cart lives in the bottom bar). The home, categories and category pages have their own headers. */
 export function StoreHeader() {
+  const t = useT()
   const terms = useStoreTerms()
   const pathname = useStorePathname()
   const router = useRouter()
@@ -33,7 +37,7 @@ export function StoreHeader() {
   if (pathname === "/" || pathname === "/menu" || pathname.startsWith("/category/")) return null
 
   const first = pathname.split("/")[1] ?? ""
-  const title = first === "menu" ? terms.catalogue : (TITLES[first] ?? first.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()))
+  const title = first === "menu" ? t(terms.catalogue) : TITLES[first] ? t(TITLES[first]) : first.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())
 
   // Profile and the shop info page are reached from the home header, so they get a way back.
   const back = first === "profile" || first === "addresses" || first === "info" || first === "cart" || first === "checkout"
@@ -44,7 +48,7 @@ export function StoreHeader() {
         {back ? (
           <button
             type="button"
-            aria-label="Back"
+            aria-label={t("Back")}
             onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
             className="-ml-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >

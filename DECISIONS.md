@@ -97,3 +97,18 @@ Choices made without asking, newest first within each phase. Reverse any of them
 - The only place outside `lib/db` and `lib/auth` that uses the unscoped database client is `lib/super` (it reads across all dealers by design).
 - Buyer and guest phone numbers show the last four digits only. Registration numbers and RC data are not shown.
 - MRR counts businesses in the paying or payment-grace phase at their plan price (yearly plans at 11/12 of monthly). Trials and the free plan count as zero.
+
+## Share and campaigns
+
+- Posters are drawn on a canvas in the owner's browser (lib/share/poster.ts), not rendered on the server: the device shapes Tamil and other scripts, the preview is the shared file, and nothing is stored. Only qrcode was added.
+- Sharing is tap to share. No social account is connected. Posting automatically or on a schedule needs Meta's APIs and approval, and is not built.
+- A campaign has its own link, /s/<code>. Visits are a per-channel counter in the database, so results do not depend on Analytics Engine. An order placed on the same device within 7 days of opening the link is credited to it. Car leads and cab bookings are not credited yet.
+- Order credit is its own table, so `orders` is unchanged and checkout and order screens work in a database without migration 0051. There, quick share works and campaigns say they need the update.
+
+## A brand's own payment gateway
+
+- Razorpay only. When a brand has its own Razorpay account connected, new food, shop and car booking payments are taken there, whatever CUSTOMER_ONLINE_PAYMENTS says. The other gateways are saved but not used by checkout.
+- No column records which account took a payment. Refunds, status checks and recovery ask Tany's account first, then the brand's, and stop on any error other than "no such id".
+- A brand knows its own secrets, so its signature alone never confirms a payment: Razorpay is asked whether the brand's account holds that payment for that order.
+- Each brand has its own webhook, /api/webhooks/razorpay/<business id>, limited to that business's orders.
+- Disconnecting or replacing the account leaves payments already taken there out of reach: their refunds fail and go to a person.

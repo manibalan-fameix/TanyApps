@@ -195,6 +195,117 @@ body:has([data-store-backend]) {
     --sileo-state-action: var(--brand);
 }
 
+/*
+ * Card surface. Defaults keep the shadcn look everywhere else; the backends (store and super admin) use the Wix-style
+ * dashboard surface: 12px corners and a soft, wide shadow on a grey page.
+ */
+:root {
+    --card-radius: var(--radius-4xl);
+    --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --card-ring: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+
+[data-backend] {
+    --backend-canvas: #F7F7F7;
+    --card-radius: 0.75rem;
+    /* Measured from the Wix dashboard: one soft shadow, no outline. */
+    --card-shadow: 0 8px 30px 0 rgb(19 23 32 / 0.1);
+    --card-ring: transparent;
+}
+
+.dark [data-backend] {
+    --backend-canvas: var(--background);
+    --card-ring: color-mix(in oklab, var(--foreground) 10%, transparent);
+    --card-shadow: 0 8px 30px 0 rgb(0 0 0 / 0.4);
+}
+
+/* A card or table inside another card stays flat, so there is never a shadow within a shadow. */
+[data-backend] [data-slot="card"] :is([data-slot="card"], [data-slot="data-table"], .card-surface) {
+    --card-radius: var(--radius-md);
+    --card-shadow: 0 0 0 0 transparent;
+    --card-ring: var(--border);
+}
+
+/* The card look for boxes that are not a Card: panels, map lists, conversation panes. */
+@utility card-surface {
+    border-radius: var(--card-radius);
+    background-color: var(--card);
+    box-shadow: 0 0 0 1px var(--card-ring), var(--card-shadow);
+}
+
+/*
+ * Type scale. The defaults are the shadcn look; the backends use the scale measured on the Wix dashboard
+ * (home, analytics, contacts, settings and business info screens). Set on body so pop-ups and side sheets match.
+ *   page title 28/36 medium · card, sheet and dialog title 18/24 bold -0.5px · sub-heading 16/24 bold -0.5px
+ *   body 14/18 · form label 12/16 medium · button 14 semibold, small button 12 semibold
+ */
+:root {
+    --card-title-size: 1rem;
+    --card-title-leading: 1.5rem;
+    --card-title-weight: 500;
+    --card-title-tracking: normal;
+    --dialog-title-leading: 1;
+    --label-size: 0.875rem;
+    --button-weight: 500;
+    --button-sm-size: 0.875rem;
+}
+
+body:has([data-backend]) {
+    --text-sm--line-height: 1.125rem;
+    --text-xs--line-height: 1rem;
+    --text-lg--line-height: 1.5rem;
+    --card-title-size: 1.125rem;
+    --card-title-leading: 1.5rem;
+    --card-title-weight: 700;
+    --card-title-tracking: -0.5px;
+    --dialog-title-leading: 1.5rem;
+    --label-size: 0.75rem;
+    --button-weight: 600;
+    --button-sm-size: 0.75rem;
+}
+
+/* The text beside a tick box or switch is body text, not a form label. */
+body:has([data-backend]) :is([data-slot="field"][data-orientation="horizontal"], [data-slot="label"]:has([role="checkbox"], [role="switch"], [role="radio"])) {
+    --label-size: 0.875rem;
+}
+
+@utility type-welcome {
+    font-size: 2rem;
+    line-height: 2.5rem;
+    font-weight: 500;
+    letter-spacing: -0.5px;
+}
+
+@utility type-page {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+    font-weight: 500;
+}
+
+@utility type-section {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+@utility type-subsection {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+/* White sidebar, as in the Wix dashboard. Set on body so the mobile sidebar, which opens outside the shell, matches. Dark mode follows the card colour. */
+body:has([data-backend]) {
+    --sidebar: var(--card);
+}
+
+/* Screens that need the full width (the products spreadsheet) opt out of the centred column with data-wide. */
+body:has([data-wide]) [data-backend-column] {
+    max-width: none;
+}
+
 /* Category tiles take their colours inline, so the brand tint has to be forced. */
 body:has([data-store-backend]) [data-category-icon] {
     --tile: color-mix(in oklab, var(--brand) 12%, transparent) !important;
@@ -254,6 +365,7 @@ body:has([data-store-backend]) [data-category-icon] {
     }
   }
   html {
+    --font-sans: var(--font-latin), var(--font-tamil), var(--font-malayalam), var(--font-telugu), var(--font-kannada), var(--font-devanagari), sans-serif;
     @apply font-sans;
     }
 }
@@ -271,6 +383,65 @@ body:has([data-store-backend]) [data-category-icon] {
 @media (prefers-reduced-motion: no-preference) {
   .scroll-hint-nudge {
     animation: scroll-hint-nudge 1.8s ease-in-out infinite;
+  }
+}
+
+/* Free-delivery scene in the cart preview: the road and trees pass a scooter that rides in place. */
+.delivery-tree {
+  opacity: 0;
+}
+@keyframes delivery-lane {
+  to {
+    stroke-dashoffset: 48;
+  }
+}
+@keyframes delivery-bike {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  30% {
+    transform: translate(-0.6px, -1.4px);
+  }
+  65% {
+    transform: translate(0.8px, 0.4px);
+  }
+}
+@keyframes delivery-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes delivery-tree {
+  0% {
+    opacity: 0;
+    transform: translate(98px, 108px);
+  }
+  20%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(214px, 40px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .delivery-lane {
+    animation: delivery-lane 0.7s linear infinite;
+  }
+  .delivery-bike {
+    animation: delivery-bike 0.9s ease-in-out infinite;
+  }
+  .delivery-wheel {
+    animation: delivery-wheel 0.8s linear infinite;
+  }
+  .delivery-tree {
+    animation: delivery-tree 5.2s linear infinite;
+  }
+  .delivery-tree + .delivery-tree {
+    animation-delay: -2.6s;
   }
 }
 

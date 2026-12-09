@@ -326,7 +326,7 @@ export function ImportWizard({ itemNoun, itemsNoun, catalogue, sample, onFinishe
           <HugeiconsIcon icon={Tick02Icon} className="size-5" />
         </span>
         <div>
-          <h2 className="text-lg font-semibold">Import complete</h2>
+          <h2 className="type-section">Import complete</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {result.created} new {result.created === 1 ? itemNoun : itemsNoun} added, {result.updated} updated
             {result.skipped ? `, ${result.skipped} skipped` : ""}

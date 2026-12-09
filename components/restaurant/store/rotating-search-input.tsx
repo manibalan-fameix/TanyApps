@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useT } from "@/components/i18n/i18n-provider"
 import { RotatingText, RotatingTextContainer } from "@animate-ui/react/primitives/texts/rotating"
 
 /**
@@ -10,6 +11,9 @@ import { RotatingText, RotatingTextContainer } from "@animate-ui/react/primitive
  * stays for screen readers), and it steps aside the moment the box is focused or has text in it.
  */
 export function RotatingSearchInput({ hints, fallback, label, className }: { hints: string[]; fallback: string; label: string; className?: string }) {
+  const t = useT()
+  // Every language puts the rotating word last, so only the words before it are needed.
+  const [lead = ""] = t("Search for {item}").split("{item}")
   const [focused, setFocused] = useState(false)
   const [hasText, setHasText] = useState(false)
 
@@ -29,7 +33,7 @@ export function RotatingSearchInput({ hints, fallback, label, className }: { hin
       {hints.length > 0 && !focused && !hasText ? (
         // Covers the input's own placeholder (same background) with the rotating one; clicks fall through to the input.
         <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden bg-muted text-sm text-muted-foreground">
-          <span className="shrink-0 whitespace-pre">Search for </span>
+          <span className="shrink-0 whitespace-pre">{lead}</span>
           <RotatingTextContainer text={hints.map((h) => `“${h}”`)} duration={2600} y={-14} align="start" className="min-w-0 !py-0">
             <RotatingText />
           </RotatingTextContainer>

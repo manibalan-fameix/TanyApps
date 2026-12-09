@@ -5,7 +5,7 @@ import { unscopedDb } from "../db/client"
 import { customers, dealers, deliveryZones, menuItems, monthlyPlanItems, monthlyPlans, orders } from "../db/schema"
 import { scopedDb } from "../db/scoped"
 import { billingState } from "../billing/state"
-import { ORDER_INDUSTRIES } from "../verticals"
+import { ORDER_INDUSTRIES, storeTerms } from "../verticals"
 import { isDue, istDate, monthlyBill } from "./monthly"
 import { runStockBot } from "./auto-confirm"
 import { coordsToStore, priceOrder } from "./orders"
@@ -58,7 +58,7 @@ export async function createMonthlyOrders(now = new Date()): Promise<MonthlyRun>
           await fail("The list has no items.")
           continue
         }
-        const items = await db.menuItems.select(inArray(menuItems.id, [...new Set(rows.map((r) => r.itemId))]))
+        const items = await db.menuItems.select(and(eq(menuItems.published, true), inArray(menuItems.id, [...new Set(rows.map((r) => r.itemId))])))
         const priced = priceOrder(
           { lines: rows.map((r) => ({ itemId: r.itemId, portion: r.portion, qty: r.qty })), fulfilment: "delivery", address: plan.address, pincode: plan.pincode },
           items.map((i) => ({ id: i.id, name: i.name, price: i.price, portions: i.portions, isAvailable: i.isAvailable, stock: i.stockQuantity })),
@@ -83,7 +83,7 @@ export async function createMonthlyOrders(now = new Date()): Promise<MonthlyRun>
             customerPhone: decrypt(customer.phoneEnc, shop.id),
             fulfilment: "delivery",
             address: plan.address,
-            note: `Monthly groceries${plan.note ? ` · ${plan.note}` : ""}`,
+            note: `${storeTerms(shop.industry, shop.businessType).monthlyTitle}${plan.note ? ` · ${plan.note}` : ""}`,
             lines: priced.lines,
             subtotal: bill.subtotal,
             discount: bill.discount,

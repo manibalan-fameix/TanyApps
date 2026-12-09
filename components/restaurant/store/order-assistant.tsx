@@ -183,6 +183,8 @@ export function OrderAssistant({
         aria-label="Order with assistant"
         className={cn(
           "fixed right-3 z-40 flex h-12 items-center gap-2 rounded-full bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-lg transition-transform hover:scale-105 md:right-6 md:bottom-6 md:px-4",
+          // The table form's own button sits where the chat button would cover it.
+          pathname.startsWith("/book-table") && "max-md:hidden",
           // Phones: sit above the bottom bar, and above the View Cart pill once it appears, so nothing overlaps.
           cart.count > 0 ? "bottom-[calc(10.25rem+var(--safe-area-inset-bottom,0px))]" : "bottom-[calc(5rem+var(--safe-area-inset-bottom,0px))]",
         )}

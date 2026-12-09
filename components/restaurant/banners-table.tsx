@@ -13,6 +13,7 @@ import { selectColumn } from "@/components/data-table/data-table-select-column"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import { type BannerDestination, BannerForm, type BannerValues } from "@/components/restaurant/simple-forms"
 import { PromoBanner } from "@/components/restaurant/store/promo-banners"
+import { QuickShareSheet } from "@/components/share/quick-share"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -40,6 +41,7 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
   const [search, setSearch] = useState("")
   const [editing, setEditing] = useState<BannerRow | null>(null)
   const [deleting, setDeleting] = useState<BannerRow | null>(null)
+  const [sharing, setSharing] = useState<string | null>(null)
 
   // The order on screen. It follows the server's list, and is saved the moment a drag ends.
   const [order, setOrder] = useState(rows)
@@ -117,6 +119,7 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
                     label={`Actions for ${b.title}`}
                     actions={[
                       { label: "Edit", onClick: () => setEditing(b) },
+                      b.status === "showing" && { label: "Share", onClick: () => setSharing(b.id) },
                       { label: "Status", disabled: pending, value: b.status, options: [{ value: "showing", label: "Showing" }, { value: "hidden", label: "Hidden" }], onSelect: (v) => run(() => setBannerActive(b.id, v === "showing")) },
                       { label: "Delete", destructive: true, disabled: pending, onClick: () => setDeleting(b) },
                     ]}
@@ -196,6 +199,7 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
         }
       />
 
+      <QuickShareSheet target={sharing ? { type: "banner", id: sharing } : null} onClose={() => setSharing(null)} />
       <Sheet open={editing !== null} onOpenChange={(open) => { if (!open) setEditing(null) }}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader>

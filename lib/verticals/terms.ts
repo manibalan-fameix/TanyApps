@@ -1,3 +1,4 @@
+import { msg } from "../i18n/translate.ts"
 import { getRetailType } from "./retail-types"
 import type { IndustryKey } from "./keys"
 
@@ -26,10 +27,15 @@ export type StoreTerms = {
   searchHint: string
   /** Whether the business takes table bookings. */
   tableBookings: boolean
+  /** What the monthly subscription is called: a restaurant does not sell groceries. */
+  monthlyTitle: string
   /** Sample name and description for the add form. */
   itemPlaceholder: string
   descriptionPlaceholder: string
 }
+
+/** Every word above that a shop page shows. Listed here so each one is translated (retail words come from retail-types.ts). */
+export const STORE_TERM_WORDS = [msg("dish"), msg("dishes"), msg("product"), msg("products"), msg("item"), msg("items"), msg("Menu"), msg("Catalogue"), msg("Collection"), msg("Chef's Picks"), msg("Top Picks")]
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -48,6 +54,7 @@ const RESTAURANT_TERMS: StoreTerms = {
   units: [],
   searchHint: "Search dishes",
   tableBookings: true,
+  monthlyTitle: "Monthly orders",
   itemPlaceholder: "Chicken Biryani",
   descriptionPlaceholder: "Slow-cooked with freshly ground spices.",
 }
@@ -67,6 +74,7 @@ export function storeTerms(industry: IndustryKey | string | null | undefined, bu
     units: t.units,
     searchHint: t.searchHint,
     tableBookings: false,
+    monthlyTitle: "Monthly groceries",
     itemPlaceholder: t.previewItems[0]?.name ?? "Product name",
     descriptionPlaceholder: "Brand, size, material or anything a customer should know.",
   }

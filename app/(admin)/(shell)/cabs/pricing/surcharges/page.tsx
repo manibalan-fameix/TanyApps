@@ -12,7 +12,7 @@ export default async function SurchargesPage() {
   const db = scopedDb(dealer.id)
   const [classes, pricing] = await Promise.all([loadClasses(db), loadPricing(db)])
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Extra charges" description="Night, hill, permit, airport and festival charges. Each one is added to the fare automatically when a trip matches, and shown to the customer as its own line." />
       <SurchargesManager rows={pricing.charges} classes={classOptions(classes)} owner={owner} />
     </div>

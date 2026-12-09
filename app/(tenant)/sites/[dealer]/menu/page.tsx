@@ -1,10 +1,19 @@
+import { siteUrl } from "@/lib/tenant/domains"
+import { getPublicDealer } from "@/lib/tenant/dealer"
+import { PilotCatalogue } from "@/components/restaurant/store/pilot-catalogue"
+import { pilotEnabled } from "@/lib/seo/policy"
 import { CategoryGrid } from "@/components/restaurant/store/category-grid"
 import { MenuCatalogue } from "@/components/restaurant/store/menu-catalogue"
 import { STORE_CONTENT } from "@/components/restaurant/store/layout"
 import { restaurantPage } from "@/lib/restaurant/page-data"
 import { cn } from "@/lib/utils"
 
-export const metadata = { title: "Menu" }
+export async function generateMetadata({params,searchParams}: {params:Promise<{dealer:string}>;searchParams:Promise<{after?:string}>}) {
+  const dealer = await getPublicDealer((await params).dealer)
+  if (!dealer || !pilotEnabled(dealer)) return {title:"Menu"}
+  const after = (await searchParams).after
+  return {title:"Products", alternates:{canonical:await siteUrl(dealer.slug, "/menu" + (after ? "?after="+encodeURIComponent(after) : ""))}}
+}
 
 // Fills the screen below the fixed header and above the phone tab bar; only the dish list scrolls.
 export default async function MenuPage({
@@ -12,7 +21,8 @@ export default async function MenuPage({
 }: {
   params: Promise<{ dealer: string }>
 }) {
-  const { store } = await restaurantPage(params)
+  const { dealer, store } = await restaurantPage(params)
+  if (pilotEnabled(dealer)) return <PilotCatalogue store={store} title="Products" path="/menu" />
   return (
     <>
       <CategoryGrid

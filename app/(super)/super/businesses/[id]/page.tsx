@@ -127,7 +127,7 @@ function Panel({
     <Card>
       <CardHeader>
         <CardDescription>{hint}</CardDescription>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
@@ -176,7 +176,7 @@ export default async function BusinessPage({
   const base = `/super/businesses/${id}`
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title={r.name}
         description={`${label(r.industry)} · ${r.city} · joined ${fmtDate(r.createdAt)} · last active ${r.lastActivityAt ? fmtDate(r.lastActivityAt) : "never"}`}
@@ -583,7 +583,7 @@ async function Overview({
       <Card>
         <CardHeader>
           <CardDescription>Last {days} days</CardDescription>
-          <CardTitle className="text-base">
+          <CardTitle>
             {restaurant ? "Sales" : "Leads"}
           </CardTitle>
         </CardHeader>
@@ -695,7 +695,7 @@ async function DeliveryTab({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Riders</h2>
+        <h2 className="type-subsection">Riders</h2>
         {partners.length ? (
           <PartnersGrid rows={partners} scoped />
         ) : (
@@ -706,7 +706,7 @@ async function DeliveryTab({ id }: { id: string }) {
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Delivery zones</h2>
+        <h2 className="type-subsection">Delivery zones</h2>
         {zones.length ? (
           <ZonesGrid rows={zones} scoped />
         ) : (
@@ -728,7 +728,7 @@ async function FeedbackTab({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Reviews</h2>
+        <h2 className="type-subsection">Reviews</h2>
         {reviews.length ? (
           <ReviewsGrid rows={reviews} scoped />
         ) : (
@@ -739,7 +739,7 @@ async function FeedbackTab({ id }: { id: string }) {
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Enquiries</h2>
+        <h2 className="type-subsection">Enquiries</h2>
         {enquiries.length ? (
           <EnquiriesGrid rows={enquiries} scoped />
         ) : (
@@ -761,7 +761,7 @@ async function MarketingTab({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Coupons</h2>
+        <h2 className="type-subsection">Coupons</h2>
         {coupons.length ? (
           <CouponsGrid rows={coupons} scoped />
         ) : (

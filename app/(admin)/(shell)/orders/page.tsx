@@ -28,7 +28,7 @@ export default async function OrdersPage() {
   }))
   const fresh = all.filter((o) => o.status === "new").length
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Orders" description={`${fresh} new · latest ${all.length} shown`} />
       {rows.length === 0 ? (
         <EmptyState title="No orders yet" body="Orders from your menu page show up here as soon as guests place them." />

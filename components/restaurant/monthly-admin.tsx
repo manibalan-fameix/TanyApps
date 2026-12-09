@@ -23,7 +23,7 @@ import { toast } from "@/lib/toast"
 const digits = (v: string) => v.replace(/\D/g, "")
 
 /** The shop's offer to monthly subscribers. One percentage, an optional cap, and free delivery. */
-export function MonthlyOfferForm({ initial, disabled }: { initial: MonthlyOffer; disabled: boolean }) {
+export function MonthlyOfferForm({ title, initial, disabled }: { /** What the subscription is called: "Monthly orders", "Monthly groceries". */ title: string; initial: MonthlyOffer; disabled: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [s, setS] = useState({ enabled: initial.enabled, percentOff: String(initial.percentOff), maxDiscount: initial.maxDiscount === null ? "" : String(initial.maxDiscount), freeDelivery: initial.freeDelivery })
@@ -33,7 +33,7 @@ export function MonthlyOfferForm({ initial, disabled }: { initial: MonthlyOffer;
       <Field orientation="horizontal">
         <Checkbox id="mo-enabled" checked={s.enabled} disabled={disabled} onCheckedChange={(v) => setS({ ...s, enabled: Boolean(v) })} />
         <div className="grid gap-0.5">
-          <FieldLabel htmlFor="mo-enabled">Offer monthly groceries</FieldLabel>
+          <FieldLabel htmlFor="mo-enabled">Offer {title.toLowerCase()}</FieldLabel>
           <FieldDescription>Shows a Monthly tab in your store. Customers build a list once and you deliver it on their chosen date every month.</FieldDescription>
         </div>
       </Field>

@@ -1,3 +1,5 @@
+import { getStoreT } from "@/lib/i18n/server"
+import { type Translator, createTranslator, msg } from "@/lib/i18n/translate"
 import { HomeScreens } from "@/components/restaurant/store/home-screens"
 import { summariseHours } from "@/lib/hours"
 import { mapsUrl } from "@/lib/restaurant/location"
@@ -6,8 +8,10 @@ import { enabledFulfilments } from "@/lib/restaurant/settings"
 import type { Storefront } from "@/lib/restaurant/storefront-data"
 import type { DealerProfile } from "@/lib/tenant/dealer"
 
+const ENGLISH = createTranslator("en", {})
+
 /** The About facts for a store, shared by the home page and the Store info page. */
-export function storeInfo(dealer: DealerProfile, store: Storefront) {
+export function storeInfo(dealer: DealerProfile, store: Storefront, t: Translator = ENGLISH) {
   const { profile } = store
   const coords = store.serviceArea ? { lat: store.serviceArea.lat, lng: store.serviceArea.lng } : null
   return {
@@ -28,8 +32,8 @@ export function storeInfo(dealer: DealerProfile, store: Storefront) {
       email: profile.email,
       deliveryText: store.serviceArea
         ? store.serviceArea.radiusKm !== null
-          ? `Up to ${formatKm(store.serviceArea.radiusKm)} km from the ${dealer.industry === "retail" ? "shop" : "restaurant"}.`
-          : "Set by delivery zones."
+          ? t(dealer.industry === "retail" ? msg("Up to {km} km from the shop.") : msg("Up to {km} km from the restaurant."), { km: formatKm(store.serviceArea.radiusKm) })
+          : t("Set by delivery zones.")
         : null,
       // The owner's own Google Maps link wins; otherwise the pin they set on the map.
       directionsUrl: profile.mapsUrl || (store.serviceArea ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null),
@@ -48,7 +52,7 @@ export function storeReviews(store: Storefront) {
 }
 
 /** Everything the two home screens are drawn from. The admin's Home page preview builds the same thing. */
-export function homeProps(dealer: DealerProfile, store: Storefront) {
+export function homeProps(dealer: DealerProfile, store: Storefront, t: Translator = ENGLISH) {
   const { dishes, categories, banners, canOrder } = store
   const c = store.coupons[0]
   return {
@@ -60,22 +64,24 @@ export function homeProps(dealer: DealerProfile, store: Storefront) {
     banners,
     canOrder,
     couponHint: c
-      ? `Use code ${c.code} for ${c.offer}${c.minOrder ? ` on orders above ₹${c.minOrder}` : ""}`
+      ? c.minOrder
+        ? t("Use code {code} for {offer} on orders above ₹{minimum}", { code: c.code, offer: c.offer, minimum: c.minOrder })
+        : t("Use code {code} for {offer}", { code: c.code, offer: c.offer })
       : null,
-    info: storeInfo(dealer, store),
-    location: store.serviceArea?.address || dealer.city || null,
+    info: storeInfo(dealer, store, t),
+    location: dealer.city?.trim() || null,
     origin: store.serviceArea ? { lat: store.serviceArea.lat, lng: store.serviceArea.lng } : null,
     layout: store.homepage,
   }
 }
 
 /** The landing page. Phones get the app-style home, wider screens the web home; both are built from the same data. */
-export function StoreHome({
+export async function StoreHome({
   dealer,
   store,
 }: {
   dealer: DealerProfile
   store: Storefront
 }) {
-  return <HomeScreens {...homeProps(dealer, store)} />
+  return <HomeScreens {...homeProps(dealer, store, await getStoreT())} />
 }

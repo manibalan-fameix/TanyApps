@@ -32,7 +32,7 @@ export default async function DeliveryPartnersPage() {
     link: `${base}/delivery/${p.code}`,
   }))
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Delivery partners" description="Your riders. Give delivery orders to them from the order page. Each rider signs in with their PIN on their own link.">
         {owner ? <NewPartnerButton /> : null}
       </PageHeader>

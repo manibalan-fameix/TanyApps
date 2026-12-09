@@ -26,7 +26,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const revenue = kept.reduce((n, o) => n + o.total, 0)
   const repeat = repeatStats(rows.map((o) => ({ ...o, customerPhone: orderPhoneKey(o) })))
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Analytics" description={`Worked out from your orders in the last ${days} days${rows.length >= 5000 ? " (latest 5,000)" : ""}. Cancelled orders are left out of sales.`}>
         <RangeSwitch path="/analytics" days={days} />
       </PageHeader>

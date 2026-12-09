@@ -159,31 +159,32 @@ export function CategoriesManager({ categories, industry, businessType, dialogs 
 
   return (
     <div className="grid gap-4">
-      <PopupToolbar>
-        <DataTableToolbar table={table} labels={{ itemCount: t.Items }}>
-          <form
-            className="flex min-w-0 flex-1 gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              run(() => createCategory(name), () => setName(""))
-            }}
-          >
-            <Input
-              type="search"
-              aria-label="Search or add a category"
-              value={name}
-              placeholder="Search, or type a new category and press Add"
-              onChange={(e) => setName(e.target.value)}
-            />
-            <Button type="submit" disabled={pending || !name.trim() || exact}>
-              Add
-            </Button>
-          </form>
-        </DataTableToolbar>
-      </PopupToolbar>
-
       <DataTable
         table={table}
+        toolbar={
+          <PopupToolbar>
+            <DataTableToolbar table={table} labels={{ itemCount: t.Items }}>
+              <form
+                className="flex min-w-0 flex-1 gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  run(() => createCategory(name), () => setName(""))
+                }}
+              >
+                <Input
+                  type="search"
+                  aria-label="Search or add a category"
+                  value={name}
+                  placeholder="Search, or type a new category and press Add"
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <Button type="submit" disabled={pending || !name.trim() || exact}>
+                  Add
+                </Button>
+              </form>
+            </DataTableToolbar>
+          </PopupToolbar>
+        }
         reorder={{ values: order, onReorder: setOrder, onDragEnd: saveOrder, enabled: canReorder }}
         empty={
           categories.length === 0

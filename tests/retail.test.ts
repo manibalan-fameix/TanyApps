@@ -43,6 +43,8 @@ describe("TanyRetail vertical", () => {
     expect(ADMIN_NAV.retail.addItem.href).toBe(VERTICALS.retail.firstItemHref)
     // Shops have no tables to book.
     expect(ADMIN_NAV.retail.items.some((i) => i.url === "/table-bookings")).toBe(false)
+    // WhatsApp is its own menu entry for both shops and restaurants.
+    for (const k of ["retail", "restaurants"] as const) expect(ADMIN_NAV[k].items.find((i) => i.url === "/whatsapp")?.title, k).toBe("WhatsApp")
     expect(ADMIN_NAV.restaurants.items.some((i) => i.url === "/table-bookings")).toBe(true)
   })
 

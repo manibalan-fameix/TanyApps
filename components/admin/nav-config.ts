@@ -13,6 +13,7 @@ import {
   Location01Icon,
   Mail01Icon,
   MapPinpoint01Icon,
+  Megaphone01Icon,
   Notification01Icon,
   PercentCircleIcon,
   Image01Icon,
@@ -26,6 +27,7 @@ import {
   RouteIcon,
   Settings02Icon,
   UserMultiple02Icon,
+  WhatsappIcon,
 } from "@hugeicons/core-free-icons"
 
 import { copy } from "@/lib/copy"
@@ -43,6 +45,8 @@ export type NavMainItem = {
   /** With `items`, the entry is a dropdown only: `url` marks its section but is not a page. */
   items?: { title: string; url: string }[]
 }
+
+const SHARE_TITLE = "Share & promote"
 
 export const navMain: NavMainItem[] = [
   { title: n.dashboard, url: "/dashboard", icon: Home01Icon },
@@ -66,6 +70,7 @@ export const navMain: NavMainItem[] = [
     ],
   },
   { title: n.transfers, url: "/transfers", icon: RouteIcon },
+  { title: SHARE_TITLE, url: "/campaigns", icon: Megaphone01Icon },
   { title: n.reports, url: "/reports", icon: ChartLineData01Icon },
   {
     title: n.settings,
@@ -104,6 +109,8 @@ export const navRestaurantGroups: NavGroup[] = [
       { title: "Orders", url: "/orders", icon: ShoppingBag01Icon },
       { title: "Returns", url: "/returns", icon: DeliveryReturn01Icon, badge: "returns" },
       { title: "Home page", url: "/homepage", icon: Home01Icon },
+      { title: "WhatsApp", url: "/whatsapp", icon: WhatsappIcon },
+      { title: SHARE_TITLE, url: "/campaigns", icon: Megaphone01Icon },
     ],
   },
   {
@@ -127,7 +134,7 @@ export const navRestaurantGroups: NavGroup[] = [
     label: "Customers",
     items: [
       { title: "Customers", url: "/customers", icon: UserMultiple02Icon },
-      { title: "Monthly groceries", url: "/monthly", icon: Calendar03Icon },
+      { title: "Monthly orders", url: "/monthly", icon: Calendar03Icon },
       { title: "Reviews", url: "/reviews", icon: StarIcon },
       { title: "Table bookings", url: "/table-bookings", icon: RestaurantTableIcon },
       { title: "Enquiries", url: "/enquiries", icon: Mail01Icon },
@@ -171,12 +178,13 @@ export const navRetailGroups: NavGroup[] = navRestaurantGroups.map((g) => ({
   items: g.items
     .filter((i) => i.url !== "/table-bookings")
     .map((i) => (i.url === "/menu" ? { ...i, title: "Products", icon: Store01Icon } : i))
+    .map((i) => (i.url === "/monthly" ? { ...i, title: "Monthly groceries" } : i))
     .map((i) => (i.url === "/settings" ? { ...i, items: i.items!.filter((s) => s.url !== "/settings/domain" || offersCustomDomain("retail")) } : i)),
 }))
 export const navRetail: NavMainItem[] = navRetailGroups.flatMap((g) => g.items)
 
 export const navCabsGroups: NavGroup[] = [
-  { label: "Main", items: [{ title: n.dashboard, url: "/dashboard", icon: DashboardSquare01Icon }] },
+  { label: "Main", items: [{ title: n.dashboard, url: "/dashboard", icon: DashboardSquare01Icon }, { title: SHARE_TITLE, url: "/campaigns", icon: Megaphone01Icon }] },
   {
     label: "Bookings",
     items: [

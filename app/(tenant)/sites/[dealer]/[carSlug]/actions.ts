@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { razorpayCredentials } from "@/lib/billing/razorpay"
-import { applyBookingPayment } from "@/lib/bookings/service"
+import { applyBookingPayment, bookingDealerId } from "@/lib/bookings/service"
 import { safeErrorMessage } from "@/lib/core/safe-error"
 import { emptyMarketplaceDetails, marketplaceDetailsSchema } from "@/lib/cars/marketplace"
 import { encrypt } from "@/lib/crypto"
@@ -13,8 +13,10 @@ import { cars } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { customerPaymentsEnabled } from "@/lib/core/payments/customer-payments"
-import { createBookingOrder, verifyBookingPaymentSignature } from "@/lib/route/razorpay"
+import { verifyPaymentFor } from "@/lib/route/brand-razorpay"
+import { createBookingOrder } from "@/lib/route/razorpay"
 import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { getBrandRazorpay } from "@/lib/tenant/payment-gateway"
 
 export type BookingCheckout = { orderId: string; keyId: string; amount: number }
 
@@ -30,7 +32,7 @@ const bookingInput = z.object({
     .transform((v) => `+91${v.slice(-10)}`),
 })
 
-/** Creates a Razorpay order for a car's booking amount, transferring the full amount to the dealer. */
+/** Creates a Razorpay order for a car's booking amount, paid in the dealer's own account when connected, else transferred to them in full. */
 export async function createBooking(input: unknown): Promise<{ ok: true; checkout: BookingCheckout } | { ok: false; error: string }> {
   const parsed = bookingInput.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the details." }
@@ -40,7 +42,16 @@ export async function createBooking(input: unknown): Promise<{ ok: true; checkou
 
   const dealer = await getDealerBySlug(dealerSlug)
   if (!dealer) return { ok: false, error: "Dealer not found." }
-  if (!customerPaymentsEnabled() || !dealer.razorpayAccountId || dealer.razorpayAccountStatus !== "activated") {
+  let brand: Awaited<ReturnType<typeof getBrandRazorpay>>
+  try {
+    brand = await getBrandRazorpay(dealer.id)
+  } catch (error) {
+    // Never fall back to another account when the dealer's own cannot be read.
+    console.error(`read payment gateway failed: ${error instanceof Error ? error.name : "unknown"}`)
+    return { ok: false, error: "Could not start payment. Please try again." }
+  }
+  const linkedAccountId = customerPaymentsEnabled() && dealer.razorpayAccountStatus === "activated" ? dealer.razorpayAccountId : null
+  if (!brand && !linkedAccountId) {
     return { ok: false, error: "Online booking is not set up for this dealer yet." }
   }
 
@@ -52,13 +63,14 @@ export async function createBooking(input: unknown): Promise<{ ok: true; checkou
   const bookingAmount = details.success ? details.data.pricing.bookingAmount : null
   if (!bookingAmount) return { ok: false, error: "This car has no booking amount set." }
 
-  const creds = razorpayCredentials()
+  const creds = brand ?? razorpayCredentials()
   if (!creds) return { ok: false, error: "Payments are not set up yet." }
 
   try {
     const order = await createBookingOrder({
       amount: bookingAmount,
-      linkedAccountId: dealer.razorpayAccountId,
+      linkedAccountId,
+      brand,
       notes: { dealer_id: dealer.id, car_id: car.id },
     })
     if (!order) return { ok: false, error: "Payments are not set up yet." }
@@ -83,9 +95,10 @@ export async function createBooking(input: unknown): Promise<{ ok: true; checkou
  * refunded (`refund` says how far that has got: never "processed" unless Razorpay says so).
  */
 export async function confirmBooking(input: { orderId: string; paymentId: string; signature: string; carSlug: string }): Promise<{ ok: boolean; lost?: boolean; duplicate?: boolean; refund?: "owed" | "pending" | "processed" | "failed" }> {
-  if (!(await verifyBookingPaymentSignature(input))) return { ok: false }
   try {
-    const r = await applyBookingPayment(input.orderId, input.paymentId)
+    const dealerId = await bookingDealerId(input.orderId)
+    if (!dealerId || !(await verifyPaymentFor(dealerId, input))) return { ok: false }
+    const r = await applyBookingPayment(input.orderId, input.paymentId, dealerId)
     revalidatePath(`/${input.carSlug}`)
     if (r.status === "lost") return { ok: false, lost: true, refund: r.refund }
     if (r.status === "other_payment") return { ok: false, duplicate: true, refund: r.refund }

@@ -2,12 +2,14 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useMemo, useTransition } from "react"
+import { useMemo, useState, useTransition } from "react"
 import { toast } from "@/lib/toast"
 
 import { DataTableRowActions, rowActionsColumn } from "@/components/data-table/data-table-row-actions"
 import { type ColDef, type CustomCellRendererProps, DataGrid, type ValueFormatterParams, optionsFilter } from "@/components/data-table/data-grid"
+import { QuickShareSheet } from "@/components/share/quick-share"
 import { Badge } from "@/components/ui/badge"
+import type { ShareTarget } from "@/lib/share/actions"
 import { OrderStatusBadge } from "@/components/restaurant/order-status-badge"
 import {
   deleteCoupon,
@@ -167,6 +169,7 @@ export type CouponRow = { id: string; code: string; offer: string; minOrder: num
 
 export function CouponsGrid({ rows, owner }: { rows: CouponRow[]; owner: boolean }) {
   const ctx = useRunner()
+  const [sharing, setSharing] = useState<ShareTarget | null>(null)
   const columns = useMemo<ColDef<CouponRow>[]>(
     () => [
       { field: "code", headerName: "Code", width: 170, cellRenderer: ({ data }: CustomCellRendererProps<CouponRow>) => <span className="font-mono font-semibold">{data?.code}</span> },
@@ -181,24 +184,23 @@ export function CouponsGrid({ rows, owner }: { rows: CouponRow[]; owner: boolean
         cellRenderer: ({ data }: CustomCellRendererProps<CouponRow>) => (data ? <Badge variant={data.status === "active" ? "default" : "secondary"} className="capitalize">{data.status}</Badge> : null),
         ...(optionsFilter({ options: ["active", "paused", "expired"] }) as Partial<ColDef<CouponRow>>),
       },
-      ...(owner
-        ? [
-            actionsCol<CouponRow>(({ data, context }) =>
-              data ? (
-                <DataTableRowActions
-                  label={`Actions for ${data.code}`}
-                  actions={[
-                    data.status !== "expired" && { label: "Status", value: data.status, options: [{ value: "active", label: "Active" }, { value: "paused", label: "Paused" }], onSelect: (v) => context.run(() => setCouponActive(data.id, v === "active")) },
-                    { label: "Delete", destructive: true, confirm: { title: `Delete ${data.code}?` }, onClick: () => context.run(() => deleteCoupon(data.id), "Coupon deleted.") },
-                  ]}
-                />
-              ) : null, 210),
-          ]
-        : []),
+      actionsCol<CouponRow>(({ data, context }) =>
+        data ? (
+          <DataTableRowActions
+            label={`Actions for ${data.code}`}
+            actions={[
+              data.status === "active" && { label: "Share", onClick: () => setSharing({ type: "coupon", code: data.code }) },
+              owner && data.status !== "expired" && { label: "Status", value: data.status, options: [{ value: "active", label: "Active" }, { value: "paused", label: "Paused" }], onSelect: (v) => context.run(() => setCouponActive(data.id, v === "active")) },
+              owner && { label: "Delete", destructive: true, confirm: { title: `Delete ${data.code}?` }, onClick: () => context.run(() => deleteCoupon(data.id), "Coupon deleted.") },
+            ]}
+          />
+        ) : null, 210),
     ],
     [owner],
   )
   return (
+    <>
+    <QuickShareSheet target={sharing} onClose={() => setSharing(null)} />
     <DataGrid<CouponRow>
       rows={rows}
       columns={columns}
@@ -207,6 +209,7 @@ export function CouponsGrid({ rows, owner }: { rows: CouponRow[]; owner: boolean
       noMatches="No coupons match your filters."
       context={ctx}
     />
+    </>
   )
 }
 

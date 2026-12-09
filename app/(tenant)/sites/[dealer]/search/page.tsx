@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { DishCard } from "@/components/restaurant/store/dish-card"
 import { requestHref } from "@/components/restaurant/store/request-link"
 import { StoreEmpty, StorePage, DISH_GRID } from "@/components/restaurant/store/ui"
@@ -34,6 +35,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
           </>
         )}
       </div>
+      {store.nextCursor && <Link href={`/search?q=${encodeURIComponent(q)}&after=${store.nextCursor}`}>More results</Link>}
     </StorePage>
   )
 }

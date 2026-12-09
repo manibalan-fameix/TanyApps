@@ -5,8 +5,14 @@ import { SectionTitle, StoreEmpty, StorePage, DISH_GRID } from "@/components/res
 import { restaurantPage } from "@/lib/restaurant/page-data"
 import { isOnOffer } from "@/lib/restaurant/storefront"
 import { storeTerms } from "@/lib/verticals/terms"
+import { linkPreview } from "@/lib/share/preview"
 
-export const metadata = { title: "Offers" }
+export async function generateMetadata({ params }: { params: Promise<{ dealer: string }> }) {
+  const { dealer, store } = await restaurantPage(params)
+  const title = `Offers at ${dealer.displayName}`
+  const description = [...store.banners.map((b) => b.title), ...store.coupons.map((c) => `${c.offer} with ${c.code}`)].slice(0, 3).join(" · ") || "Current deals and coupon codes."
+  return { title: "Offers", description, ...linkPreview(dealer.slug, { title, description, siteName: dealer.displayName, image: store.banners.find((b) => b.imageUrl)?.imageUrl ?? dealer.logoUrl }) }
+}
 
 export default async function OffersPage({ params }: { params: Promise<{ dealer: string }> }) {
   const { dealer, store } = await restaurantPage(params)

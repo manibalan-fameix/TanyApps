@@ -1,6 +1,6 @@
 "use server"
 
-import { asc, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
@@ -59,7 +59,7 @@ export async function saveMonthlyPlan(input: unknown): Promise<{ ok: true; next:
 
   // Price it exactly as the monthly job will, so a list that could never be ordered (unknown pincode, below the minimum) is refused now.
   const [items, zones] = await Promise.all([
-    db.menuItems.select(inArray(menuItems.id, [...new Set(data.lines.map((l) => l.itemId))])),
+    db.menuItems.select(and(eq(menuItems.published, true), inArray(menuItems.id, [...new Set(data.lines.map((l) => l.itemId))]))),
     db.deliveryZones.select(eq(deliveryZones.isActive, true), { orderBy: [asc(deliveryZones.createdAt)] }),
   ])
   const priced = priceOrder(

@@ -40,7 +40,7 @@ export default async function PaymentsPage() {
   const online = sum((r) => r.online && r.status === "paid")
   const refunded = sum((r) => r.status === "refunded")
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Payments" description="Money collected and still to collect. Guests pay on delivery or pickup, so mark an order paid once you have the cash. Online payments are marked paid automatically." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Wallet01Icon} label="Collected today" value={money(collectedToday)} />

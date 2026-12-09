@@ -102,9 +102,17 @@ export function DataTable<TData>({
   const rows = table.getRowModel().rows
   const colSpan = table.getVisibleLeafColumns().length
   return (
-    <div className={cn("flex w-full min-w-0 flex-col gap-3", className)}>
-      {toolbar}
-      <div className="overflow-hidden rounded-md border [&_td_[data-slot=badge]:not([data-variant=destructive])]:border-border [&_td_[data-slot=badge]:not([data-variant=destructive])]:bg-transparent [&_td_[data-slot=badge]:not([data-variant=destructive])]:text-foreground">
+    // In the backends the whole block is one card (Wix style): toolbar on top, the table under a divider, pagination in the footer.
+    // Elsewhere (pop-ups) the toolbar and pagination sit outside a bordered table, as before.
+    <div
+      data-slot="data-table"
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-3 in-data-backend:gap-0 in-data-backend:overflow-hidden in-data-backend:rounded-(--card-radius) in-data-backend:bg-card in-data-backend:shadow-(--card-shadow) in-data-backend:ring-1 in-data-backend:ring-(--card-ring) dark:in-data-backend:ring-foreground/10",
+        className
+      )}
+    >
+      {toolbar ? <div className="empty:hidden in-data-backend:p-4">{toolbar}</div> : null}
+      <div className="overflow-hidden rounded-md border in-data-backend:rounded-none in-data-backend:border-x-0 in-data-backend:border-b-0 in-data-backend:first:border-t-0 [&_td_[data-slot=badge]:not([data-variant=destructive])]:border-border [&_td_[data-slot=badge]:not([data-variant=destructive])]:bg-transparent [&_td_[data-slot=badge]:not([data-variant=destructive])]:text-foreground">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
@@ -113,7 +121,7 @@ export function DataTable<TData>({
                   <TableHead
                     key={header.id}
                     colSpan={header.colSpan}
-                    className={cn("h-10", header.column.columnDef.meta?.headerClassName)}
+                    className={cn("h-10 in-data-backend:h-12 in-data-backend:font-normal", header.column.columnDef.meta?.headerClassName)}
                     style={{ width: header.getSize() === 150 ? undefined : header.getSize(), minWidth: header.column.columnDef.meta?.minWidth }}
                   >
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
@@ -138,7 +146,7 @@ export function DataTable<TData>({
                     data-testid={rowTestId?.(row.original)}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className={cn("py-2", cell.column.columnDef.meta?.cellClassName)} style={{ height: rowHeight, minWidth: cell.column.columnDef.meta?.minWidth }}>
+                      <TableCell key={cell.id} className={cn("py-2 in-data-backend:py-[15px]", cell.column.columnDef.meta?.cellClassName)} style={{ height: rowHeight, minWidth: cell.column.columnDef.meta?.minWidth }}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
@@ -166,7 +174,7 @@ export function DataTable<TData>({
           ) : null}
         </Table>
       </div>
-      {pagination ? <DataTablePagination table={table} /> : null}
+      {pagination ? <div className="in-data-backend:border-t in-data-backend:px-4 in-data-backend:py-3"><DataTablePagination table={table} /></div> : null}
     </div>
   )
 }

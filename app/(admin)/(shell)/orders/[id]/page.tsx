@@ -11,7 +11,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const data = await loadOrder(params)
   const o = data.order
   return (
-    <div className="grid max-w-2xl gap-4">
+    <div className="grid w-full gap-6">
       <Link href="/orders" className="text-sm text-muted-foreground underline">All orders</Link>
       <Card>
         <CardHeader>

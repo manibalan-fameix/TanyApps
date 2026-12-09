@@ -42,10 +42,10 @@ export function LiveBoard({ initial }: { initial: Board }) {
       <LiveMap markers={markers} routes={routes} focusId={focus} label="Map of live deliveries" className="h-[420px] rounded-xl" />
       <div className="grid content-start gap-2">
         {tracked.length === 0 ? (
-          <p className="rounded-xl border p-4 text-sm text-muted-foreground">No rider is sharing a live location yet. Send the rider their link from the order page.</p>
+          <p className="card-surface p-4 text-sm text-muted-foreground">No rider is sharing a live location yet. Send the rider their link from the order page.</p>
         ) : (
           tracked.map((d) => (
-            <button key={d.id} type="button" onClick={() => setFocus(`r-${d.id}`)} className="rounded-xl border bg-card p-3 text-left text-sm hover:bg-muted/50">
+            <button key={d.id} type="button" onClick={() => setFocus(`r-${d.id}`)} className="card-surface p-3 text-left text-sm hover:bg-muted/50">
               <p className="font-medium">{d.rider?.name ?? "Rider"} · {d.code}</p>
               <p className="text-xs text-muted-foreground">
                 {d.etaMinutes != null ? `About ${d.etaMinutes} min · ${d.distanceKm} km to ${d.customer}` : `To ${d.customer}`} · {d.fix?.fresh ? "live" : "last seen"} {d.fix ? ago(d.fix.at) : ""}

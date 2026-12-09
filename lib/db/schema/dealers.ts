@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { check, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import { boolean, check, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 import type { BusinessHours } from "../../hours"
 import type { DealerTheme } from "../../theme/tokens"
@@ -18,6 +18,8 @@ export const dealers = pgTable("dealers", {
   /** Public storefront text: tagline, story, address, email (see lib/restaurant/profile.ts). */
   profile: jsonb("profile").$type<Record<string, unknown>>(),
   /** Where the business is and how far it serves (see lib/restaurant/service-area.ts). Null until the owner sets it. */
+  seoEnrolled: boolean("seo_enrolled").notNull().default(false),
+  publicLocation: jsonb("public_location").$type<import("../../seo/location").PublicLocation>(),
   serviceArea: jsonb("service_area").$type<Record<string, unknown>>(),
   orderSettings: jsonb("order_settings").$type<Record<string, unknown>>(),
   logoUrl: text("logo_url"),

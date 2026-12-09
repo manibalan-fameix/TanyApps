@@ -1,5 +1,7 @@
 "use client"
 
+import { useSelectedProducts } from "@/hooks/use-selected-products"
+
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
@@ -17,6 +19,7 @@ import { OrderBand } from "@/components/restaurant/store/order-band"
 import { DishTile } from "@/components/restaurant/store/dish-tile"
 import { payWithRazorpay } from "@/components/restaurant/store/razorpay"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -24,6 +27,7 @@ import type { StoreDish } from "@/lib/restaurant/storefront"
 import { MAX_TIP, gstOn } from "@/lib/restaurant/orders"
 import { rememberOrder } from "@/lib/restaurant/recent-orders"
 import type { SavedAddress } from "@/lib/restaurant/saved-address"
+import { recallCampaign } from "@/lib/share/attribution"
 import { readFulfilmentPref, writeFulfilmentPref } from "@/components/restaurant/store/fulfilment-pref"
 import { type Fulfilment, type OrderSettings, type PaymentMethod, enabledFulfilments } from "@/lib/restaurant/settings"
 import { cn } from "@/lib/utils"
@@ -36,7 +40,7 @@ const TIP_CHOICES = [10, 20, 30] as const
 const POPULAR_TIP = 20
 const LABEL = "text-[13px] md:text-[15px] font-semibold tracking-[0.16em] text-muted-foreground uppercase"
 
-export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null }) {
+export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null }) {
   const router = useRouter()
   const cart = useCart()
   const options = enabledFulfilments(settings)
@@ -51,6 +55,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   }, [])
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false)
   const [address, setAddress] = useState("")
   const [pincode, setPincode] = useState("")
   // Saved addresses. With one selected, its line, pincode and pin are what is ordered to; the boxes below are only for "somewhere else".
@@ -133,6 +138,8 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
     }
   }, [zonesEnabled, destination.pincode, destination.lat, destination.lng])
 
+  const selected = useSelectedProducts(dishes, cart.lines.map((line) => line.itemId))
+
   if (cart.count === 0)
     return (
       <div className="grid gap-4 rounded-xl border p-6 text-center">
@@ -154,7 +161,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   const feeWaived = fulfilment === "delivery" && free && settings.deliveryFee > 0
   // What the items were marked down from: for every cart line on offer (a "compare at" price above the selling price), the
   // difference times the quantity. Lines with portions have no single compare-at price, so they add nothing here.
-  const dishById = new Map(dishes.map((d) => [d.id, d]))
+  const dishById = new Map(selected.map((d) => [d.id, d]))
   const offerSaved = cart.lines.reduce((sum, l) => {
     const d = dishById.get(l.itemId)
     return d && d.portions.length === 0 && d.compareAt !== null && d.compareAt > l.price ? sum + (d.compareAt - l.price) * l.qty : sum
@@ -185,12 +192,14 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         phone,
         fulfilment,
         paymentMethod: payment,
+        whatsappOptIn: Boolean(whatsappUpdatesFrom) && whatsappOptIn,
         address: destination.address,
         pincode: destination.pincode,
         latitude: fulfilment === "delivery" ? destination.lat : null,
         longitude: fulfilment === "delivery" ? destination.lng : null,
         note,
         couponCode: coupon?.code ?? "",
+        campaign: recallCampaign() ?? undefined,
         tip,
         lines: cart.lines.map((l) => ({ itemId: l.itemId, portion: l.portion, qty: l.qty })),
       })
@@ -269,6 +278,12 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                 {errors.phone ? <FieldError>{errors.phone}</FieldError> : null}
               </Field>
             </div>
+            {whatsappUpdatesFrom ? (
+              <Field orientation="horizontal">
+                <Checkbox id="co-whatsapp" checked={whatsappOptIn} onCheckedChange={(checked) => setWhatsappOptIn(checked === true)} />
+                <FieldLabel htmlFor="co-whatsapp" className="font-normal">Send me updates about my orders on WhatsApp from {whatsappUpdatesFrom}. Reply STOP to end them.</FieldLabel>
+              </Field>
+            ) : null}
             {fulfilment === "delivery" && !chosen ? (
               <>
                 <Field data-invalid={Boolean(errors.address)}>

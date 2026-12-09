@@ -22,7 +22,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
   if (!detail) notFound()
   const { vehicle, docs, blocked } = detail
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <div>
         <Link href="/cabs/vehicles" className="text-sm text-muted-foreground underline">All vehicles</Link>
         <PageHeader title={vehicle.makeModel} description={`${vehicle.reg} · ${vehicle.className}`}>

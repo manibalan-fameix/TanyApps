@@ -1,3 +1,5 @@
+import { changePublication } from "../actions"
+import { Button } from "@/components/ui/button"
 import { storeTerms } from "@/lib/verticals"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { eq } from "drizzle-orm"
@@ -13,7 +15,7 @@ import { scopedDb } from "@/lib/db/scoped"
 export const metadata = { title: "Edit item" }
 
 export default async function EditDishPage({ params }: { params: Promise<{ id: string }> }) {
-  const { dealer } = await requireRestaurant()
+  const { dealer, owner } = await requireRestaurant()
   const t = storeTerms(dealer.industry, dealer.businessType)
   const { id } = await params
   if (!z.string().uuid().safeParse(id).success) notFound()
@@ -43,6 +45,9 @@ export default async function EditDishPage({ params }: { params: Promise<{ id: s
           isFeatured: item.isFeatured,
         }}
       />
+      {owner && dealer.seoEnrolled && <form action={changePublication.bind(null,id,!item.published)}>
+        <Button type="submit" variant="outline">{item.published ? "Withdraw from storefront" : "Restore to storefront"}</Button>
+      </form>}
     </SettingsPage>
   )
 }

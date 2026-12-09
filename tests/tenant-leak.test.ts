@@ -26,6 +26,8 @@ const UPDATE_PAYLOAD: Record<string, object> = {
   dealerPaymentGateways: { status: "x" },
   notifications: { template: "x" },
   notificationOptins: { source: "x" },
+  whatsappAccounts: { displayName: "x" },
+  whatsappTemplates: { name: "x" },
   auditLog: { action: "x" },
   vehicleClasses: { name: "x" },
   vehicles: { makeModel: "x" },

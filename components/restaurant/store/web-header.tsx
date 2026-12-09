@@ -1,9 +1,11 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
+import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
-import { Location01Icon, Restaurant01Icon, Scooter01Icon, Search01Icon, ShoppingBag01Icon, Store01Icon, StoreLocation01Icon, UserCircleIcon } from "@hugeicons/core-free-icons"
+import { Location01Icon, Restaurant01Icon, RestaurantTableIcon, Scooter01Icon, Search01Icon, ShoppingBag01Icon, Store01Icon, StoreLocation01Icon, UserCircleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { useCart } from "@/components/restaurant/cart-provider"
@@ -12,10 +14,20 @@ import { DeliveryStrip, OpenTag } from "@/components/restaurant/store/app-home"
 import { readFulfilmentPref, writeFulfilmentPref } from "@/components/restaurant/store/fulfilment-pref"
 import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 import type { StoreInfo } from "@/components/restaurant/store/store-tabs"
+import type { Locale } from "@/lib/i18n/config"
 import { isOpenAt, nextOpeningLabel } from "@/lib/hours"
 import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
+import { cn } from "@/lib/utils"
 
 const MODE_ICON = { delivery: Scooter01Icon, pickup: Store01Icon, dine_in: Restaurant01Icon } as const
+
+/** One tab beside the name: a soft glow of the product colour behind it when active, a filled icon, bold text, a short underline (the phone's tabs). */
+const TAB = "group relative isolate flex w-20 lg:w-24 flex-col items-center justify-center gap-0.5 px-2 text-sm font-medium text-muted-foreground transition-colors before:absolute before:inset-y-0 before:left-1/2 before:w-full before:-translate-x-1/2 before:-z-10 before:rounded-t-2xl before:bg-linear-to-t before:from-transparent before:to-[var(--duo)] before:opacity-0 hover:text-foreground aria-checked:before:opacity-25 aria-checked:font-semibold aria-checked:text-foreground focus-visible:outline-none aria-[current=page]:before:opacity-25 aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+const TAB_ICON = "size-5 shrink-0 group-aria-checked:[&_path]:fill-[var(--duo)] group-aria-[current=page]:[&_path]:fill-[var(--duo)]"
+const TAB_LINE = "absolute bottom-0 z-10 h-[3px] w-full rounded-full bg-foreground opacity-0 transition-opacity group-aria-checked:opacity-100 group-aria-[current=page]:opacity-100"
+/** Two shades of the product colour: the deep one draws the icon, the light one glows behind the tab and fills the icon when active. */
+const tabColour = (product: "tanymotos" | "tanyeats" | "tanyecom") => ({ color: `var(--logo-${product})`, "--duo": `var(--logo-${product}-fg)` }) as React.CSSProperties
+const tabGlow = (product: "tanymotos" | "tanyeats" | "tanyecom") => ({ "--duo": `var(--logo-${product}-fg)` }) as React.CSSProperties
 
 type WebHeaderData = {
   name: string
@@ -30,6 +42,8 @@ type WebHeaderData = {
   /** Where the restaurant is, so the strip can estimate a delivery time. */
   origin: { lat: number; lng: number } | null
   directionsUrl: string | null
+  /** The languages the shop offers, for the header's language menu. */
+  languages?: Locale[]
 }
 
 type WebHeaderState = WebHeaderData & {
@@ -40,6 +54,7 @@ type WebHeaderState = WebHeaderData & {
   closed: string | null
   /** The delivery strip is showing under the header. */
   strip: boolean
+  account: ReturnType<typeof useSignedIn>
 }
 
 const WebHeaderContext = createContext<WebHeaderState | null>(null)
@@ -68,6 +83,7 @@ export function WebHeaderProvider({ data, children }: { data: WebHeaderData; chi
     if (saved && saved !== "dine_in" && modes.includes(saved)) setModeState(saved)
   }, [modes])
 
+  const account = useSignedIn()
   const hoursOpen = inHours ?? (schedule ? null : true)
   const value: WebHeaderState = {
     ...data,
@@ -80,6 +96,7 @@ export function WebHeaderProvider({ data, children }: { data: WebHeaderData; chi
     hoursOpen,
     closed: hoursOpen === false ? (opensAt ?? "later") : null,
     strip: mode === "delivery" || mode === "pickup",
+    account,
   }
   return <WebHeaderContext.Provider value={value}>{children}</WebHeaderContext.Provider>
 }
@@ -109,6 +126,11 @@ function useSignedIn() {
   return state
 }
 
+/** Whether this browser is signed in to the shop, as the header knows it; null until the answer is back. */
+export function useStoreAccount() {
+  return useWebHeader().account
+}
+
 /** Whether the delivery strip is showing, so the page under the header can offset its sticky bars. */
 export function useWebStrip() {
   return useWebHeader().strip
@@ -119,11 +141,13 @@ export function useWebStrip() {
  * it. Fixed to the top; the page scrolls under it, so a spacer holds its place in the flow.
  */
 export function StoreWebHeader() {
+  const t = useT()
   const terms = useStoreTerms()
   const cart = useCart()
-  const { name, logoUrl, canOrder, location, searchHints, origin, directionsUrl, modes, mode, setMode, hoursOpen, closed, strip } = useWebHeader()
+  const { name, logoUrl, canOrder, location, searchHints, origin, directionsUrl, modes, mode, setMode, hoursOpen, closed, strip, account, languages = [] } = useWebHeader()
   const pathname = usePathname()
-  const account = useSignedIn()
+  const router = useRouter()
+  const booking = pathname === "/book-table"
   // The checkout is a focused page with its own pinned top, so the site header and the strip beside it step aside.
   if (pathname === "/cart" || pathname.startsWith("/checkout")) return null
 
@@ -133,15 +157,15 @@ export function StoreWebHeader() {
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40">
         <header className="pointer-events-auto relative z-10 rounded-b-3xl border-x border-b border-foreground/10 bg-background shadow-sm">
           <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-4">
-            <Link href="/" aria-label={`${name} home`} className="mr-6 flex min-w-0 shrink-0 items-center gap-2.5">
+            <Link href="/" aria-label={t("{name} home", { name })} className="mr-1 lg:mr-6 flex min-w-0 shrink-0 items-center gap-2.5">
               {logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={logoUrl} alt="" className="size-9 shrink-0 rounded-full bg-muted object-contain" />
               ) : null}
               <span className="flex min-w-0 flex-col">
-                <span className="max-w-[16rem] truncate text-2xl leading-tight font-bold tracking-tight text-primary [-webkit-text-stroke:0.6px_currentColor]">{name}</span>
+                <span className="max-w-[8rem] lg:max-w-[12rem] xl:max-w-[16rem] truncate text-2xl leading-tight font-bold tracking-tight text-primary [-webkit-text-stroke:0.6px_currentColor]">{name}</span>
                 {location ? (
-                  <span className="flex max-w-[16rem] items-center gap-1 text-xs font-medium text-muted-foreground">
+                  <span className="flex max-w-[8rem] lg:max-w-[12rem] xl:max-w-[16rem] items-center gap-1 text-xs font-medium text-muted-foreground">
                     <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
                     <span className="truncate">{location}</span>
                   </span>
@@ -149,45 +173,57 @@ export function StoreWebHeader() {
               </span>
             </Link>
 
-            {modes.length > 1 ? (
-              <div role="radiogroup" aria-label="Order type" className="flex shrink-0 self-stretch">
-                {modes.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === m}
-                    onClick={() => setMode(m)}
-                    style={{ "--duo": `var(--logo-${m === "pickup" ? "tanyeats" : "tanymotos"}-fg)` } as React.CSSProperties}
-                    // The same active look as the phone's tabs: a soft glow of the product colour behind the tab, a filled icon, bold text, a short underline.
-                    className="group relative isolate flex w-24 flex-col items-center justify-center gap-0.5 px-2 text-sm font-medium text-muted-foreground transition-colors before:absolute before:inset-y-0 before:left-1/2 before:w-24 before:-translate-x-1/2 before:-z-10 before:rounded-t-2xl before:bg-linear-to-t before:from-transparent before:to-[var(--duo)] before:opacity-0 hover:text-foreground aria-checked:before:opacity-25 aria-checked:font-semibold aria-checked:text-foreground focus-visible:outline-none"
-                  >
-                    <HugeiconsIcon
-                      icon={MODE_ICON[m]}
-                      strokeWidth={1.75}
-                      className="size-5 shrink-0 group-aria-checked:[&_path]:fill-[var(--duo)]"
-                      // Two shades of the product colour: the deep one draws the icon, the light one fills it when active.
-                      style={{ color: `var(--logo-${m === "pickup" ? "tanyeats" : "tanymotos"})`, "--duo": `var(--logo-${m === "pickup" ? "tanyeats" : "tanymotos"}-fg)` } as React.CSSProperties}
-                    />
-                    {FULFILMENT_LABEL[m]}
-                    <OpenTag open={hoursOpen === null ? null : hoursOpen && canOrder} />
-                    <span aria-hidden className="absolute bottom-0 z-10 h-[3px] w-24 rounded-full bg-foreground opacity-0 transition-opacity group-aria-checked:opacity-100" />
-                  </button>
-                ))}
+            {modes.length > 1 || terms.tableBookings ? (
+              <div className="flex shrink-0 self-stretch">
+                {modes.length > 1 ? (
+                  <div role="radiogroup" aria-label={t("Order type")} className="flex self-stretch">
+                    {modes.map((m) => {
+                      const product = m === "pickup" ? "tanyeats" : "tanymotos"
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          role="radio"
+                          aria-checked={mode === m && !booking}
+                          onClick={() => {
+                            setMode(m)
+                            if (booking) router.push("/")
+                          }}
+                          style={tabGlow(product)}
+                          className={TAB}
+                        >
+                          <HugeiconsIcon icon={MODE_ICON[m]} strokeWidth={1.75} className={TAB_ICON} style={tabColour(product)} />
+                          {t(FULFILMENT_LABEL[m])}
+                          <OpenTag open={hoursOpen === null ? null : hoursOpen && canOrder} />
+                          <span aria-hidden className={TAB_LINE} />
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : null}
+                {terms.tableBookings ? (
+                  <Link href="/book-table" aria-current={booking ? "page" : undefined} style={tabGlow("tanyecom")} className={TAB}>
+                    <HugeiconsIcon icon={RestaurantTableIcon} strokeWidth={1.75} className={TAB_ICON} style={tabColour("tanyecom")} />
+                    <span className="whitespace-nowrap">{t("Book table")}</span>
+                    <OpenTag open={hoursOpen} />
+                    <span aria-hidden className={TAB_LINE} />
+                  </Link>
+                ) : null}
               </div>
             ) : null}
 
-            <Link href="/search" aria-label="Search" className="ml-auto inline-flex size-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-foreground/12 bg-muted shadow-[inset_0_1px_0_color-mix(in_oklab,var(--background)_90%,transparent)] lg:hidden">
+            {/* The third tab takes the search box's room until the widest layout. */}
+            <Link href="/search" aria-label={t("Search")} className={cn("ml-auto inline-flex size-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-foreground/12 bg-muted shadow-[inset_0_1px_0_color-mix(in_oklab,var(--background)_90%,transparent)]", terms.tableBookings ? "xl:hidden" : "lg:hidden")}>
               <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5" />
             </Link>
-            <form action="/search" role="search" className="ml-auto hidden h-12 w-full max-w-80 min-w-0 items-center gap-2.5 rounded-full border-[1.5px] border-foreground/12 bg-muted shadow-[inset_0_1px_0_color-mix(in_oklab,var(--background)_90%,transparent)] px-4 lg:flex">
+            <form action="/search" role="search" className={cn("ml-auto hidden h-12 w-full max-w-80 min-w-0 items-center gap-2.5 rounded-full border-[1.5px] border-foreground/12 bg-muted shadow-[inset_0_1px_0_color-mix(in_oklab,var(--background)_90%,transparent)] px-4", terms.tableBookings ? "xl:flex" : "lg:flex")}>
               <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-4.5 shrink-0" />
-              <RotatingSearchInput hints={searchHints} fallback={`Search ${name}`} label={`Search ${terms.items}`} className="h-full w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+              <RotatingSearchInput hints={searchHints} fallback={t("Search {name}", { name })} label={t("Search {name}", { name: t(terms.items) })} className="h-full w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
             </form>
 
-            <Link href="/info" aria-label="Store info" title="Store info" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-border px-3 text-sm font-medium transition-colors hover:bg-muted lg:px-4">
+            <Link href="/info" aria-label={t("Store info")} title={t("Store info")} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-border px-3 text-sm font-medium transition-colors hover:bg-muted lg:px-4">
               <HugeiconsIcon icon={StoreLocation01Icon} strokeWidth={2} className="size-5" />
-              <span className="hidden lg:inline">Store info</span>
+              <span className="hidden lg:inline">{t("Store info")}</span>
             </Link>
             {/* Signed out: "Sign in". Signed in: the customer's own first name, linking to their profile. Hidden until the browser has checked, so it never flashes the wrong one. */}
             {account.signedIn === null ? (
@@ -195,15 +231,16 @@ export function StoreWebHeader() {
             ) : (
               <Link
                 href="/account"
-                aria-label={account.signedIn ? "My account" : "Sign in"}
-                title={account.signedIn ? "My account" : "Sign in"}
+                aria-label={account.signedIn ? t("My account") : t("Sign in")}
+                title={account.signedIn ? t("My account") : t("Sign in")}
                 className="inline-flex h-12 max-w-44 shrink-0 items-center justify-center gap-2 rounded-full border border-border px-3 text-sm font-medium transition-colors hover:bg-muted lg:px-4"
               >
                 <HugeiconsIcon icon={UserCircleIcon} strokeWidth={2} className="size-5 shrink-0" />
-                <span className="hidden truncate lg:inline">{account.signedIn ? (account.name?.split(" ")[0] || "My account") : "Sign in"}</span>
+                <span className="hidden truncate lg:inline">{account.signedIn ? (account.name?.split(" ")[0] || t("My account")) : t("Sign in")}</span>
               </Link>
             )}
-            <Link href="/cart" aria-label={cart.count ? `Cart (${cart.count})` : "Cart"} className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-muted">
+            <LanguageSwitcher offered={languages} className="size-10 shrink-0 rounded-full" compact />
+            <Link href="/cart" aria-label={cart.count ? `${t("Cart")} (${cart.count})` : t("Cart")} className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-muted">
               <HugeiconsIcon icon={ShoppingBag01Icon} strokeWidth={2} className="size-6" />
               {cart.count ? (
                 <span className="absolute top-0 right-0 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">{cart.count > 99 ? "99+" : cart.count}</span>

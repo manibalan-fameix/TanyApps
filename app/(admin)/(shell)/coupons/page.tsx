@@ -24,7 +24,7 @@ export default async function CouponsPage() {
     status: c.expiresAt && c.expiresAt < now ? "expired" : c.isActive ? "active" : "paused",
   }))
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Coupons" description="Guests enter a code at checkout. The discount is checked again when they place the order.">
         {owner ? <NewSheet kind="coupon" /> : null}
       </PageHeader>

@@ -9,7 +9,7 @@ import { createHmac } from "node:crypto"
  * Normalise the value first (an E.164 phone, an upper-case registration number with no spaces); different spellings of the
  * same thing would otherwise hash differently.
  */
-export type BlindIndexPurpose = "phone" | "email" | "vehicle_reg" | "licence" | "identity"
+export type BlindIndexPurpose = "phone" | "email" | "vehicle_reg" | "licence" | "identity" | "wa_message"
 
 function getKey(): Buffer {
   const raw = process.env.BLIND_INDEX_KEY

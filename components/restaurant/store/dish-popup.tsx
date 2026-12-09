@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { StoreCategory, StoreDish } from "@/lib/restaurant/storefront"
 
-const Ctx = createContext<{ open: (id: string) => void } | null>(null)
+const Ctx = createContext<{ open: (id: string) => boolean } | null>(null)
 
 /** Opens a dish in a popup (dialog on web, bottom sheet on phones) without leaving the page. */
 export function useDishPopup() {
@@ -19,12 +19,14 @@ export function useDishPopup() {
 }
 
 /** A dish name/photo that opens the popup. Renders a button, so it can sit anywhere a link used to. */
-export function DishTrigger({ id, className, children, ...rest }: { id: string; className?: string; children: React.ReactNode } & Omit<React.ComponentProps<"button">, "onClick" | "type" | "id">) {
+export function DishTrigger({ id, className, children, ...rest }: { id: string; className?: string; children: React.ReactNode } & Omit<React.ComponentProps<"a">, "onClick" | "type" | "id">) {
   const { open } = useDishPopup()
   return (
-    <button type="button" onClick={() => open(id)} className={className} {...rest}>
+    <a href={`/dish/${id}`} onClick={(event) => {
+      if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && open(id)) event.preventDefault()
+    }} className={className} {...rest}>
       {children}
-    </button>
+    </a>
   )
 }
 
@@ -37,7 +39,11 @@ export function DishPopupProvider({ dishes, categories, canOrder, children }: { 
   const dish = id ? (dishes.find((d) => d.id === id) ?? null) : null
   const category = dish ? (categories.find((c) => c.id === dish.categoryId) ?? null) : null
 
-  const open = useCallback((next: string) => setState({ id: next, path: pathname }), [pathname])
+  const open = useCallback((next: string) => {
+    if (!dishes.some(dish => dish.id === next)) return false
+    setState({ id: next, path: pathname })
+    return true
+  }, [pathname, dishes])
   const value = useMemo(() => ({ open }), [open])
   const onOpenChange = (o: boolean) => {
     if (!o) setState(null)

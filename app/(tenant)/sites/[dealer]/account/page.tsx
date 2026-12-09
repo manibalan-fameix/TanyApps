@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation"
 import { LoginForm } from "@/components/login-form"
 import { currentCustomer } from "@/lib/core/login/customer"
 import { LOGIN_INDUSTRIES } from "@/lib/core/login/host"
-import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { getPublicDealer } from "@/lib/tenant/dealer"
 
 export const metadata = { title: "My account" }
 export const dynamic = "force-dynamic"
@@ -13,7 +13,7 @@ export default async function AccountPage({
 }: {
   params: Promise<{ dealer: string }>
 }) {
-  const dealer = await getDealerBySlug((await params).dealer)
+  const dealer = await getPublicDealer((await params).dealer)
   if (!dealer) notFound()
 
   // Shops whose customers sign in with a phone OTP: go straight to the real sign-in (or to the profile when already signed in).

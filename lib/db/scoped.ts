@@ -1,11 +1,11 @@
-import { and, count, eq, exists, inArray, type SQL } from "drizzle-orm"
+import { and, asc, count, gt, lte, eq, exists, inArray, type SQL } from "drizzle-orm"
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core"
 import { z } from "zod"
 
 import { unscopedDb, type Db } from "./client.ts"
 import { CHILD_TENANT_TABLES, DIRECT_TENANT_TABLES } from "./tenant-tables.ts"
 import { openRow, sealValues, SEALED_COLUMNS } from "./sealed.ts"
-import { cars } from "./schema/index.ts"
+import { cars, menuItems } from "./schema/index.ts"
 
 export class TenantViolationError extends Error {
   constructor(message: string) {
@@ -138,15 +138,30 @@ export function scopedDb(dealerId: string, db: Db = unscopedDb) {
     [K in keyof Child]: ReturnType<typeof child<Child[K]>>
   }
 
-  return { dealerId, ...directRepos, ...childRepos }
+  const published = and(eq(menuItems.dealerId, dealerId), eq(menuItems.published, true))
+  return {
+    dealerId, ...directRepos, ...childRepos,
+    publicItemCount: () => directRepos.menuItems.count(eq(menuItems.published, true)),
+    publicItemIds: (limit: number, after?: string, through?: string) => db.select({ id: menuItems.id }).from(menuItems)
+      .where(and(published, after ? gt(menuItems.id, after) : undefined, through ? lte(menuItems.id, through) : undefined))
+      .orderBy(asc(menuItems.id)).limit(Math.min(limit, 5000)),
+  }
 }
 
 export type ScopedDb = ReturnType<typeof scopedDb>
 
 /**
+ * Runs part of a transaction under a savepoint: if it throws, only its own writes are undone and the transaction carries on.
+ * For work that must commit with a change but must never stop that change (lib/whatsapp/queue.ts).
+ */
+export type Savepoint = <R>(work: (db: ScopedDb) => Promise<R>) => Promise<R>
+
+/**
  * Runs `fn` in one database transaction with a scoped handle that uses it, so a booking, its event and its notification commit
  * together or not at all. On Neon this opens a short-lived WebSocket connection (see lib/db/client.ts).
  */
-export async function scopedTransaction<T>(dealerId: string, fn: (db: ScopedDb) => Promise<T>): Promise<T> {
-  return unscopedDb.transaction(async (tx) => fn(scopedDb(dealerId, tx as unknown as Db)))
+export async function scopedTransaction<T>(dealerId: string, fn: (db: ScopedDb, savepoint: Savepoint) => Promise<T>): Promise<T> {
+  return unscopedDb.transaction(async (tx) =>
+    fn(scopedDb(dealerId, tx as unknown as Db), (work) => (tx as unknown as Db).transaction(async (inner) => work(scopedDb(dealerId, inner as unknown as Db)))),
+  )
 }

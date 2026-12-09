@@ -64,6 +64,8 @@ import {
   vehicleClasses,
   vehicleDocuments,
   vehicles,
+  whatsappAccounts,
+  whatsappTemplates,
 } from "./schema/index.ts"
 
 /**
@@ -81,7 +83,7 @@ const PLATFORM_DIRECT = { dealerUsers, dealerDomains, dealerPaymentGateways, cou
 const MOTORS_DIRECT = { cars, leads, bookings } as const
 
 /** TanyEats. */
-const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, menuCategories, menuItems, orders, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia } as const
+const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, menuCategories, menuItems, orders, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia, whatsappAccounts, whatsappTemplates } as const
 
 /** TanyCabs. */
 const CABS_DIRECT = { vehicleClasses, vehicles, vehicleDocuments, blockedPeriods, drivers, driverDocuments, driverDutyLogs, rateCards, rateSurcharges, packages, cabSettings, customers, customerIdentities, customerAddresses, customerContacts, trips, tripEvents } as const

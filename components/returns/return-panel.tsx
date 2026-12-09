@@ -37,9 +37,9 @@ export function ReturnPanel({ thread, owner, onDone, onOpen }: { thread: ShopThr
   const online = thread.order.paymentMethod === "online"
 
   return (
-    <aside aria-label="This return" className="grid content-start gap-4 overflow-y-auto rounded-3xl border bg-card p-4 text-sm">
+    <aside aria-label="This return" className="grid content-start gap-4 overflow-y-auto card-surface p-4 text-sm">
       <div className="grid gap-2">
-        <h3 className="font-semibold">{thread.statusLabel}</h3>
+        <h3 className="type-subsection">{thread.statusLabel}</h3>
         {thread.items.length > 0 ? (
           <>
             <ul className="grid gap-1">

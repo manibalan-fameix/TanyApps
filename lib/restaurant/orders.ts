@@ -94,6 +94,10 @@ export const checkoutSchema = z.object({
   longitude: z.number().nullable().default(null),
   note: z.string().trim().max(300).default(""),
   couponCode: z.string().trim().toUpperCase().max(30).default(""),
+  /** The customer explicitly agreed to WhatsApp order updates. */
+  whatsappOptIn: z.boolean().default(false),
+  /** The shared campaign link the guest arrived from. Only used to credit the campaign: a bad value is dropped, never an error. */
+  campaign: z.object({ code: z.string().max(12), source: z.string().max(30) }).optional().catch(undefined),
   /** Whole rupees for the delivery partner. Only counted on delivery orders. */
   tip: z.number().int().min(0).max(MAX_TIP).default(0),
   lines: z

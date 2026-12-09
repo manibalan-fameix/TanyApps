@@ -1,5 +1,7 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
+import { msg } from "@/lib/i18n/translate"
 import { useMemo, useState } from "react"
 import { ArrowDown01Icon, Clock01Icon, DiscountTag01Icon, FilterHorizontalIcon, Medal01Icon, SortByDown01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -13,15 +15,15 @@ type Sort = "popular" | "low" | "high"
 type Diet = "all" | "veg" | "nonVeg"
 
 const SORT_LABEL: Record<Sort, string> = {
-  popular: "Popular",
-  low: "Price: low to high",
-  high: "Price: high to low",
+  popular: msg("Popular"),
+  low: msg("Price: low to high"),
+  high: msg("Price: high to low"),
 }
 
 const DIET_LABEL: Record<Diet, string> = {
-  all: "Dietary",
-  veg: "Veg",
-  nonVeg: "Non-veg",
+  all: msg("Dietary"),
+  veg: msg("Veg"),
+  nonVeg: msg("Non-veg"),
 }
 
 const PILL =
@@ -69,12 +71,13 @@ export function useDishFilters(dishes: StoreDish[]) {
 /** The sort / filter strip, pinned while the products scroll. The caller says where it pins. */
 export function FilterBar({ filters, className, ref }: { filters: ReturnType<typeof useDishFilters>; className?: string; ref?: React.Ref<HTMLDivElement> }) {
   const terms = useStoreTerms()
+  const t = useT()
   const { sort, setSort, diet, setDiet, open, setOpen, offers, setOffers, best, setBest, anyFilter, clear } = filters
   return (
     <div
       ref={ref}
       className={cn("sticky z-30 mt-6 flex bg-background scroll-px-4 [scrollbar-width:none] gap-3 h-[3.25rem] shrink-0 items-center overflow-x-auto border-y border-border px-4 [&::-webkit-scrollbar]:hidden", className)}
-      aria-label="Filters"
+      aria-label={t("Filters")}
     >
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -85,7 +88,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
             strokeWidth={2}
             className="size-4"
           />
-          Sort
+          {t("Sort")}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-52">
           <DropdownMenuRadioGroup
@@ -94,7 +97,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
           >
             {(Object.keys(SORT_LABEL) as Sort[]).map((k) => (
               <DropdownMenuRadioItem key={k} value={k}>
-                {SORT_LABEL[k]}
+                {t(SORT_LABEL[k])}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -103,7 +106,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
       {terms.diet ? (
       <DropdownMenu>
         <DropdownMenuTrigger className={cn(PILL, diet !== "all" && PILL_ON)}>
-          {DIET_LABEL[diet]}
+          {t(DIET_LABEL[diet])}
           <HugeiconsIcon
             icon={ArrowDown01Icon}
             strokeWidth={2}
@@ -116,11 +119,11 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
             onValueChange={(v) => setDiet(v as Diet)}
           >
             <DropdownMenuRadioItem value="all">
-              All {terms.items}
+              {t("All {items}", { items: t(terms.items) })}
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="veg">Veg</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="veg">{t("Veg")}</DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="nonVeg">
-              Non-veg
+              {t("Non-veg")}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
@@ -137,7 +140,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
           strokeWidth={2}
           className="size-4"
         />
-        Open Now
+        {t("Open Now")}
       </button>
       <button
         type="button"
@@ -150,7 +153,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
           strokeWidth={2}
           className="size-4"
         />
-        Offers
+        {t("Offers")}
       </button>
       <button
         type="button"
@@ -163,7 +166,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
           strokeWidth={2}
           className="size-4 text-primary"
         />
-        Bestsellers
+        {t("Bestsellers")}
       </button>
       {anyFilter ? (
         <button
@@ -176,7 +179,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
             strokeWidth={2}
             className="size-4"
           />
-          Clear
+          {t("Clear")}
         </button>
       ) : null}
     </div>

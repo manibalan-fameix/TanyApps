@@ -17,17 +17,20 @@ const MAPS = ["https://maps.googleapis.com", "https://maps.gstatic.com", "https:
 const RAZORPAY = ["https://checkout.razorpay.com", "https://api.razorpay.com", "https://lumberjack.razorpay.com"]
 const OSM = ["https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org", "https://www.openstreetmap.org", "https://*.basemaps.cartocdn.com"]
 const R2_UPLOADS = ["https://*.r2.cloudflarestorage.com"]
+// Meta's signup window, opened from Settings > WhatsApp.
+const META_SDK = "https://connect.facebook.net"
+const META_FRAME = "https://www.facebook.com"
 
 export const CSP_REPORT_PATH = "/api/t/csp-report"
 
 export const CSP_DIRECTIVES: Record<string, string[]> = {
   "default-src": ["'self'"],
-  "script-src": ["'self'", "'unsafe-inline'", ...RAZORPAY.slice(0, 1), ...GOOGLE_AUTH, ...MAPS.slice(0, 1)],
+  "script-src": ["'self'", "'unsafe-inline'", ...RAZORPAY.slice(0, 1), ...GOOGLE_AUTH, ...MAPS.slice(0, 1), META_SDK],
   "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-  "img-src": ["'self'", "data:", "blob:", ...CDNS, ...MAPS, ...OSM, "https://*.googleusercontent.com", "https://*.ggpht.com"],
+  "img-src": ["'self'", "data:", "blob:", ...CDNS, ...MAPS, ...OSM, "https://*.googleusercontent.com", "https://*.ggpht.com", "https://d6xcmfyh68wv8.cloudfront.net", "https://upload.wikimedia.org", "https://www.ccavenue.com"],
   "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
-  "connect-src": ["'self'", ...CDNS, ...TRACKERS, ...R2_UPLOADS, ...FIREBASE, ...MAPS, ...RAZORPAY, "https://www.googleapis.com", "https://*.googleapis.com"],
-  "frame-src": ["'self'", ...RAZORPAY, "https://*.firebaseapp.com", "https://accounts.google.com", "https://www.google.com", "https://www.openstreetmap.org"],
+  "connect-src": ["'self'", ...CDNS, ...TRACKERS, ...R2_UPLOADS, ...FIREBASE, ...MAPS, ...RAZORPAY, "https://www.googleapis.com", "https://*.googleapis.com", META_FRAME, "https://graph.facebook.com"],
+  "frame-src": ["'self'", ...RAZORPAY, "https://*.firebaseapp.com", "https://accounts.google.com", "https://www.google.com", "https://www.openstreetmap.org", META_FRAME],
   "media-src": ["'self'", "blob:", ...CDNS],
   "worker-src": ["'self'", "blob:"],
   "manifest-src": ["'self'"],

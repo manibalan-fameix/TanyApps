@@ -12,7 +12,7 @@ export async function OrderReturnsBox({ dealerId, orderId, total }: { dealerId: 
   const back = rows.filter((r) => r.status === "refund_due" || r.status === "refunded").reduce((n, r) => n + (r.amount ?? 0), 0)
   return (
     <section aria-label="Returns" className="grid gap-2 rounded-2xl border p-3 text-sm">
-      <h3 className="font-semibold">Returns</h3>
+      <h3 className="type-subsection">Returns</h3>
       <ul className="grid gap-2">
         {rows.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-2">

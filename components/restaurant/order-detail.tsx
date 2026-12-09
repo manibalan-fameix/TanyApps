@@ -11,6 +11,7 @@ import { PopupFooter } from "@/components/restaurant/popup"
 import { STEP_ICON, StepLine } from "@/components/restaurant/store/order-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { OrderWhatsAppUpdates } from "@/components/whatsapp/order-updates"
 import { deliveryPartners, orders } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { setOrderStatus, setPaymentStatus } from "@/lib/restaurant/admin-actions"
@@ -88,6 +89,7 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
         ) : null}
         {o.note ? <p className="mt-1 rounded-md bg-muted p-2">Note: {o.note}</p> : null}
       </div>
+      <OrderWhatsAppUpdates dealerId={dealer.id} orderId={o.id} />
       <ul className="divide-y rounded-lg border text-sm">
         {o.lines.map((l, i) => (
           <li key={i} className="flex justify-between gap-3 p-3"><span>{l.qty} × {l.name}{l.portion ? ` (${l.portion})` : ""}</span><span>{rupees(l.price * l.qty)}</span></li>

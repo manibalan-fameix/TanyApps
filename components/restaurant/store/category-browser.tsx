@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import {
@@ -13,7 +14,7 @@ import { PromoBanners } from "@/components/restaurant/store/promo-banners"
 import { Input } from "@/components/ui/input"
 import { DishTile } from "@/components/restaurant/store/dish-tile"
 import { requestHref } from "@/components/restaurant/store/request-link"
-import { aOrAn } from "@/lib/verticals/terms"
+import { requestLabel } from "@/lib/i18n/request-label"
 import { StoreEmpty } from "@/components/restaurant/store/ui"
 import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 import type { StoreBanner } from "@/lib/restaurant/banners"
@@ -43,13 +44,14 @@ export function CategoryBrowser({
   banners?: StoreBanner[]
 }) {
   const terms = useStoreTerms()
+  const t = useT()
   const active = categories.find((c) => c.slug === activeSlug) ?? null
   const [query, setQuery] = useState("")
   const inCategory = active
     ? dishes.filter((d) => d.categoryId === active.id)
     : dishes
   const shown = filterDishes(inCategory, query, new Set())
-  const title = active?.name ?? `All ${terms.items}`
+  const title = active?.name ?? t("All {items}", { items: t(terms.items) })
   const railRef = useRef<HTMLUListElement>(null)
 
   // Keep the selected category in view when the page opens on one far down the rail.
@@ -76,7 +78,7 @@ export function CategoryBrowser({
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 pt-[calc(0.75rem+var(--safe-area-inset-top,0px))] pb-3">
         <Link
           href="/menu"
-          aria-label="Back to categories"
+          aria-label={t("Back to categories")}
           className="-ml-1 flex size-9 shrink-0 items-center justify-center rounded-full"
         >
           <HugeiconsIcon
@@ -96,8 +98,8 @@ export function CategoryBrowser({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search in ${title}`}
-            aria-label={`Search in ${title}`}
+            placeholder={t("Search in {name}", { name: title })}
+            aria-label={t("Search in {name}", { name: title })}
             className="h-10 w-full rounded-xl pl-9"
           />
         </div>
@@ -107,7 +109,7 @@ export function CategoryBrowser({
         <ul
           ref={railRef}
           className="min-h-0 overflow-y-auto border-r border-border bg-card/60 pb-4"
-          aria-label="Categories"
+          aria-label={t("Categories")}
         >
           {rail.map((c) => (
             <li key={c.key}>
@@ -142,9 +144,9 @@ export function CategoryBrowser({
           ) : null}
           {shown.length === 0 ? (
             <StoreEmpty
-              title={`No ${terms.items} found`}
-              body={query ? "Try another search." : "Pick another category."}
-              action={{ href: requestHref(query), label: `Request ${aOrAn(terms.item)}` }}
+              title={t("No {items} found", { items: t(terms.items) })}
+              body={query ? t("Try another search.") : t("Pick another category.")}
+              action={{ href: requestHref(query), label: requestLabel(t, terms.item) }}
             />
           ) : (
             <div className="grid grid-cols-2 gap-x-3 gap-y-5">

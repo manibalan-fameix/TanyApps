@@ -44,7 +44,7 @@ export default async function AnalyticsPage({
   const a = await loadPlatformAnalytics(days)
   const link = (id: string) => `/super/businesses/${id}`
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Analytics"
         description={`How the platform is growing and being used. Changes compare with the ${days} days before.`}
@@ -95,7 +95,7 @@ export default async function AnalyticsPage({
         <Card>
           <CardHeader>
             <CardDescription>Daily</CardDescription>
-            <CardTitle className="text-base">Orders</CardTitle>
+            <CardTitle>Orders</CardTitle>
           </CardHeader>
           <CardContent>
             <TrendChart
@@ -107,7 +107,7 @@ export default async function AnalyticsPage({
         <Card>
           <CardHeader>
             <CardDescription>Daily</CardDescription>
-            <CardTitle className="text-base">Leads</CardTitle>
+            <CardTitle>Leads</CardTitle>
           </CardHeader>
           <CardContent>
             <TrendChart
@@ -119,7 +119,7 @@ export default async function AnalyticsPage({
         <Card>
           <CardHeader>
             <CardDescription>Daily</CardDescription>
-            <CardTitle className="text-base">Booking tokens paid</CardTitle>
+            <CardTitle>Booking tokens paid</CardTitle>
           </CardHeader>
           <CardContent>
             <TrendChart
@@ -133,7 +133,7 @@ export default async function AnalyticsPage({
         <Card>
           <CardHeader>
             <CardDescription>Daily</CardDescription>
-            <CardTitle className="text-base">New businesses</CardTitle>
+            <CardTitle>New businesses</CardTitle>
           </CardHeader>
           <CardContent>
             <TrendChart
@@ -204,7 +204,7 @@ export default async function AnalyticsPage({
         <Card>
           <CardHeader>
             <CardDescription>Where businesses are</CardDescription>
-            <CardTitle className="text-base">Top cities</CardTitle>
+            <CardTitle>Top cities</CardTitle>
           </CardHeader>
           <CardContent>
             <SimpleTable
@@ -218,7 +218,7 @@ export default async function AnalyticsPage({
             <CardDescription>
               Dealerships and restaurants side by side
             </CardDescription>
-            <CardTitle className="text-base">By industry</CardTitle>
+            <CardTitle>By industry</CardTitle>
           </CardHeader>
           <CardContent>
             <SimpleTable
@@ -232,7 +232,7 @@ export default async function AnalyticsPage({
             <CardDescription>
               Businesses grouped by the month they joined
             </CardDescription>
-            <CardTitle className="text-base">Sign-up cohorts</CardTitle>
+            <CardTitle>Sign-up cohorts</CardTitle>
           </CardHeader>
           <CardContent>
             <SimpleTable

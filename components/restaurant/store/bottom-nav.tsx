@@ -1,6 +1,9 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
+import { msg } from "@/lib/i18n/translate"
 import Link from "next/link"
+import { Fragment } from "react"
 import { useStorePathname } from "@/components/restaurant/store/store-path"
 import {
   CalendarCheckIn01Icon,
@@ -12,23 +15,26 @@ import {
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
+import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import { useCart } from "@/components/restaurant/cart-provider"
+import type { Locale } from "@/lib/i18n/config"
 import { cn } from "@/lib/utils"
 
-const INFO = { href: "/info", label: "Info", icon: Store01Icon }
+const INFO = { href: "/info", label: msg("Info"), icon: Store01Icon }
 /** Shops that run the monthly-groceries offer swap Info for it; their Info page stays reachable from the shop name at the top. */
-const MONTHLY = { href: "/monthly", label: "Monthly", icon: CalendarCheckIn01Icon }
+const MONTHLY = { href: "/monthly", label: msg("Monthly"), icon: CalendarCheckIn01Icon }
 
 const items = (monthly: boolean) => [
-  { href: "/", label: "Home", icon: Home01Icon },
-  { href: "/menu", label: "Categories", icon: GridViewIcon },
+  { href: "/", label: msg("Home"), icon: Home01Icon },
+  { href: "/menu", label: msg("Categories"), icon: GridViewIcon },
   monthly ? MONTHLY : INFO,
-  { href: "/favourites", label: "Saved", icon: FavouriteIcon },
-  { href: "/cart", label: "Cart", icon: ShoppingCart01Icon },
+  { href: "/favourites", label: msg("Saved"), icon: FavouriteIcon },
+  { href: "/cart", label: msg("Cart"), icon: ShoppingCart01Icon },
 ]
 
-/** Phone-only bottom bar, the same five tabs as the Lala Sweets site. */
-export function StoreBottomNav({ monthly = false }: { monthly?: boolean }) {
+/** Phone-only bottom bar: five tabs, with the language menu beside Cart when the shop offers more than one language. */
+export function StoreBottomNav({ monthly = false, languages = [] }: { monthly?: boolean; languages?: Locale[] }) {
+  const t = useT()
   const pathname = useStorePathname()
   const cart = useCart()
   // Checkout has its own pinned pay bar at the bottom, so the tab bar steps aside there.
@@ -36,9 +42,9 @@ export function StoreBottomNav({ monthly = false }: { monthly?: boolean }) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[var(--safe-area-inset-bottom)] backdrop-blur md:hidden"
-      aria-label="Mobile navigation"
+      aria-label={t("Mobile navigation")}
     >
-      <ul className="grid h-16 grid-cols-5">
+      <ul className={cn("grid h-16", languages.length > 1 ? "grid-cols-6" : "grid-cols-5")}>
         {items(monthly).map((item) => {
           const on =
             item.href === "/"
@@ -48,12 +54,20 @@ export function StoreBottomNav({ monthly = false }: { monthly?: boolean }) {
                   pathname.startsWith("/category")
                 : pathname.startsWith(item.href)
           return (
-            <li key={item.href} className="flex">
+            <Fragment key={item.href}>
+            {item.href === "/cart" && languages.length > 1 ? (
+              <li className="flex min-w-0">
+                <LanguageSwitcher offered={languages} tab className="h-full min-w-0 flex-1 flex-col gap-1 rounded-none px-0 text-[11px] font-normal text-muted-foreground" />
+              </li>
+            ) : null}
+            <li className="flex min-w-0">
               <Link
                 href={item.href}
                 aria-current={on ? "page" : undefined}
                 className={cn(
-                  "relative flex flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors",
+                  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 transition-colors",
+                  // Six tabs need slightly smaller words to fit.
+                  languages.length > 1 ? "text-[11px]" : "text-xs",
                   on ? "bg-muted font-semibold text-info" : "text-muted-foreground"
                 )}
               >
@@ -65,7 +79,7 @@ export function StoreBottomNav({ monthly = false }: { monthly?: boolean }) {
                     on && "[&_path]:fill-current"
                   )}
                 />
-                {item.label}
+                <span className="max-w-full truncate">{t(item.label)}</span>
                 {on ? (
                   <span
                     aria-hidden
@@ -79,6 +93,7 @@ export function StoreBottomNav({ monthly = false }: { monthly?: boolean }) {
                 ) : null}
               </Link>
             </li>
+            </Fragment>
           )
         })}
       </ul>

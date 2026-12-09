@@ -263,3 +263,13 @@ function invalid(error: z.ZodError): { ok: false; error: string; fieldErrors: Re
   for (const issue of error.issues) fieldErrors[String(issue.path[0])] ??= issue.message
   return { ok: false, error: error.issues[0].message, fieldErrors }
 }
+
+/** Visibility is independent of stock. A payment expiry can restock a withdrawn item safely. */
+export async function changePublication(id: string, published: boolean) {
+  const session = await industrySession("retail")
+  if (!session?.owner || !session.dealer.seoEnrolled || !uuid.safeParse(id).success || typeof published !== "boolean") {
+    throw new Error("Owner access required")
+  }
+  await scopedDb(session.dealer.id).menuItems.update({published}, eq(menuItems.id,id))
+  revalidatePath("/menu/"+id)
+}

@@ -20,7 +20,7 @@ export default async function CategoriesPage() {
   const counts = new Map<string, number>()
   for (const i of items) if (i.categoryId) counts.set(i.categoryId, (counts.get(i.categoryId) ?? 0) + 1)
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Categories" description={dealer.industry === "retail" ? "Departments that group your products, like Rice & Grains or Snacks." : "Sections that group your dishes, like Starters or Biryani."} />
       <Card>
         <CardContent className="pt-6">

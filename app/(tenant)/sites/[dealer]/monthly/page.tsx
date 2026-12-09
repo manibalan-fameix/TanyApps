@@ -11,8 +11,12 @@ import { formatDate, nextDelivery } from "@/lib/restaurant/monthly"
 import { restaurantPage } from "@/lib/restaurant/page-data"
 import { savedAddressesFor } from "@/lib/restaurant/saved-address-data"
 import { themeToCssVars } from "@/lib/theme/tokens"
+import { storeTerms } from "@/lib/verticals/terms"
 
-export const metadata = { title: "Monthly groceries" }
+export async function generateMetadata({ params }: { params: Promise<{ dealer: string }> }) {
+  const { dealer } = await restaurantPage(params)
+  return { title: storeTerms(dealer.industry, dealer.businessType).monthlyTitle }
+}
 export const dynamic = "force-dynamic"
 
 export default async function MonthlyPage({ params }: { params: Promise<{ dealer: string }> }) {
@@ -21,7 +25,7 @@ export default async function MonthlyPage({ params }: { params: Promise<{ dealer
   if (!offer.enabled) notFound()
 
   const customer = await currentCustomer(dealer.id)
-  if (!customer) return <MonthlyPitch offer={offer} shop={dealer.displayName} />
+  if (!customer) return <MonthlyPitch offer={offer} shop={dealer.displayName} terms={storeTerms(dealer.industry, dealer.businessType)} />
 
   const db = scopedDb(dealer.id)
   const [plan] = await db.monthlyPlans.select(eq(monthlyPlans.customerId, customer.id), { limit: 1 })

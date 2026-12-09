@@ -3,12 +3,13 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm"
 import { z } from "zod"
 
-import { razorpayCredentials } from "@/lib/billing/razorpay"
 import { billingState } from "@/lib/billing/state"
 import { coupons, deliveryZones, menuItems, orders, reviews } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { rateLimit } from "@/lib/core/rate-limit"
-import { createFoodOrder, verifyBookingPaymentSignature } from "@/lib/route/razorpay"
+import { checkoutKeyFor, verifyPaymentFor } from "@/lib/route/brand-razorpay"
+import { createFoodOrder } from "@/lib/route/razorpay"
+import { rememberConsent as rememberWhatsAppConsent } from "@/lib/whatsapp/queue"
 import { runStockBot } from "@/lib/restaurant/auto-confirm"
 import { applyOrderPayment, expireUnpaidOrders, onlinePaymentsAvailable, payoutAccountFor } from "@/lib/restaurant/payments"
 import { checkoutSchema, coordsToStore, couponDiscount, priceOrder } from "@/lib/restaurant/orders"
@@ -23,8 +24,11 @@ import { MAX_REVIEW_VIDEO_BYTES, REVIEW_VIDEO_TYPES, checkReviewMedia, reviewMed
 import { getStorage } from "@/lib/storage"
 import { tenantContext } from "@/lib/core/guards"
 import { currentCustomer } from "@/lib/core/login/customer"
+import { creditCampaign } from "@/lib/share/credit"
 import { isUniqueViolation } from "@/lib/cabs/pg"
 import type { DealerProfile } from "@/lib/tenant/dealer"
+import { getBrandRazorpay, getBrandRazorpayKeyId } from "@/lib/tenant/payment-gateway"
+import { razorpayCredentials } from "@/lib/billing/razorpay"
 import { ORDER_INDUSTRIES } from "@/lib/verticals"
 
 type Fail = { ok: false; error: string; field?: string }
@@ -60,9 +64,8 @@ export async function previewDelivery(pincode: string, lat: number | null = null
 
 export type PaymentCheckout = { orderId: string; keyId: string; amount: number; name: string; description: string }
 
-function checkoutFor(dealerName: string, code: string, orderId: string, amount: number): PaymentCheckout | null {
-  const creds = razorpayCredentials()
-  return creds ? { orderId, keyId: creds.keyId, amount, name: dealerName, description: `Order ${code}` } : null
+function checkoutFor(keyId: string | undefined | null, dealerName: string, code: string, orderId: string, amount: number): PaymentCheckout | null {
+  return keyId ? { orderId, keyId, amount, name: dealerName, description: `Order ${code}` } : null
 }
 
 export async function placeOrder(input: unknown): Promise<{ ok: true; code: string; checkout: PaymentCheckout | null } | Fail> {
@@ -80,7 +83,7 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
   const data = parsed.data
   const db = scopedDb(dealer.id)
   const settings = readOrderSettings(dealer.orderSettings)
-  if (!paymentOptions(settings, onlinePaymentsAvailable(dealer)).includes(data.paymentMethod))
+  if (!paymentOptions(settings, onlinePaymentsAvailable(dealer, await getBrandRazorpayKeyId(dealer.id))).includes(data.paymentMethod))
     return { ok: false, error: "That way of paying is not available. Choose another.", field: "paymentMethod" }
 
   // Unpaid online orders from earlier visitors give their stock back before this one looks for it.
@@ -88,7 +91,7 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
 
   const ids = [...new Set(data.lines.map((l) => l.itemId))]
   const [items, couponRows, zoneRows] = await Promise.all([
-    db.menuItems.select(inArray(menuItems.id, ids)),
+    db.menuItems.select(and(eq(menuItems.published, true), inArray(menuItems.id, ids))),
     data.couponCode ? db.coupons.select(eq(coupons.code, data.couponCode), { limit: 1 }) : Promise.resolve([]),
     db.deliveryZones.select(eq(deliveryZones.isActive, true), { orderBy: [asc(deliveryZones.createdAt)] }),
   ])
@@ -149,14 +152,17 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
   }
   if (!placed.ok) return { ok: false, error: placed.error }
   const code = placed.code
+  if (data.whatsappOptIn) await rememberWhatsAppConsent(dealer.id, data.phone)
+  await creditCampaign(dealer.id, code, data.campaign)
   if (!online) {
     await runStockBot(dealer.id, code)
     return { ok: true, code, checkout: null }
   }
 
   try {
-    const rz = await createFoodOrder({ amount: priced.total, receipt: code, linkedAccountId: payoutAccountFor(dealer), notes: { dealer_id: dealer.id, order_code: code } })
-    const checkout = rz ? checkoutFor(dealer.displayName, code, rz.orderId, priced.total) : null
+    const brand = await getBrandRazorpay(dealer.id)
+    const rz = await createFoodOrder({ brand, amount: priced.total, receipt: code, linkedAccountId: payoutAccountFor(dealer), notes: { dealer_id: dealer.id, order_code: code } })
+    const checkout = rz ? checkoutFor((brand ?? razorpayCredentials())?.keyId, dealer.displayName, code, rz.orderId, priced.total) : null
     if (!rz || !checkout) throw new Error("payments unavailable")
     await db.orders.update({ razorpayOrderId: rz.orderId }, eq(orders.code, code))
     return { ok: true, code, checkout }
@@ -173,8 +179,8 @@ export async function confirmOrderPayment(input: { orderId: string; paymentId: s
   const ctx = await context()
   if (!ctx) return unavailable
   if (!(await rateLimit(`confirm:${ctx.ip}`, 30, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
-  if (!(await verifyBookingPaymentSignature(input))) return { ok: false, error: "We could not verify that payment." }
   try {
+    if (!(await verifyPaymentFor(ctx.dealer.id, input))) return { ok: false, error: "We could not verify that payment." }
     const r = await applyOrderPayment(input.orderId, input.paymentId, new Date(), ctx.dealer.id)
     if (!r.found || !r.code) return { ok: false, error: "We could not find that order." }
     if (r.refunded) return { ok: false, error: "This order expired before your payment arrived, so your payment is being refunded." }
@@ -194,7 +200,12 @@ export async function getPaymentCheckout(code: string): Promise<{ ok: true; chec
   await expireUnpaidOrders(ctx.dealer.id)
   const [order] = await scopedDb(ctx.dealer.id).orders.select(eq(orders.code, code.toUpperCase()), { limit: 1 })
   if (!order || order.status !== "pending_payment" || !order.razorpayOrderId) return { ok: false, error: "This order is not waiting for payment." }
-  const checkout = checkoutFor(ctx.dealer.displayName, order.code, order.razorpayOrderId, order.total)
+  let checkout: PaymentCheckout | null = null
+  try {
+    checkout = checkoutFor(await checkoutKeyFor(ctx.dealer.id, order.razorpayOrderId), ctx.dealer.displayName, order.code, order.razorpayOrderId, order.total)
+  } catch (error) {
+    console.error(`reopen payment failed: ${error instanceof Error ? error.name : "unknown"}`)
+  }
   return checkout ? { ok: true, checkout } : unavailable
 }
 

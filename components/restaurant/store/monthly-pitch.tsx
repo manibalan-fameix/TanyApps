@@ -4,20 +4,22 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { buttonVariants } from "@/components/ui/button"
 import type { MonthlyOffer } from "@/lib/restaurant/settings"
 import { cn } from "@/lib/utils"
+import type { StoreTerms } from "@/lib/verticals/terms"
 
-const STEPS = [
-  { icon: ShoppingBasket01Icon, title: "Build your list", body: "Add the groceries you buy every month, one by one, in the quantity you want." },
+const steps = (eats: boolean) => [
+  { icon: ShoppingBasket01Icon, title: "Build your list", body: eats ? "Add the dishes you want every month, one by one, in the quantity you want." : "Add the groceries you buy every month, one by one, in the quantity you want." },
   { icon: CalendarCheckIn01Icon, title: "Pick your day", body: "Choose the date of the month you want it delivered." },
   { icon: DeliveryTruck01Icon, title: "We deliver, you pay at the door", body: "Your order is packed and sent every month. Pause or change it any time." },
 ]
 
 /** What a signed-out visitor sees at /monthly: the offer, how it works, and a sign-in button. */
-export function MonthlyPitch({ offer, shop }: { offer: MonthlyOffer; shop: string }) {
+export function MonthlyPitch({ offer, shop, terms }: { offer: MonthlyOffer; shop: string; terms: StoreTerms }) {
+  const eats = terms.business === "restaurant"
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pt-[calc(1rem+var(--safe-area-inset-top,0px))] pb-32 md:py-10">
       <div className="rounded-3xl bg-primary p-6 text-primary-foreground">
-        <p className="text-xs font-semibold tracking-[0.2em] uppercase opacity-80">Monthly groceries</p>
-        <h1 className="mt-2 text-3xl leading-tight font-bold">Your monthly shopping, on autopilot.</h1>
+        <p className="text-xs font-semibold tracking-[0.2em] uppercase opacity-80">{terms.monthlyTitle}</p>
+        <h1 className="mt-2 text-3xl leading-tight font-bold">{eats ? "Your monthly order, on autopilot." : "Your monthly shopping, on autopilot."}</h1>
         <p className="mt-3 text-sm opacity-90">
           Make your list once and {shop} delivers it every month.
           {offer.percentOff > 0 ? ` Subscribers save ${offer.percentOff}% on every bill` : ""}
@@ -32,7 +34,7 @@ export function MonthlyPitch({ offer, shop }: { offer: MonthlyOffer; shop: strin
       </div>
 
       <ol className="mt-6 grid gap-3">
-        {STEPS.map((s, i) => (
+        {steps(eats).map((s, i) => (
           <li key={s.title} className="flex gap-3 rounded-2xl border bg-card p-4">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-primary">
               <HugeiconsIcon icon={s.icon} strokeWidth={2} className="size-5" />

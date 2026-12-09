@@ -17,6 +17,7 @@ export function isValidSlug(slug: string): boolean {
 export type HostTarget =
   | { kind: "marketing" }
   | { kind: "admin" }
+  | { kind: "super" }
   | { kind: "subdomain"; slug: string }
   | { kind: "custom"; hostname: string }
   | { kind: "invalid" }
@@ -27,6 +28,8 @@ export function normalizeHost(host: string | null | undefined): string {
 }
 
 export const ADMIN_SUBDOMAIN = "app"
+/** The Tany team's own address (the super admin). Reserved above, so no business can take it. */
+export const SUPER_SUBDOMAIN = "admin"
 
 /**
  * Decide which surface a request host belongs to.
@@ -42,6 +45,7 @@ export function classifyHost(hostHeader: string | null | undefined, rootDomain: 
   if (host.endsWith(`.${root}`)) {
     const sub = host.slice(0, -(root.length + 1))
     if (sub === ADMIN_SUBDOMAIN) return { kind: "admin" }
+    if (sub === SUPER_SUBDOMAIN) return { kind: "super" }
     // Only one label deep: "a.b.root" is not a valid tenant.
     if (sub.includes(".") || !isValidSlug(sub)) return { kind: "invalid" }
     return { kind: "subdomain", slug: sub }

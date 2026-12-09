@@ -13,7 +13,7 @@ export default async function DeliveryPage({
   const tab = (await searchParams).tab === "zones" ? "zones" : "riders"
   const [partners, zones] = await Promise.all([loadPartners(), loadZones()])
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Delivery"
         description="Riders and delivery zones across every restaurant."

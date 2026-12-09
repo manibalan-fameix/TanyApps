@@ -1,5 +1,7 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
+import { msg } from "@/lib/i18n/translate"
 import Link from "next/link"
 import { Fragment, useEffect, useRef, useState } from "react"
 import {
@@ -36,6 +38,8 @@ import {
   offerPercent,
 } from "@/lib/restaurant/storefront"
 import { distanceKm } from "@/lib/restaurant/service-area"
+import { Emphasis } from "@/components/i18n/emphasis"
+import { opensText } from "@/lib/i18n/opens"
 import { isOpenAt, nextOpeningLabel } from "@/lib/hours"
 import { etaMinutes } from "@/lib/restaurant/tracking"
 import { cn } from "@/lib/utils"
@@ -80,6 +84,7 @@ export function StoreAppHome({
   origin = null,
   location = null,
 }: Props) {
+  const t = useT()
   const terms = useStoreTerms()
   const modes: Fulfilment[] = fulfilments.filter((f) => f !== "dine_in")
   const [mode, setMode] = useState<Fulfilment | null>(modes[0] ?? null)
@@ -201,7 +206,7 @@ export function StoreAppHome({
   const gems = rowProducts(layout.picks.productIds, dishes, shown, (picks.length ? picks : shown).slice(0, 8))
   const onOffer = rowProducts(layout.offers.productIds, dishes, shown, shown.filter((d) => offerPercent(d) !== null).slice(0, 8))
   const circles = categories.filter((c) => !layout.hiddenCategoryIds.includes(c.id))
-  const offersTitle = layout.offers.title || "Offers for You"
+  const offersTitle = layout.offers.title || t("Offers for You")
 
   // Nothing to show is said once, where the product rows would start.
   const emptyNote = (
@@ -209,15 +214,15 @@ export function StoreAppHome({
       {shown.length === 0 ? (
         <p className="mx-4 mt-8 rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">
           {dishes.length === 0
-            ? `Our ${terms.catalogue.toLowerCase()} is coming soon. Please check back shortly.`
-            : `No ${terms.items} match these filters.`}
+            ? t("Our {catalogue} is coming soon. Please check back shortly.", { catalogue: t(terms.catalogue).toLowerCase() })
+            : t("No {items} match these filters.", { items: t(terms.items) })}
           {anyFilter ? (
             <button
               type="button"
               onClick={clear}
               className="mt-3 block w-full font-medium text-primary"
             >
-              Clear filters
+              {t("Clear filters")}
             </button>
           ) : null}
         </p>
@@ -231,7 +236,7 @@ export function StoreAppHome({
       <>
       {circles.length > 0 ? (
         <nav
-          aria-label="Categories"
+          aria-label={t("Categories")}
           className="mt-4 flex scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 [&::-webkit-scrollbar]:hidden"
         >
           {circles.map((c) => {
@@ -254,11 +259,11 @@ export function StoreAppHome({
     ),
     picks:
       shown.length > 0 && gems.length > 0 ? (
-        <Row title={layout.picks.title || (picks.length ? terms.picksTitle : "Popular Now")} dishes={gems} canOrder={canOrder} />
+        <Row title={layout.picks.title || t(picks.length ? terms.picksTitle : msg("Popular Now"))} dishes={gems} canOrder={canOrder} />
       ) : null,
     offers:
       shown.length === 0 ? null : onOffer.length > 0 ? (
-        <Row title={offersTitle} subtitle={layout.offers.subtitle || (couponHint ?? `Fresh deals on ${terms.items} you will love`)} dishes={onOffer} canOrder={canOrder} badge />
+        <Row title={offersTitle} subtitle={layout.offers.subtitle || (couponHint ?? t("Fresh deals on {items} you will love", { items: t(terms.items) }))} dishes={onOffer} canOrder={canOrder} badge />
       ) : couponHint ? (
         <section className="mt-6 px-4">
           <h2 className="text-lg font-bold tracking-tight">{offersTitle}</h2>
@@ -301,14 +306,14 @@ export function StoreAppHome({
           <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/info"
-              aria-label="About and reviews"
+              aria-label={t("About and reviews")}
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               <HugeiconsIcon icon={StoreLocation01Icon} strokeWidth={2} className="size-6" />
             </Link>
             <Link
               href="/profile"
-              aria-label="Profile"
+              aria-label={t("Profile")}
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               <HugeiconsIcon icon={UserCircleIcon} strokeWidth={2} className="size-6" />
@@ -333,13 +338,13 @@ export function StoreAppHome({
             name="q"
             type="search"
             enterKeyHint="search"
-            aria-label={`Search ${terms.items}`}
-            placeholder={`Search ${restaurant}`}
+            aria-label={t("Search {name}", { name: t(terms.items) })}
+            placeholder={t("Search {name}", { name: restaurant })}
             className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
         </form>
       {modes.length > 0 ? (
-        <div role="radiogroup" aria-label="Order type" className="-mx-4 flex px-4">
+        <div role="radiogroup" aria-label={t("Order type")} className="-mx-4 flex px-4">
           {modes.map((m) => (
             <button
               key={m}
@@ -357,7 +362,7 @@ export function StoreAppHome({
                 // Two shades of the product colour: the deep one draws the icon, the light one fills it when active.
                 style={{ color: `var(--logo-${m === "pickup" ? "tanyeats" : "tanymotos"})`, "--duo": `var(--logo-${m === "pickup" ? "tanyeats" : "tanymotos"}-fg)` } as React.CSSProperties}
               />
-              {FULFILMENT_LABEL[m]}
+              {t(FULFILMENT_LABEL[m])}
               <OpenTag open={statusOf(m)} />
               <span aria-hidden className="absolute bottom-0 z-10 h-[3px] w-24 rounded-full bg-foreground opacity-0 transition-opacity group-aria-checked:opacity-100" />
             </button>
@@ -365,10 +370,10 @@ export function StoreAppHome({
                     {terms.tableBookings ? (
           <Link
             href="/book-table"
-            className="relative flex min-w-0 flex-1 flex-col items-center gap-1 pt-1 pb-4 text-xs font-medium text-muted-foreground transition-colors focus-visible:outline-none"
+            className="relative flex min-w-0 flex-1 flex-col items-center gap-1 pt-1 pb-4 text-center text-xs font-medium text-muted-foreground transition-colors focus-visible:outline-none"
           >
             <HugeiconsIcon icon={RestaurantTableIcon} strokeWidth={1.75} className="size-6 shrink-0" style={{ color: "var(--logo-tanyecom)" }} />
-            Book table
+            {t("Book table")}
             <OpenTag open={statusOf("book")} />
           </Link>
           ) : null}
@@ -400,8 +405,9 @@ export function StoreAppHome({
 
 /** "Open" or "Closed" under a top tab. Nothing until the hours are known. */
 export function OpenTag({ open }: { open: boolean | null }) {
+  const t = useT()
   if (open === null) return <span aria-hidden className="h-3" />
-  return <span className={cn("-mt-0.5 text-[10px] leading-3 font-semibold", open ? "text-success" : "text-destructive")}>{open ? "Open" : "Closed"}</span>
+  return <span className={cn("-mt-0.5 text-[10px] leading-3 font-semibold", open ? "text-success" : "text-destructive")}>{open ? t("Open") : t("Closed")}</span>
 }
 
 // Kitchen time on top of the ride, and how wide the quoted range is. Rough on purpose: shown as a range, never as a promise.
@@ -433,9 +439,10 @@ export function DeliveryStrip({
   /** Replaces the usual "Deliver to ..." line: the checkout page shows its own message inside the same band. */
   children?: React.ReactNode
 }) {
+  const t = useT()
   const { location, setOpen } = useGuestLocation()
   const place = location
-    ? location.area || location.city || location.pincode || "your location"
+    ? location.area || location.city || location.pincode || t("your location")
     : null
   const point =
     location && location.lat !== null && location.lng !== null
@@ -448,7 +455,7 @@ export function DeliveryStrip({
       {children ? children : pickup ? (
         <>
           {directionsUrl ? (
-            <a href={directionsUrl} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1" aria-label={`Directions to ${restaurant}`}>
+            <a href={directionsUrl} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1" aria-label={t("Directions to {name}", { name: restaurant })}>
               <HugeiconsIcon icon={Store01Icon} strokeWidth={2} className="size-4 shrink-0" />
               <span className="min-w-0 truncate">
                 <span className="font-medium">{restaurant}</span>
@@ -464,7 +471,7 @@ export function DeliveryStrip({
           )}
           <span aria-hidden className="h-5 w-px shrink-0 bg-primary-foreground/40" />
           <span className="shrink-0 font-bold">
-            {closed ? `Opens ${closed}` : `ready in ${KITCHEN_MIN} - ${KITCHEN_MIN + RANGE_MIN} min`}
+            {closed ? opensText(t, closed) : t("ready in {from} - {to} min", { from: KITCHEN_MIN, to: KITCHEN_MIN + RANGE_MIN })}
           </span>
         </>
       ) : (
@@ -473,7 +480,7 @@ export function DeliveryStrip({
         type="button"
         onClick={() => setOpen(true)}
         className="flex min-w-0 items-center gap-1"
-        aria-label="Change delivery location"
+        aria-label={t("Change delivery location")}
       >
         <HugeiconsIcon
           icon={Location01Icon}
@@ -482,11 +489,10 @@ export function DeliveryStrip({
         />
         {place ? (
           <span className="min-w-0 truncate">
-            <span className="opacity-80">Deliver to </span>
-            <span className="font-medium">{place}</span>
+            <Emphasis text={t("Deliver to {place}")} name="place" value={place} rest="opacity-80" strong="font-medium" />
           </span>
         ) : (
-          <span className="min-w-0 truncate font-medium">Set your delivery location</span>
+          <span className="min-w-0 truncate font-medium">{t("Set your delivery location")}</span>
         )}
         <HugeiconsIcon
           icon={ArrowDown01Icon}
@@ -497,7 +503,7 @@ export function DeliveryStrip({
       {closed || lo !== null ? (
         <>
           <span aria-hidden className="h-5 w-px shrink-0 bg-primary-foreground/40" />
-          <span className="shrink-0 font-bold">{closed ? `Opens ${closed}` : `in ${lo} - ${(lo ?? 0) + RANGE_MIN} minutes`}</span>
+          <span className="shrink-0 font-bold">{closed ? opensText(t, closed) : t("in {from} - {to} minutes", { from: lo ?? 0, to: (lo ?? 0) + RANGE_MIN })}</span>
         </>
       ) : null}
         </>
