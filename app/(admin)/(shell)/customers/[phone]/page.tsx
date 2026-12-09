@@ -23,7 +23,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ phone
   const [c] = summariseCustomers(rows)
   if (!c) notFound()
   return (
-    <div className="grid max-w-2xl gap-4">
+    <div className="grid w-full gap-6">
       <Link href="/customers" className="text-sm text-muted-foreground underline">All customers</Link>
       <Card>
         <CardHeader>

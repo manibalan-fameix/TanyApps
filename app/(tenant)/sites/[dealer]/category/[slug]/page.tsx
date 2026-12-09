@@ -1,3 +1,5 @@
+import { PilotCatalogue } from "@/components/restaurant/store/pilot-catalogue"
+import { pilotEnabled } from "@/lib/seo/policy"
 import { notFound } from "next/navigation"
 
 import { CategoryBrowser } from "@/components/restaurant/store/category-browser"
@@ -12,6 +14,10 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params
   const { dealer, store } = await restaurantPage(params)
+  if (pilotEnabled(dealer)) {
+    if (!store.selectedCategory) notFound()
+    return <PilotCatalogue store={store} title={store.selectedCategory} path={`/category/${slug}`} />
+  }
   const t = storeTerms(dealer.industry, dealer.businessType)
   const category = store.categories.find((c) => c.slug === slug)
   if (!category) notFound()

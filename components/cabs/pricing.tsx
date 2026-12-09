@@ -18,6 +18,7 @@ import { formatPaise, paiseToRupeesText, bpsToPercentText } from "@/lib/cabs/mon
 import type { StoredRateCard } from "@/lib/cabs/rate-cards"
 import { TRIP_TYPE_LABEL } from "@/lib/cabs/schemas"
 import { STATES } from "@/lib/cabs/states"
+import { useNewParam } from "@/hooks/use-new-param"
 
 const digits = (v: string) => v.replace(/\D/g, "")
 const RATE_TRIP_TYPES = ["airport", "outstation_one_way", "outstation_round", "local_hourly"] as const
@@ -141,6 +142,7 @@ function summary(c: StoredRateCard): string {
 export function RateCardsManager({ cards, classes, owner }: { cards: StoredRateCard[]; classes: ClassOption[]; owner: boolean }) {
   const { run } = useAction()
   const [open, setOpen] = useState<StoredRateCard | "new" | null>(null)
+  useNewParam(() => owner && setOpen("new"))
   const editing = open && open !== "new" ? open : null
   const className = new Map(classes.map((c) => [c.id, c.name]))
   if (classes.length === 0) return <Alert><AlertTitle>Add a vehicle class first</AlertTitle><AlertDescription>Prices belong to a class such as Sedan or SUV.</AlertDescription></Alert>
@@ -289,6 +291,7 @@ export type ChargeRow = FareSurcharge & { active: boolean }
 export function SurchargesManager({ rows, classes, owner }: { rows: ChargeRow[]; classes: ClassOption[]; owner: boolean }) {
   const { run } = useAction()
   const [open, setOpen] = useState<ChargeRow | "new" | null>(null)
+  useNewParam(() => owner && setOpen("new"))
   const editing = open && open !== "new" ? open : null
   const describe = (s: ChargeRow) => {
     const bits: string[] = []

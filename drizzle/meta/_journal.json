@@ -358,6 +358,41 @@
       "when": 1795765310399,
       "tag": "0050_custom_domains",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795969742662,
+      "tag": "0051_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796056140000,
+      "tag": "0052_dealer_payment_gateways",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796056141000,
+      "tag": "0053_gateway_provider_credentials",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796412240859,
+      "tag": "0054_retail_seo_pilot",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796746373730,
+      "tag": "0055_whatsapp_order_updates",
+      "breakpoints": true
     }
   ]
 }

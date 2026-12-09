@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
 import { DishTrigger } from "@/components/restaurant/store/dish-popup"
 import { Restaurant01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -14,6 +15,7 @@ export type TileSize = "sm" | "lg"
 
 /** A tile: photo with an ADD button over it, a price pill, then a two-line name and a quiet line below. */
 export function DishTile({ dish, canOrder, badge, size = "sm" }: { dish: StoreDish; canOrder: boolean; badge?: boolean; size?: TileSize }) {
+  const t = useT()
   const lg = size === "lg"
   const off = offerPercent(dish)
   const from = dish.portions.length ? Math.min(...dish.portions.map((p) => p.price)) : dish.price
@@ -23,7 +25,7 @@ export function DishTile({ dish, canOrder, badge, size = "sm" }: { dish: StoreDi
   return (
     <div className={cn(!dish.isAvailable && "opacity-70")}>
       <div className={cn("relative aspect-square overflow-hidden border border-foreground/10 bg-muted", lg ? "rounded-2xl" : "rounded-xl")}>
-        <DishTrigger id={dish.id} aria-label={`View ${dish.name}`} className="block size-full">
+        <DishTrigger id={dish.id} aria-label={t("View {name}", { name: dish.name })} className="block size-full">
           {dish.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={dish.imageUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
@@ -34,9 +36,9 @@ export function DishTile({ dish, canOrder, badge, size = "sm" }: { dish: StoreDi
           )}
         </DishTrigger>
         {badge && off !== null ? (
-          <span className={cn("pointer-events-none absolute rounded-md bg-success font-semibold text-background shadow-sm", lg ? "top-2.5 left-2.5 px-2 py-1 text-xs" : "top-1.5 left-1.5 px-1.5 py-0.5 text-[11px]")}>{off}% off</span>
+          <span className={cn("pointer-events-none absolute rounded-md bg-success font-semibold text-background shadow-sm", lg ? "top-2.5 left-2.5 px-2 py-1 text-xs" : "top-1.5 left-1.5 px-1.5 py-0.5 text-[11px]")}>{t("{percent}% off", { percent: off })}</span>
         ) : !dish.isAvailable ? (
-          <span className={cn("pointer-events-none absolute rounded-md bg-background/90 font-medium", lg ? "top-2.5 left-2.5 px-2 py-1 text-xs" : "top-1.5 left-1.5 px-1.5 py-0.5 text-[11px]")}>Sold out</span>
+          <span className={cn("pointer-events-none absolute rounded-md bg-background/90 font-medium", lg ? "top-2.5 left-2.5 px-2 py-1 text-xs" : "top-1.5 left-1.5 px-1.5 py-0.5 text-[11px]")}>{t("Sold out")}</span>
         ) : null}
         {canOrder && dish.isAvailable ? (
           <AddControl dish={dish} portion={portion} price={from} optionsCount={options ? dish.portions.length : undefined} size={lg ? "lg" : "sm"} className={cn("absolute", lg ? "right-2.5 bottom-2.5" : "right-1.5 bottom-1.5")} />

@@ -255,7 +255,7 @@ export function OrderSettingsForm({ initial, disabled, onlineReady }: { initial:
   )
 }
 
-export function ProfileForm({ initial, disabled }: { initial: RestaurantProfile; disabled: boolean }) {
+export function ProfileForm({ initial, disabled, business }: { initial: RestaurantProfile; disabled: boolean; /** What the business is: "restaurant" or "shop". */ business: string }) {
   const [pending, start] = useTransition()
   const [p, setP] = useState(initial)
   const text = (key: Exclude<keyof RestaurantProfile, "photos">, label: string, props: { placeholder?: string; help?: string; area?: boolean } = {}) => (
@@ -273,10 +273,10 @@ export function ProfileForm({ initial, disabled }: { initial: RestaurantProfile;
     <FieldGroup className="max-w-xl">
       {text("tagline", "Tagline", { placeholder: "Authentic Chettinad cooking since 1998", help: "One line shown on your home page." })}
       {text("about", "Our story", { area: true, placeholder: "Tell guests who you are, what you cook and what makes it special.", help: "Shown on your home page and the Our Story page." })}
-      {text("category", "Type of place", { placeholder: "Supermarket", help: "Shown under your name on the Store info page, like on Google." })}
+      {text("category", "Type of place", { placeholder: business === "restaurant" ? "South Indian restaurant" : "Supermarket", help: "Shown under your name on the Store info page, like on Google." })}
       <Field>
         <FieldLabel>Photos</FieldLabel>
-        <FieldDescription>Up to 8 photos of your shop. The first one is shown large on the Store info page.</FieldDescription>
+        <FieldDescription>Up to 8 photos of your {business}. The first one is shown large on the Store info page.</FieldDescription>
         {p.photos.length ? (
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {p.photos.map((url, i) => (

@@ -1,6 +1,6 @@
 "use client"
 
-import { Clock01Icon, Copy01Icon, Delete02Icon, Image01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons"
+import { Clock01Icon, Copy01Icon, Delete02Icon, Image01Icon, PencilEdit02Icon, Share08Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { ColumnDef } from "@tanstack/react-table-v9"
 import { useRouter } from "next/navigation"
@@ -18,6 +18,7 @@ import { DataGridViewMenu } from "@/components/data-grid/data-grid-view-menu"
 import { CategoryIcon } from "@/components/restaurant/category-icon"
 import { MenuItemForm, type CategoryOption } from "@/components/restaurant/menu-item-form"
 import { type StockChange, StockPanel } from "@/components/restaurant/stock-panel"
+import { QuickShareSheet } from "@/components/share/quick-share"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
@@ -119,6 +120,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
   const [removing, setRemoving] = useState<string[] | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [stockId, setStockId] = useState<string | null>(null)
+  const [sharingId, setSharingId] = useState<string | null>(null)
   const editing = rows.find((r) => r.id === editingId) ?? null
   const stocking = rows.find((r) => r.id === stockId) ?? null
 
@@ -218,8 +220,8 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
     return [
       getDataGridSelectColumn<Line>({ enableRowMarkers: true }),
       column("name", t.Item, { variant: "text", leading: photo }, 300),
-      column("brand", DETAIL_TEXT.brand.label, { variant: "text" }, 150),
-      column("packSize", DETAIL_TEXT.packSize.label, { variant: "text" }, 180),
+      // A dish has no brand or pack size.
+      ...(industry === "retail" ? [column("brand", DETAIL_TEXT.brand.label, { variant: "text" }, 150), column("packSize", DETAIL_TEXT.packSize.label, { variant: "text" }, 180)] : []),
       column("categoryId", "Category", { variant: "select", options: categoryOptions }, 200),
       column("price", "Price (₹)", { variant: "number", min: 0 }, 130),
       column("mrp", "Original price (₹)", { variant: "number", min: 1 }, 170),
@@ -243,6 +245,10 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
                   <HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} />
                   Edit
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSharingId(row.id)}>
+                  <HugeiconsIcon icon={Share08Icon} strokeWidth={2} />
+                  Share
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setStockId(row.id)}>
                   <HugeiconsIcon icon={Clock01Icon} strokeWidth={2} />
                   Stock history
@@ -265,7 +271,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
         ),
       }),
     ]
-  }, [t.Item, t.diet, categoryOptions, canAdd, photos])
+  }, [t.Item, t.diet, industry, categoryOptions, canAdd, photos])
 
   const blankLine = (): Line => ({ id: newId(), name: "", categoryId: NONE, price: null, mrp: null, stock: null, status: "available", diet: "veg", bestseller: false, description: "", gst: null, ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, ""])) as Record<DetailTextField, string>) })
 
@@ -330,7 +336,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
     })
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-3">
+    <div className="flex w-full min-w-0 flex-col gap-3 rounded-(--card-radius) bg-card p-4 shadow-(--card-shadow) ring-1 ring-(--card-ring) dark:ring-foreground/10">
       <div role="toolbar" aria-label="Grid tools" className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">Double-click a cell to edit. It saves when you leave it. Search with ⌘F or Ctrl+F.</p>
         <div className="flex flex-wrap items-center gap-2">
@@ -420,6 +426,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
           </div>
         </SheetContent>
       </Sheet>
+      <QuickShareSheet target={sharingId ? { type: "item", id: sharingId } : null} onClose={() => setSharingId(null)} />
       <Sheet open={stocking !== null} onOpenChange={(open) => { if (!open) setStockId(null) }}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader>

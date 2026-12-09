@@ -1,20 +1,20 @@
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { AdminMobileNav } from "@/components/admin/mobile-nav"
-import { AdminBreadcrumb } from "@/components/admin/admin-breadcrumb"
-import { desc } from "drizzle-orm"
+import { AdminTopBar } from "@/components/admin/top-bar"
+import { sql } from "drizzle-orm"
 
-import { OrderAlertsBell, OrderAlertsProvider } from "@/components/restaurant/order-alerts"
+import { OrderAlertsProvider } from "@/components/restaurant/order-alerts"
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { UploadProvider } from "@/components/capture/upload-provider"
 import { AppSidebar } from "@/components/app-sidebar"
 import type { RecentCar } from "@/components/nav-projects"
-import { ThemeToggle } from "@/components/theme-toggle"
-import { Separator } from "@/components/ui/separator"
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { addableProducts } from "@/lib/auth/businesses"
 import { copy } from "@/lib/copy"
 import { getDealerContext } from "@/lib/auth/context"
+import { recentCarLabel } from "@/lib/cars/title"
 import { cars } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { siteUrl } from "@/lib/tenant/domains"
@@ -49,11 +49,12 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   if (ctx.status === "ok") {
     const rows = !ctx.dealerInDb
       ? DEMO_CARS
-      : await scopedDb(ctx.dealer.id).cars.select(undefined, { orderBy: [desc(cars.listedAt)], limit: 4 })
+      : await scopedDb(ctx.dealer.id).cars.select(undefined, { orderBy: [sql`${cars.listedAt} desc nulls last`], limit: 4 })
     // Only id, year, plate prefix and short code go to the client. Never the encrypted reg number.
+    // Drafts may have no year or plate yet: never print "null", fall back to the Cars list's own label.
     recentCars = rows.map((c) => ({
       id: c.id,
-      name: `${c.year} ${(c.regPrefix ?? "").toUpperCase()}`.trim(),
+      name: recentCarLabel(c.year, c.regPrefix, copy.admin.cars.untitled),
       shareUrl: `${publicUrl}${c.shortCode}`,
     }))
   }
@@ -91,24 +92,31 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           addable: addableProducts(ctx.businesses, ctx.user.email),
         }
       : undefined
+  const industry = ctx.status === "ok" ? (ctx.dealer.industry as IndustryKey) : undefined
+  // The menu stays collapsed or open between visits (the cookie is written by SidebarProvider).
+  const menuOpen = (await cookies()).get("sidebar_state")?.value !== "false"
   const shell = (
-    <SidebarProvider data-store-backend="">
-      <AppSidebar switcher={switcher} dealerName={dealerName} dealerLogoUrl={ctx.status === "ok" ? ctx.dealer.logoUrl : null} planLabel={planLabel} publicUrl={publicUrl} user={user} recentCars={recentCars} industry={ctx.status === "ok" ? (ctx.dealer.industry as IndustryKey) : undefined} />
-      <SidebarInset className="min-w-0">
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background/90 pt-[var(--safe-area-inset-top)] backdrop-blur max-md:border-b max-md:border-border md:static md:h-16 md:bg-transparent md:pt-0 md:backdrop-blur-none">
-          <div className="flex items-center gap-2 px-4 md:px-10">
-            <SidebarTrigger className="-ml-1 max-md:hidden" />
-            <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-auto max-md:hidden" />
-            <AdminBreadcrumb dealerName={dealerName} />
-          </div>
-          <div className="ml-auto flex items-center gap-1 px-4 md:px-10">
-            {restaurant ? <OrderAlertsBell /> : null}
-            <ThemeToggle />
-          </div>
-        </header>
+    // Wix-style frame: a white bar across the full width on top, the white sidebar below it on the left, the grey page on the right.
+    // --header-height drops the fixed desktop sidebar below the bar (the pattern from shadcn's sidebar-16 block).
+    <SidebarProvider data-backend="" defaultOpen={menuOpen} data-store-backend="" className="flex flex-col [--header-height:--spacing(14)] md:[--header-height:--spacing(12)]">
+      <header className="sticky top-0 z-30 w-full shrink-0 border-b border-border bg-card pt-[var(--safe-area-inset-top)] md:pt-0">
+        <AdminTopBar
+          industry={industry}
+          dealerName={dealerName}
+          publicUrl={publicUrl}
+          user={user}
+          switcher={switcher ? { ...switcher, planLabel } : undefined}
+          showUpgrade={billing?.phase === "free" || billing?.phase === "trial"}
+          orderAlerts={restaurant}
+        />
+      </header>
+      <div className="flex flex-1">
+      <AppSidebar className="md:top-(--header-height) md:h-[calc(100svh-var(--header-height))]!" switcher={switcher} dealerName={dealerName} dealerLogoUrl={ctx.status === "ok" ? ctx.dealer.logoUrl : null} planLabel={planLabel} publicUrl={publicUrl} user={user} recentCars={recentCars} industry={industry} />
+      {/* Store backend canvas: a grey page with white cards in a centred column (layout borrowed from the Wix dashboard). */}
+      <SidebarInset className="min-w-0 bg-(--backend-canvas)">
         {/* Uploads run for the whole admin session, so they carry on while the dealer navigates. */}
         <UploadProvider>
-          <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-4 pb-[calc(5.5rem+var(--safe-area-inset-bottom))] md:px-10 md:pt-0 md:pb-8">
+          <div data-backend-column className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-6 p-4 pt-4 pb-[calc(5.5rem+var(--safe-area-inset-bottom))] md:px-10 md:pt-8 md:pb-12">
             {banner ? (
               <Alert variant={banner.destructive ? "destructive" : "default"}>
                 <AlertTitle>{banner.title}</AlertTitle>
@@ -135,8 +143,9 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           </div>
         </UploadProvider>
       </SidebarInset>
+      </div>
       <PullToRefresh />
-      <AdminMobileNav publicUrl={publicUrl} industry={ctx.status === "ok" ? (ctx.dealer.industry as IndustryKey) : undefined} />
+      <AdminMobileNav publicUrl={publicUrl} industry={industry} />
     </SidebarProvider>
   )
   // Restaurants hear about new orders on every page, not only on the Orders screen.

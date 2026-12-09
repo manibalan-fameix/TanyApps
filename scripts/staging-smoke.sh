@@ -2,7 +2,10 @@
 # Black-box smoke checks for a deployed environment. Needs no credentials and changes nothing: every request is a GET/PUT/POST that
 # the app must refuse, or a page that must render. It proves routing, tenant resolution, headers and that private endpoints are closed.
 #
-#   scripts/staging-smoke.sh tanystaging.in [tenant-slug]
+#   scripts/staging-smoke.sh tanystaging.in [tenant-slug] [tenant-custom-domain]
+#
+# When the tenant has its own verified domain (third argument), its subdomain must answer with exactly a 307 to that domain,
+# keeping the path and query, and the domain itself must render the storefront. Any other redirect, or a 200 on the subdomain, fails.
 #
 # Local use against `next dev` (hosts are sent in the Host header, traffic goes to ORIGIN):
 #   ORIGIN=http://127.0.0.1:3105 scripts/staging-smoke.sh localhost:3105
@@ -12,6 +15,7 @@ set -u
 
 ROOT="${1:?usage: staging-smoke.sh <root-domain> [tenant-slug]}"
 SLUG="${2:-}"
+CUSTOM="${3:-}"
 ORIGIN="${ORIGIN:-}"
 fail=0
 
@@ -19,7 +23,15 @@ req() { # method host path [extra curl args...] -> prints "status|location|heade
   local method="$1" host="$2" path="$3"; shift 3
   local url hdr; hdr="$(mktemp)"
   if [ -n "$ORIGIN" ]; then url="$ORIGIN$path"; set -- -H "Host: $host" "$@"; else url="https://$host$path"; fi
-  local code; code="$(curl -s -o /dev/null -D "$hdr" -w '%{http_code}' --max-time 20 -X "$method" "$@" "$url")"
+  local code body try; body="$(mktemp)"
+  # Cloudflare error 1102 (Worker CPU limit, Workers Free) is a platform limit, not an application answer: retry it at most twice and
+  # say so. Any other status, including other 503s, is reported as it is.
+  for try in 1 2 3; do
+    code="$(curl -s -o "$body" -D "$hdr" -w '%{http_code}' --max-time 20 -X "$method" "$@" "$url")"
+    if [ "$code" = 503 ] && grep -qx 'error code: 1102' "$body" && [ "$try" -lt 3 ]; then echo "NOTE  Cloudflare 1102 (CPU limit) on $method $host$path, retry $try" >&2; continue; fi
+    break
+  done
+  rm -f "$body"
   echo "$code|$hdr"
 }
 check() { # name expected-regex method host path [curl args...]
@@ -32,6 +44,13 @@ check_header() { # name host path header-regex
   local name="$1" host="$2" path="$3" re="$4" out hdr
   out="$(req GET "$host" "$path")"; hdr="${out#*|}"
   if grep -qiE "$re" "$hdr"; then echo "PASS  $name"; else echo "FAIL  $name  header not found: $re"; fail=1; fi
+  rm -f "$hdr"
+}
+check_exact_redirect() { # name expected-status method host path expected-location (exact, case-sensitive)
+  local name="$1" want="$2" method="$3" host="$4" path="$5" loc="$6" out code hdr got
+  out="$(req "$method" "$host" "$path")"; code="${out%%|*}"; hdr="${out#*|}"
+  got="$(grep -iE '^location:' "$hdr" | head -1 | sed -E 's/^[Ll]ocation:[[:space:]]*//' | tr -d '\r')"
+  if [ "$code" = "$want" ] && [ "$got" = "$loc" ]; then echo "PASS  $name  ($code -> $got)"; else echo "FAIL  $name  expected $want -> $loc, got $code -> ${got:-none}"; fail=1; fi
   rm -f "$hdr"
 }
 check_location() { # name expected-location-regex method host path
@@ -80,7 +99,14 @@ if [ -z "$ORIGIN" ]; then check "marketing host serves no API" "404" GET "$ROOT"
 if [ -n "$SLUG" ]; then
   T="$SLUG.$ROOT"
   echo "-- tenant $T"
-  check "storefront renders" "200" GET "$T" /
+  if [ -n "$CUSTOM" ]; then
+    # A tenant with its own domain: the subdomain sends visitors there (proxy.ts), keeping the path and query.
+    check_exact_redirect "storefront redirects to its own domain" "307" GET "$T" / "https://$CUSTOM/"
+    check_exact_redirect "the redirect keeps path and query" "307" GET "$T" "/cars?smoke=1" "https://$CUSTOM/cars?smoke=1"
+    check "storefront renders on its own domain" "200" GET "$CUSTOM" /
+  else
+    check "storefront renders" "200" GET "$T" /
+  fi
   check "internal cron is not served on the tenant host" "404" POST "$T" /api/internal/cron/retry-order-refunds
   # The proxy skips /api/upload (the route checks the session itself and takes large bodies), so an anonymous call answers 401 here rather than
 # 404. It can never succeed on a tenant host: no cookie carries a Domain attribute, so the app host's session is never sent to a tenant host.

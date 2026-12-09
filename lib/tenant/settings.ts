@@ -19,3 +19,7 @@ export async function setDealerTheme(dealerId: string, theme: DealerTheme): Prom
 export async function setDealerDetails(dealerId: string, details: Partial<Pick<typeof dealers.$inferInsert, "displayName" | "city" | "phone" | "businessType" | "logoUrl">>): Promise<void> {
   await unscopedDb.update(dealers).set(details).where(eq(dealers.id, dealerId))
 }
+
+export async function setPublicLocation(dealerId: string, location: typeof dealers.$inferSelect.publicLocation) {
+  await unscopedDb.update(dealers).set({publicLocation:location}).where(eq(dealers.id,dealerId))
+}

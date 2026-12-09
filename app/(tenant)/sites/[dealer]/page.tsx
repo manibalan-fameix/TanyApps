@@ -1,3 +1,6 @@
+import Link from "next/link"
+import { buttonVariants } from "@/components/ui/button"
+import { pilotEnabled } from "@/lib/seo/policy"
 import type { CSSProperties } from "react"
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
 import { notFound } from "next/navigation"
@@ -31,7 +34,7 @@ import {
 import { carMedia, cars } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { getStorage } from "@/lib/storage"
-import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { getPublicDealer } from "@/lib/tenant/dealer"
 import { getAllVariants } from "@/lib/variants/repo"
 import { isOrderIndustry } from "@/lib/verticals"
 
@@ -44,9 +47,9 @@ export default async function DealerHome({
   params: Promise<{ dealer: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const dealer = await getDealerBySlug((await params).dealer)
-  if (!dealer) notFound()
-  if (isOrderIndustry(dealer.industry)) return <StoreHome dealer={dealer} store={await loadStorefront(dealer)} />
+  const dealer = await getPublicDealer((await params).dealer)
+  if (!dealer || dealer.suspended && dealer.seoEnrolled) notFound()
+  if (isOrderIndustry(dealer.industry)) return <>{pilotEnabled(dealer) && <Link href="/menu" className={buttonVariants({variant:"link"})}>Browse all products</Link>}<StoreHome dealer={dealer} store={await loadStorefront(dealer)} /></>
   if (dealer.industry === "cabs") return <CabsHome dealer={dealer} search={await searchParams} />
   const rawSearchParams = await searchParams
   const db = scopedDb(dealer.id)

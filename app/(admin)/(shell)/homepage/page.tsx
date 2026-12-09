@@ -22,7 +22,7 @@ export default async function HomepagePage() {
   ])
   const used = new Set(items.map((i) => i.categoryId))
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <PageHeader title="Home page" description={`Arrange what customers see on your ${dealer.industry === "retail" ? "store" : "menu"}'s home page. The preview changes as you edit; customers see it after you save.`} />
       <HomepageEditor
         key={dealer.id}

@@ -11,6 +11,7 @@ import {
 } from "@/app/(admin)/(shell)/cars/actions"
 import { CarEditSheet } from "@/components/cars/car-edit-sheet"
 import { DataTableRowActions } from "@/components/data-table/data-table-row-actions"
+import { QuickShareSheet } from "@/components/share/quick-share"
 import {
   DataGrid,
   numeric,
@@ -133,7 +134,7 @@ function ScoreCell({ data }: CustomCellRendererProps<CarRow>) {
   )
 }
 
-type GridContext = { onDelete: (row: CarRow) => void; onEdit: (row: CarRow) => void }
+type GridContext = { onDelete: (row: CarRow) => void; onEdit: (row: CarRow) => void; onShare: (row: CarRow) => void }
 
 function ActionsCell({
   data,
@@ -146,6 +147,7 @@ function ActionsCell({
       testId={`car-more-${data.id}`}
       actions={[
         data.draft ? { label: t.continueDraft, href: data.href } : { label: t.edit.action, onClick: () => context.onEdit(data) },
+        data.status === "live" && { label: "Share", onClick: () => context.onShare(data) },
         { label: t.delete.menu, destructive: true, onClick: () => context.onDelete(data), testId: `car-delete-${data.id}` },
       ]}
     />
@@ -165,6 +167,7 @@ export function CarsGrid({ rows }: { rows: CarRow[] }) {
   const router = useRouter()
   const [editingId, setEditingId] = useState<string | null>(null)
   const editing = rows.find((r) => r.id === editingId) ?? null
+  const [sharingId, setSharingId] = useState<string | null>(null)
 
   // Delete lives out here, not in the cell: the dialog must outlive the row it was opened from.
   const [deleting, setDeleting] = useState<CarRow | null>(null)
@@ -179,6 +182,7 @@ export function CarsGrid({ rows }: { rows: CarRow[] }) {
         setDeleting(row)
       },
       onEdit: (row) => setEditingId(row.id),
+      onShare: (row) => setSharingId(row.id),
     }),
     []
   )
@@ -329,6 +333,7 @@ export function CarsGrid({ rows }: { rows: CarRow[] }) {
         noMatches={t.grid.noMatches}
         context={gridContext}
       />
+      <QuickShareSheet target={sharingId ? { type: "item", id: sharingId } : null} onClose={() => setSharingId(null)} />
       <CarEditSheet car={editing} onClose={() => setEditingId(null)} />
 
       <AlertDialog

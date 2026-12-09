@@ -127,9 +127,9 @@ export default async function CarsPage() {
   })
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">{t.title}</h1>
+        <h1 className="type-page">{t.title}</h1>
         <Link href="/cars/new" className={cn(buttonVariants())}>
           {t.add}
         </Link>

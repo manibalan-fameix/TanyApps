@@ -46,7 +46,7 @@ export default async function RevenuePage() {
   ]
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Revenue & plans"
         description="What Tany earns from subscriptions, what is at risk, and where the next revenue will come from."
@@ -109,7 +109,7 @@ export default async function RevenuePage() {
         <Card>
           <CardHeader>
             <CardDescription>Businesses and revenue per plan</CardDescription>
-            <CardTitle className="text-base">Plan mix</CardTitle>
+            <CardTitle>Plan mix</CardTitle>
           </CardHeader>
           <CardContent>
             <SimpleTable
@@ -132,7 +132,7 @@ export default async function RevenuePage() {
           <CardDescription>
             Everyone who pays today, biggest first
           </CardDescription>
-          <CardTitle className="text-base">Paying businesses</CardTitle>
+          <CardTitle>Paying businesses</CardTitle>
         </CardHeader>
         <CardContent>
           {o.paying.length === 0 ? (
@@ -212,7 +212,7 @@ export default async function RevenuePage() {
         <Card>
           <CardHeader>
             <CardDescription>What we charge today</CardDescription>
-            <CardTitle className="text-base">Price list</CardTitle>
+            <CardTitle>Price list</CardTitle>
           </CardHeader>
           <CardContent>
             <SimpleTable

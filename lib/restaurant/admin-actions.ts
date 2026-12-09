@@ -16,6 +16,7 @@ import { refundOrder } from "@/lib/restaurant/payments"
 import { audit } from "@/lib/core/audit"
 import { canRefund, REFUND_DENIED } from "@/lib/core/permissions"
 import { cancelAndRestock } from "@/lib/restaurant/stock-server"
+import { moveOrder } from "@/lib/restaurant/order-moves"
 import { scopedDb, scopedTransaction } from "@/lib/db/scoped"
 import { ORDER_STATUSES, type OrderStatus, nextStatuses } from "@/lib/restaurant/orders"
 import { type Fulfilment, monthlyOfferSchema, orderSettingsSchema, readOrderSettings } from "@/lib/restaurant/settings"
@@ -76,18 +77,13 @@ export async function setOrderStatus(id: string, status: string): Promise<Result
     if (!(await cancelAndRestock(s.dealer.id, { id }, [order.status], "cancelled"))) return changedByAnother
   } else {
     // Conditional on the status this person saw, so two people acting at once cannot both apply their change.
-    const moved = await db.orders
-      .update(
-        {
-          status,
-          updatedAt: new Date(),
-          ...(status === "out_for_delivery" && !order.pickedUpAt ? { pickedUpAt: new Date() } : {}),
-          ...(status === "completed" ? { deliveredAt: new Date() } : {}),
-        },
-        and(eq(orders.id, id), eq(orders.status, order.status))!,
-      )
-      .returning({ id: orders.id })
-    if (moved.length !== 1) return changedByAnother
+    const moved = await moveOrder(s.dealer.id, order, {
+      status,
+      updatedAt: new Date(),
+      ...(status === "out_for_delivery" && !order.pickedUpAt ? { pickedUpAt: new Date() } : {}),
+      ...(status === "completed" ? { deliveredAt: new Date() } : {}),
+    })
+    if (!moved) return changedByAnother
   }
   // A finished or cancelled trip no longer shows where the rider is.
   if (status === "completed" || status === "cancelled") await dropFix(s.dealer.id, id)

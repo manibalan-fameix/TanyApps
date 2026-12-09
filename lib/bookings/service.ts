@@ -7,7 +7,8 @@ import { safeErrorMessage } from "../core/safe-error"
 import { unscopedDb } from "../db/client"
 import { auditLog, bookings, cars, leads } from "../db/schema"
 import { scopedDb, scopedTransaction, type ScopedDb } from "../db/scoped"
-import { getCapturedPaymentId, getRefundStatus, RefundError, refundBookingPayment, type RefundResult } from "../route/razorpay"
+import { getCapturedPaymentIdFor, getRefundStatusFor, refundPaymentFor } from "../route/brand-razorpay"
+import { RefundError, type RefundResult } from "../route/razorpay"
 import { getDealerRouteAccountByAccountId, updateDealerRouteAccount } from "../tenant/route"
 
 type Booking = typeof bookings.$inferSelect
@@ -54,10 +55,16 @@ const isUniqueViolation = (e: unknown) => ((e as { cause?: { code?: string }; co
  * The car is claimed first on purpose: a buyer who loses the car never touches `paid`, so the one-paid-booking-per-car index is
  * a backstop that is never hit in normal running. Razorpay is called only after the transaction has committed.
  */
-export async function applyBookingPayment(orderId: string, paymentId: string): Promise<BookingPaymentResult> {
+export async function applyBookingPayment(orderId: string, paymentId: string, expectedDealerId?: string): Promise<BookingPaymentResult> {
   const [booking] = await unscopedDb.select().from(bookings).where(eq(bookings.razorpayOrderId, orderId)).limit(1)
-  if (!booking) return { applied: false, status: "not_found" }
+  if (!booking || (expectedDealerId && booking.dealerId !== expectedDealerId)) return { applied: false, status: "not_found" }
   return settle(booking, paymentId, 0)
+}
+
+/** The business a Razorpay order's booking belongs to, so its payment can be checked against the right account. */
+export async function bookingDealerId(orderId: string): Promise<string | null> {
+  const [row] = await unscopedDb.select({ dealerId: bookings.dealerId }).from(bookings).where(eq(bookings.razorpayOrderId, orderId)).limit(1)
+  return row?.dealerId ?? null
 }
 
 async function settle(booking: Booking, paymentId: string, depth: number): Promise<BookingPaymentResult> {
@@ -128,7 +135,7 @@ async function owe(db: ScopedDb, id: string, paymentId: string, reason: string, 
 async function refundExtraPayment(booking: Booking, paymentId: string): Promise<{ refund: BookingRefund; retry: boolean }> {
   const db = scopedDb(booking.dealerId)
   try {
-    const r = await refundBookingPayment(paymentId, booking.amount)
+    const r = await refundPaymentFor(booking.dealerId, paymentId, booking.amount, true)
     const seen = await db.auditLog.select(and(eq(auditLog.entity, "booking"), eq(auditLog.entityId, booking.id), eq(auditLog.action, "payment.duplicate_refunded"), sql`${auditLog.diff}->>'paymentId' = ${paymentId}`), { limit: 1 })
     if (seen.length === 0) {
       await audit(db, { actorType: "webhook", actorId: "razorpay", action: "payment.duplicate_refunded", entity: "booking", entityId: booking.id, diff: { paymentId, keptPaymentId: booking.razorpayPaymentId, refundId: r.refundId, refundStatus: r.status } })
@@ -180,7 +187,7 @@ export async function settleBookingRefund(dealerId: string, bookingId: string): 
   if (b.refundStatus === "pending" && b.refundId) return { refund: "pending", retry: false }
   if (!b.razorpayPaymentId) return { refund: "owed", retry: false }
   try {
-    return { refund: await recordRefund(db, b.id, await refundBookingPayment(b.razorpayPaymentId, b.amount)), retry: false }
+    return { refund: await recordRefund(db, b.id, await refundPaymentFor(dealerId, b.razorpayPaymentId, b.amount, true)), retry: false }
   } catch (error) {
     const providerFailed = error instanceof RefundError && error.kind === "failed"
     console.error(`booking refund not completed: ${describe(error)}`)
@@ -243,7 +250,7 @@ export async function reconcileBookingRefunds(now = new Date(), limit = 50, only
     try {
       const db = scopedDb(b.dealerId)
       if (b.refundStatus === "pending" && b.refundId) {
-        const status = await getRefundStatus(b.refundId)
+        const status = await getRefundStatusFor(b.dealerId, b.refundId)
         if (status === "processed") {
           await recordRefund(db, b.id, { refundId: b.refundId, status: "processed" })
           out.processed++
@@ -292,7 +299,7 @@ export async function reconcileUnconfirmedBookings(now = new Date(), limit = 50,
   let recovered = 0
   for (const b of due) {
     try {
-      const paymentId = await getCapturedPaymentId(b.orderId)
+      const paymentId = await getCapturedPaymentIdFor(b.dealerId, b.orderId)
       if (!paymentId) continue
       await applyBookingPayment(b.orderId, paymentId)
       recovered++

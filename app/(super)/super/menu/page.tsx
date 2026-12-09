@@ -7,7 +7,7 @@ export const metadata = { title: "Menu items" }
 export default async function Page() {
   const rows = await loadMenu()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Menu items"
         description="Every dish on every restaurant's menu."

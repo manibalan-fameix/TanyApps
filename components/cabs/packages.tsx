@@ -11,9 +11,11 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { DataTableRowActions } from "@/components/data-table/data-table-row-actions"
 import { SimpleTable } from "@/components/data-table/simple-table"
+import { QuickShareSheet } from "@/components/share/quick-share"
 import { Textarea } from "@/components/ui/textarea"
 import { deletePackage, savePackage } from "@/lib/cabs/admin-actions"
 import { formatPaise, paiseToRupeesText } from "@/lib/cabs/money"
+import { useNewParam } from "@/hooks/use-new-param"
 
 export type PackageRow = { id: string; name: string; slug: string; description: string; days: number; itinerary: { day: number; title: string; description: string }[]; vehicleClassPrices: Record<string, number>; active: boolean }
 
@@ -70,7 +72,9 @@ function PackageForm({ initial, id, classes, onDone }: { initial: PkgForm; id: s
 export function PackagesManager({ rows, classes, owner }: { rows: PackageRow[]; classes: ClassOption[]; owner: boolean }) {
   const { run } = useAction()
   const [open, setOpen] = useState<PackageRow | "new" | null>(null)
+  useNewParam(() => owner && setOpen("new"))
   const editing = open && open !== "new" ? open : null
+  const [sharingId, setSharingId] = useState<string | null>(null)
   return (
     <div className="flex flex-col gap-3">
       {owner ? <div className="flex justify-end"><Button onClick={() => setOpen("new")}>Add package</Button></div> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}
@@ -85,11 +89,12 @@ export function PackagesManager({ rows, classes, owner }: { rows: PackageRow[]; 
               p.days,
               <span key="prices" className="text-muted-foreground">{classes.filter((c) => p.vehicleClassPrices[c.id] !== undefined).map((c) => `${c.name} ${formatPaise(p.vehicleClassPrices[c.id])}`).join(" · ") || "No prices set"}</span>,
               p.active ? <Badge key="s">Offered</Badge> : <Badge key="s" variant="secondary">Hidden</Badge>,
-              ...(owner ? [<DataTableRowActions key="actions" label={`Actions for ${p.name}`} actions={[{ label: "Edit", onClick: () => setOpen(p) }, { label: "Delete", destructive: true, confirm: { title: `Delete ${p.name}?` }, onClick: () => run(() => deletePackage(p.id), { success: "Package deleted." }) }]} />] : []),
+              ...(owner ? [<DataTableRowActions key="actions" label={`Actions for ${p.name}`} actions={[{ label: "Edit", onClick: () => setOpen(p) }, p.active && { label: "Share", onClick: () => setSharingId(p.id) }, { label: "Delete", destructive: true, confirm: { title: `Delete ${p.name}?` }, onClick: () => run(() => deletePackage(p.id), { success: "Package deleted." }) }]} />] : []),
             ],
           }))}
         />
       </div>
+      <QuickShareSheet target={sharingId ? { type: "item", id: sharingId } : null} onClose={() => setSharingId(null)} />
       <Sheet open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader>

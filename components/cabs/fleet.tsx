@@ -19,6 +19,7 @@ import { SimpleTable } from "@/components/data-table/simple-table"
 import { Textarea } from "@/components/ui/textarea"
 import { addBlockedPeriod, addVehicleDocument, deleteBlockedPeriod, deleteVehicle, deleteVehicleClass, deleteVehicleDocument, requestClassImageUpload, saveVehicle, saveVehicleClass, setVehicleStatus } from "@/lib/cabs/admin-actions"
 import { VEHICLE_DOC_LABEL, VEHICLE_DOC_TYPES } from "@/lib/cabs/schemas"
+import { useNewParam } from "@/hooks/use-new-param"
 
 const digits = (v: string) => v.replace(/\D/g, "")
 
@@ -72,6 +73,7 @@ function ClassPicture({ value, onChange }: { value: string; onChange: (url: stri
 export function ClassesManager({ rows }: { rows: ClassRow[] }) {
   const { run } = useAction()
   const [open, setOpen] = useState<ClassRow | "new" | null>(null)
+  useNewParam(() => setOpen("new"))
   const editing = open && open !== "new" ? open : null
   return (
     <div className="flex flex-col gap-4">
@@ -174,6 +176,7 @@ export function VehiclesGrid({ rows, classes, usage }: { rows: VehicleRow[]; cla
   const router = useRouter()
   const [adding, setAdding] = useState(false)
   const full = usage.used >= usage.limit
+  useNewParam(() => setAdding(!full))
   const columns = useMemo<ColDef<VehicleRow>[]>(
     () => [
       {
@@ -262,12 +265,12 @@ export function VehicleDocuments({ vehicleId, docs, storageReady }: { vehicleId:
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">Documents</h2>
+        <h2 className="type-subsection">Documents</h2>
         <Button size="sm" onClick={() => setAdding((a) => !a)}>{adding ? "Cancel" : "Add document"}</Button>
       </div>
       {!storageReady ? <Alert><AlertTitle>File uploads are not set up yet</AlertTitle><AlertDescription>You can still record numbers and expiry dates. Scans need a private storage bucket (R2_PRIVATE_BUCKET).</AlertDescription></Alert> : null}
       {adding ? (
-        <div className="rounded-lg border p-4">
+        <div className="card-surface p-6">
           <FieldGroup>
             <SelectField id="vd-type" label="Document" value={v.type} onChange={(type) => setV({ ...v, type })} options={DOC_OPTIONS} error={fieldErrors.type} />
             <TextField id="vd-number" label="Number (optional)" value={v.number} onChange={(number) => setV({ ...v, number })} error={fieldErrors.number} placeholder="Policy or certificate number" />
@@ -311,11 +314,11 @@ export function BlockedPeriods({ resourceType, resourceId, rows }: { resourceTyp
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">{label}</h2>
+        <h2 className="type-subsection">{label}</h2>
         <Button size="sm" onClick={() => setAdding((a) => !a)}>{adding ? "Cancel" : "Block a time"}</Button>
       </div>
       {adding ? (
-        <div className="rounded-lg border p-4">
+        <div className="card-surface p-6">
           <FieldGroup>
             <div className="grid grid-cols-2 gap-3">
               <TextField id="bp-from" label="From (India time)" type="datetime-local" value={v.startsAt} onChange={(startsAt) => setV({ ...v, startsAt })} error={fieldErrors.startsAt} />
@@ -348,8 +351,8 @@ export function BlockedPeriods({ resourceType, resourceId, rows }: { resourceTyp
 /** The edit form on a vehicle's own page. Saving refreshes the page's data (useAction does that), so nothing else is needed. */
 export function VehicleEditCard({ vehicle, classes }: { vehicle: VehicleRow; classes: ClassOption[] }) {
   return (
-    <div className="rounded-lg border p-4">
-      <h2 className="mb-3 text-base font-semibold">Details</h2>
+    <div className="card-surface p-6">
+      <h2 className="mb-3 type-subsection">Details</h2>
       <VehicleForm id={vehicle.id} initial={vehicle} classes={classes} onDone={() => {}} />
     </div>
   )

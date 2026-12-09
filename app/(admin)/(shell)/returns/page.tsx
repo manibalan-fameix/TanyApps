@@ -33,7 +33,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
     )
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-6">
       <PageHeader title="Returns" description={settings.enabled ? "Problems customers report on their orders, longest waiting first." : "New return requests are switched off. Open conversations can still be finished."}>
         <Link href="/settings/returns" className={buttonVariants({ variant: "outline" })}>Return settings</Link>
       </PageHeader>

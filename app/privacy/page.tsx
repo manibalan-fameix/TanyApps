@@ -8,7 +8,7 @@ export const metadata = { title: "Privacy Policy | " + copy.brand.name }
 
 export default function Page() {
   return (
-    <TextPage title="Privacy Policy" updated="27 November 2026">
+    <TextPage title="Privacy Policy" updated="29 November 2026">
       <p>{copy.brand.name} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is run by {company.legalName} and lets businesses in India publish a web page and manage enquiries, orders and bookings. This policy explains what we collect and why.</p>
       <h2>What we collect</h2>
       <p><strong>Business owners and staff:</strong> your name, email address or mobile number, and profile picture from sign-in; your business name, city, address and phone number; billing and payout details; and what you list, including photos, videos, prices and vehicle registration details.</p>
@@ -19,6 +19,8 @@ export default function Page() {
       <p>To run your account and business page, pass enquiries, orders and bookings to the business you contacted, process payments, read number plates and describe photos with AI, and keep the service secure. We do not sell personal data or use it for advertising.</p>
       <h2>Email and mobile sign-in</h2>
       <p>You can also sign in with an email address and password, or with a code sent to your mobile number. We use Google Firebase to run sign-in and send these codes.</p>
+      <h2>WhatsApp order updates</h2>
+      <p>Some businesses can send order updates from their own WhatsApp number. We send them only if you tick the box for that at checkout. To send one, we give Meta (WhatsApp) your mobile number, your name, the order reference, the business name and, in a confirmation, the order total. We record whether the message was delivered and read, and keep these message records for 90 days. Reply STOP to a message to end updates from that business. We use your reply to record that choice and do not keep its text.</p>
       <h2>Cookies and browser storage</h2>
       <p>We use cookies to keep you signed in and remember choices such as the business or language you selected. Your browser also stores items such as your cart, favourites and chosen location so that pages work. We do not use advertising cookies. Sign-in, payment and map providers may set their own cookies.</p>
       <h2>Google sign-in</h2>

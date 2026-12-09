@@ -3,7 +3,7 @@ import { getVertical } from "../../verticals"
 
 const API = "https://api.razorpay.com"
 
-type Credentials = { keyId: string; keySecret: string }
+export type Credentials = { keyId: string; keySecret: string }
 
 /** Razorpay answered, but not with a usable success. `status` is the HTTP status (a 2xx with an unreadable body lands here too). */
 export class RazorpayError extends Error {
@@ -31,6 +31,9 @@ async function call<T>(creds: Credentials, path: string, init?: { method: "POST"
   if (!res.ok || !json) throw new RazorpayError(res.status, json?.error?.description ?? "request failed")
   return json
 }
+
+/** Razorpay says this account has no such payment, order or refund. */
+export const isMissing = (error: unknown): boolean => error instanceof RazorpayError && (error.status === 400 || error.status === 404)
 
 export type LinkedAccountInput = {
   legalName: string
@@ -104,8 +107,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 /** Checkout signs `order_id|payment_id` with the API key secret — a different formula than subscriptions. */
-export async function verifyCheckoutSignature(input: { orderId: string; paymentId: string; signature: string }): Promise<boolean> {
-  const creds = razorpayCredentials()
+export async function verifyCheckoutSignature(input: { orderId: string; paymentId: string; signature: string }, creds: Credentials | null = razorpayCredentials()): Promise<boolean> {
   if (!creds) return false
   return safeEqual(await hmacHex(creds.keySecret, `${input.orderId}|${input.paymentId}`), input.signature)
 }
@@ -125,15 +127,19 @@ export async function createRouteOrder(input: {
   receipt?: string
   linkedAccountId: string | null
   notes: Record<string, string>
+  /** A brand's own account takes the payment itself, so there is never a transfer. Tany's account when left out. */
+  brand?: Credentials | null
 }): Promise<{ orderId: string } | null> {
-  const creds = razorpayCredentials()
+  const creds = input.brand ?? razorpayCredentials()
   if (!creds) return null
   // Razorpay's smallest order is 100 paise, which is one rupee.
   if (!(input.amount >= 1)) throw new Error("A payment must be at least 100 paise")
   const notes = { ...input.notes, kind: input.kind }
   const body: Record<string, unknown> = { amount: input.amount * 100, currency: "INR", notes }
   if (input.receipt) body.receipt = input.receipt
-  if (input.linkedAccountId) body.transfers = [{ account: input.linkedAccountId, amount: input.amount * 100, currency: "INR", on_hold: 0, notes }]
+  // A brand's account may be set to manual capture, which would leave the money uncollected.
+  if (input.brand) body.payment_capture = 1
+  else if (input.linkedAccountId) body.transfers = [{ account: input.linkedAccountId, amount: input.amount * 100, currency: "INR", on_hold: 0, notes }]
   const order = await call<{ id: string }>(creds, "/v1/orders", { method: "POST", body })
   return { orderId: order.id }
 }
@@ -192,8 +198,8 @@ async function findRefund(creds: Credentials, paymentId: string, paise: number, 
  * unclear (409, 5xx, timeout, unreadable body) the payment's refunds are checked before giving up, so a refund that exists is
  * adopted and never repeated. Not for use inside a database transaction.
  */
-export async function refundPayment(paymentId: string, amount: number, reverseTransfer: boolean, opts: { idempotencyKey?: string } = {}): Promise<RefundResult> {
-  const creds = razorpayCredentials()
+export async function refundPayment(paymentId: string, amount: number, reverseTransfer: boolean, opts: { idempotencyKey?: string; creds?: Credentials } = {}): Promise<RefundResult> {
+  const creds = opts.creds ?? razorpayCredentials()
   if (!creds) throw new Error("Payments are not set up")
   const key = opts.idempotencyKey ?? refundIdempotencyKey(paymentId, amount)
   if (!IDEMPOTENCY_KEY.test(key)) throw new RefundError("rejected", "Refund idempotency key must be 10+ characters of letters, digits, _ or -")
@@ -230,8 +236,7 @@ export async function refundPayment(paymentId: string, amount: number, reverseTr
 }
 
 /** Razorpay's current status for a refund we created: how a `pending` refund is seen to finish or fail. */
-export async function getRefundStatus(refundId: string): Promise<RefundStatus | "failed"> {
-  const creds = razorpayCredentials()
+export async function getRefundStatus(refundId: string, creds: Credentials | null = razorpayCredentials()): Promise<RefundStatus | "failed"> {
   if (!creds) throw new Error("Payments are not set up")
   return statusOf(await call<RazorpayRefund>(creds, `/v1/refunds/${encodeURIComponent(refundId)}`))
 }
@@ -252,9 +257,12 @@ export function isFinalRefundFailure(error: unknown): boolean {
  * The captured payment on a Razorpay order, if there is one (a read; it moves no money). Used to find payments whose notification
  * never reached us: before an unpaid order is given up on, Razorpay is asked whether it was in fact paid.
  */
-export async function getCapturedPaymentId(razorpayOrderId: string): Promise<string | null> {
-  const creds = razorpayCredentials()
+export async function getCapturedPaymentId(razorpayOrderId: string, creds: Credentials | null = razorpayCredentials()): Promise<string | null> {
   if (!creds) throw new Error("Payments are not set up")
   const r = await call<{ items?: { id: string; status: string }[] }>(creds, `/v1/orders/${encodeURIComponent(razorpayOrderId)}/payments`)
   return r.items?.find((p) => p.status === "captured")?.id ?? null
 }
+
+/** Reads one payment or order from one account. Throws a RazorpayError that `isMissing` recognises when that account does not have it. */
+export const getPayment = (id: string, creds: Credentials) => call<{ id: string; order_id?: string | null; status: string }>(creds, `/v1/payments/${encodeURIComponent(id)}`)
+export const getOrder = (id: string, creds: Credentials) => call<{ id: string }>(creds, `/v1/orders/${encodeURIComponent(id)}`)

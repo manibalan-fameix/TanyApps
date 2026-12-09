@@ -8,12 +8,17 @@ import { scopedDb } from "@/lib/db/scoped"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { formatDate, monthlyBill, nextDelivery } from "@/lib/restaurant/monthly"
 import { readOrderSettings } from "@/lib/restaurant/settings"
+import { storeTerms } from "@/lib/verticals"
 
-export const metadata = { title: "Monthly groceries" }
+export async function generateMetadata() {
+  const { dealer } = await requireRestaurant()
+  return { title: storeTerms(dealer.industry, dealer.businessType).monthlyTitle }
+}
 export const dynamic = "force-dynamic"
 
 export default async function MonthlyAdminPage() {
   const { dealer, owner } = await requireRestaurant()
+  const { monthlyTitle } = storeTerms(dealer.industry, dealer.businessType)
   const settings = readOrderSettings(dealer.orderSettings)
   const db = scopedDb(dealer.id)
   const [plans, planItems, people, menu] = await Promise.all([
@@ -51,16 +56,16 @@ export default async function MonthlyAdminPage() {
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader
-        title="Monthly groceries"
+        title={monthlyTitle}
         description={settings.monthly.enabled ? `${active.length} active ${active.length === 1 ? "subscriber" : "subscribers"} · about ${`₹${active.reduce((n, r) => n + r.monthly, 0).toLocaleString("en-IN")}`} a month` : "Turn this on to let customers set up a list that you deliver every month."}
       />
-      <section aria-labelledby="offer-title" className="rounded-2xl border bg-card p-5">
-        <h2 id="offer-title" className="mb-4 text-base font-semibold">Subscriber offer</h2>
-        <MonthlyOfferForm initial={settings.monthly} disabled={!owner} />
+      <section aria-labelledby="offer-title" className="card-surface p-5">
+        <h2 id="offer-title" className="mb-4 type-subsection">Subscriber offer</h2>
+        <MonthlyOfferForm title={monthlyTitle} initial={settings.monthly} disabled={!owner} />
         {owner ? null : <p className="mt-3 text-sm text-muted-foreground">Only the owner can change the offer.</p>}
       </section>
       <section aria-labelledby="subs-title" className="flex flex-col gap-3">
-        <h2 id="subs-title" className="text-base font-semibold">Subscribers</h2>
+        <h2 id="subs-title" className="type-subsection">Subscribers</h2>
         {rows.length === 0 ? <EmptyState title="No subscribers yet" body="When a customer starts a monthly list it appears here, with the day it is delivered and what it comes to." /> : <SubscribersTable rows={rows} />}
       </section>
     </div>

@@ -39,13 +39,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   )
 
   return (
-    <div className="flex max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold">Listing performance</h1>
+          <h1 className="type-page">Listing performance</h1>
           <p className="text-sm text-muted-foreground">How each car is doing once you share it. Counted from real visits to your showroom link.</p>
         </div>
-        <div className="flex gap-1 rounded-lg border p-1" role="group" aria-label="Time range">
+        <div className="flex gap-1 rounded-lg border bg-card p-1" role="group" aria-label="Time range">
           {RANGES.map((r) => (
             <Link key={r} href={`/reports?days=${r}`} aria-current={r === days} className={cn(buttonVariants({ size: "sm", variant: r === days ? "default" : "ghost" }))}>
               {r} days
@@ -75,7 +75,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <Card key={label as string}>
                 <CardHeader>
                   <CardDescription>{label}</CardDescription>
-                  <CardTitle className="text-2xl">{n(value as number)}</CardTitle>
+                  <CardTitle>{n(value as number)}</CardTitle>
                 </CardHeader>
               </Card>
             ))}

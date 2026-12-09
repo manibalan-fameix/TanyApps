@@ -3,6 +3,9 @@ import {
   auditLog,
   banners,
   blockedPeriods,
+  campaignOrders,
+  campaigns,
+  campaignVisits,
   cabSettings,
   customerAddresses,
   customerContacts,
@@ -20,6 +23,7 @@ import {
   cronRuns,
   paymentExceptions,
   dealerDomains,
+  dealerPaymentGateways,
   dealerUsers,
   dealers,
   deliveryPartners,
@@ -60,6 +64,8 @@ import {
   vehicleClasses,
   vehicleDocuments,
   vehicles,
+  whatsappAccounts,
+  whatsappTemplates,
 } from "./schema/index.ts"
 
 /**
@@ -71,13 +77,13 @@ import {
  */
 
 /** Tables every industry uses. */
-const PLATFORM_DIRECT = { dealerUsers, dealerDomains, coupons, reviews, enquiries, banners, notifications, notificationOptins, auditLog, teamInvites } as const
+const PLATFORM_DIRECT = { dealerUsers, dealerDomains, dealerPaymentGateways, coupons, reviews, enquiries, banners, notifications, notificationOptins, auditLog, teamInvites, campaigns, campaignVisits, campaignOrders } as const
 
 /** TanyMotos. */
 const MOTORS_DIRECT = { cars, leads, bookings } as const
 
 /** TanyEats. */
-const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, menuCategories, menuItems, orders, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia } as const
+const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, menuCategories, menuItems, orders, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia, whatsappAccounts, whatsappTemplates } as const
 
 /** TanyCabs. */
 const CABS_DIRECT = { vehicleClasses, vehicles, vehicleDocuments, blockedPeriods, drivers, driverDocuments, driverDutyLogs, rateCards, rateSurcharges, packages, cabSettings, customers, customerIdentities, customerAddresses, customerContacts, trips, tripEvents } as const

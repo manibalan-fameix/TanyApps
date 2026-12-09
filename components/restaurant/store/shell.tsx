@@ -1,3 +1,7 @@
+import { I18nProvider } from "@/components/i18n/i18n-provider"
+import { readStoreLanguages } from "@/lib/i18n/config"
+import { loadMessages } from "@/lib/i18n/messages"
+import { storeLocale } from "@/lib/i18n/server"
 import { CartProvider } from "@/components/restaurant/cart-provider"
 import { DishPopupProvider } from "@/components/restaurant/store/dish-popup"
 import { StoreBottomNav } from "@/components/restaurant/store/bottom-nav"
@@ -32,10 +36,13 @@ function searchHints(store: Awaited<ReturnType<typeof loadStorefront>>): string[
 /** Header, footer, phone bottom bar and floating cart around every public restaurant page. */
 export async function StoreShell({ dealer, children, preview = false }: { dealer: DealerProfile; children: React.ReactNode; /** The admin's home page preview: the page as it looks, without the pop-up that greets a new visitor. */ preview?: boolean }) {
   const store = await loadStorefront(dealer)
+  const locale = await storeLocale()
+  const messages = await loadMessages(locale)
   const area = readServiceArea(dealer.serviceArea)
   const centre = area ? { lat: area.lat, lng: area.lng } : null
   const terms = storeTerms(dealer.industry, dealer.businessType)
   return (
+    <I18nProvider locale={locale} messages={messages}>
     <StorePathProvider path={preview ? "/" : null}>
     <StoreTermsProvider value={terms}>
     <CartProvider slug={dealer.slug}>
@@ -49,9 +56,10 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
             fulfilments: enabledFulfilments(store.settings),
             canOrder: store.canOrder,
             schedule: dealer.businessHours ?? null,
+            languages: readStoreLanguages(dealer.profile).offered,
             origin: area ? { lat: area.lat, lng: area.lng } : null,
             searchHints: searchHints(store),
-            location: store.serviceArea?.address || dealer.city || null,
+            location: dealer.city?.trim() || null,
             directionsUrl: store.serviceArea ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null,
           }}
         >
@@ -67,10 +75,18 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
           <StoreFooter dealer={dealer} store={store} />
         </FooterGate>
         <ViewCartBarSpacer />
+        <ViewCartBar
+          dishes={store.dishes}
+          canOrder={store.canOrder}
+          minOrder={store.settings.minOrder}
+          freeAbove={store.settings.freeDeliveryAbove}
+          deliveryFee={store.settings.deliveryFee}
+          gstPercent={store.settings.gstPercent}
+          themeVars={themeToCssVars(dealer.theme) as CSSProperties}
+        />
         </WebHeaderProvider>
-        <ViewCartBar />
         <OrderAssistant dishes={store.dishes} categories={store.categories} canOrder={store.canOrder} name={dealer.displayName} logoUrl={dealer.logoUrl ?? null} themeVars={themeToCssVars(dealer.theme) as CSSProperties} />
-        <StoreBottomNav monthly={store.settings.monthly.enabled} />
+        <StoreBottomNav monthly={store.settings.monthly.enabled} languages={preview ? [] : readStoreLanguages(dealer.profile).offered} />
         {preview ? null : <LocationDialog restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />}
         <LocationPicker restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />
        </LocationProvider>
@@ -79,5 +95,6 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
     </CartProvider>
     </StoreTermsProvider>
     </StorePathProvider>
+    </I18nProvider>
   )
 }

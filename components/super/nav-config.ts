@@ -19,6 +19,7 @@ import {
   UserGroupIcon,
   UserMultiple02Icon,
   Wallet01Icon,
+  WhatsappIcon,
 } from "@hugeicons/core-free-icons"
 
 export type SuperNavItem = { title: string; url: string; icon: IconSvgElement }
@@ -37,6 +38,18 @@ export const superNavGroups: SuperNavGroup[] = [
       },
       { title: "Activity", url: "/super/activity", icon: Notification01Icon },
       { title: "Search", url: "/super/search", icon: Search01Icon },
+    ],
+  },
+  {
+    label: "WhatsApp",
+    items: [
+      { title: "WhatsApp overview", url: "/super/whatsapp", icon: WhatsappIcon },
+      { title: "Message status", url: "/super/whatsapp/message-status", icon: Mail01Icon },
+      { title: "Webhook health", url: "/super/whatsapp/webhooks", icon: ChartLineData01Icon },
+      { title: "WhatsApp accounts", url: "/super/whatsapp/accounts", icon: WhatsappIcon },
+      { title: "Setup requests", url: "/super/whatsapp/setup-requests", icon: Notification01Icon },
+      { title: "Test & staging", url: "/super/whatsapp/test-staging", icon: Settings02Icon },
+      { title: "WhatsApp products", url: "/super/whatsapp/products", icon: DashboardSquare01Icon },
     ],
   },
   {

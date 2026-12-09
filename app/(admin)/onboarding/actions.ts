@@ -12,10 +12,12 @@ import { getDealerContext } from "@/lib/auth/context"
 import { onboardSchema, slugSchema } from "@/lib/dealers/onboard"
 import { tenantUrl } from "@/lib/env"
 import { storeLogo } from "@/lib/dealers/logo"
+import { parseGatewayInput } from "@/lib/core/payments/gateway-profiles"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { BrokenLinkError, recommendProduct } from "@/lib/ai/recommend-product"
 import type { ProductKey } from "@/lib/products"
 import { createDealerForOwner, isSlugTaken } from "@/lib/tenant/create-dealer"
+import { saveDealerPaymentGateway } from "@/lib/tenant/payment-gateway"
 import { canCreateVertical } from "@/lib/verticals"
 import type { IndustryKey } from "@/lib/verticals/keys"
 
@@ -74,12 +76,14 @@ export async function verifyDealerPhone(
 export type TrialCheckout = { subscriptionId: string; keyId: string }
 
 export type CreateResult =
-  | { ok: true; url: string; checkout: TrialCheckout | null }
+  | { ok: true; url: string; checkout: TrialCheckout | null; gateway: "connected" | "failed" | "skipped" }
   | { ok: false; error?: string; fieldErrors?: Record<string, string> }
 
 export async function createDealership(
   draft: unknown,
-  logoDataUrl?: string | null
+  logoDataUrl?: string | null,
+  /** The owner's own payment gateway, or nothing when they skipped that step. */
+  gatewayInput?: unknown
 ): Promise<CreateResult> {
   const signedIn = await getDealerContext()
   if (signedIn.status === "anonymous") return { ok: false, error: "Please sign in again." }
@@ -96,6 +100,10 @@ export async function createDealership(
       fieldErrors[String(issue.path[0])] ??= issue.message
     return { ok: false, fieldErrors }
   }
+
+  // Checked before anything is created, so the owner can correct it.
+  const gateway = gatewayInput ? parseGatewayInput(gatewayInput) : null
+  if (gateway && !gateway.ok) return { ok: false, fieldErrors: { gateway: gateway.error } }
 
   // A user may create one dealer per product. A dealer in another product must
   // not block this onboarding flow.
@@ -160,6 +168,19 @@ export async function createDealership(
       `subdomain mapping failed for ${parsed.data.slug}: ${mapped.reason}`
     )
 
+  // Saving the gateway never undoes the new business: the owner can connect it again in Settings.
+  let gatewayResult: "connected" | "failed" | "skipped" = "skipped"
+  if (gateway) {
+    try {
+      await saveDealerPaymentGateway({ dealerId, ...gateway.gateway })
+      gatewayResult = "connected"
+    } catch (error) {
+      // Only the error's name: a database error message can repeat the values being saved.
+      console.error(`onboarding payment gateway failed: ${error instanceof Error ? error.name : "unknown"}`)
+      gatewayResult = "failed"
+    }
+  }
+
   // Billing never blocks the showroom: the trial is already recorded on the dealer. If Razorpay is
   // unavailable the owner can add a payment method later.
   let checkout: TrialCheckout | null = null
@@ -178,7 +199,7 @@ export async function createDealership(
       `subscription setup failed for ${parsed.data.slug}: ${error instanceof Error ? error.message : "unknown"}`
     )
   }
-  return { ok: true, url: tenantUrl(parsed.data.slug), checkout }
+  return { ok: true, url: tenantUrl(parsed.data.slug), checkout, gateway: gatewayResult }
 }
 
 /** "Find my Tany": maps a one-line business description to a product. Signed-in users only, rate limited. */

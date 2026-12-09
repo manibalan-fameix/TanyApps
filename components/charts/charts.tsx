@@ -55,7 +55,7 @@ export function ChartCard({ title, hint, className, children }: { title: string;
     <Card className={className}>
       <CardHeader>
         <CardDescription>{hint}</CardDescription>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>

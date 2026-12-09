@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm"
 
 import { unscopedDb as db } from "../db/client"
+import { protectedName } from "./format"
 import {
   banners,
   bookings,
@@ -700,7 +701,8 @@ export type EnquiryRow = {
 export async function loadEnquiries(dealerId?: string): Promise<EnquiryRow[]> {
   await requireSuperAdmin()
   const rows = await db
-    .select({ e: enquiries, dealer: dealers.displayName })
+    // Only the columns this list shows: not the customer's own details, and nothing a database awaiting an update may not have.
+    .select({ e: { id: enquiries.id, dealerId: enquiries.dealerId, status: enquiries.status, createdAt: enquiries.createdAt }, dealer: dealers.displayName })
     .from(enquiries)
     .innerJoin(dealers, eq(dealers.id, enquiries.dealerId))
     .where(dealerId ? eq(enquiries.dealerId, dealerId) : undefined)
@@ -926,7 +928,8 @@ export async function loadActivity(limit = 25): Promise<ActivityItem[]> {
       .orderBy(desc(reviews.createdAt))
       .limit(limit),
     db
-      .select({ e: enquiries, dealer: dealers.displayName })
+      // Who wrote in and what they said stay with the business, so they are not even read.
+      .select({ e: { dealerId: enquiries.dealerId, createdAt: enquiries.createdAt }, dealer: dealers.displayName })
       .from(enquiries)
       .innerJoin(dealers, eq(dealers.id, enquiries.dealerId))
       .orderBy(desc(enquiries.createdAt))
@@ -944,7 +947,7 @@ export async function loadActivity(limit = 25): Promise<ActivityItem[]> {
     ...l.map(({ l: x, dealer }) => ({
       at: x.createdAt.toISOString(),
       kind: "lead" as const,
-      title: `New lead: ${x.name}`,
+      title: `New lead: ${protectedName(x.name)}`,
       detail: x.source.replace("_", " "),
       business: dealer,
       businessId: x.dealerId,
@@ -961,14 +964,14 @@ export async function loadActivity(limit = 25): Promise<ActivityItem[]> {
       at: x.createdAt.toISOString(),
       kind: "booking" as const,
       title: `Booking paid · ₹${x.amount.toLocaleString("en-IN")}`,
-      detail: x.buyerName,
+      detail: protectedName(x.buyerName),
       business: dealer,
       businessId: x.dealerId,
     })),
     ...r.map(({ r: x, dealer }) => ({
       at: x.createdAt.toISOString(),
       kind: "review" as const,
-      title: `${x.rating}★ review from ${x.name}`,
+      title: `${x.rating}★ review from ${protectedName(x.name)}`,
       detail: x.comment.slice(0, 80),
       business: dealer,
       businessId: x.dealerId,
@@ -976,8 +979,8 @@ export async function loadActivity(limit = 25): Promise<ActivityItem[]> {
     ...e.map(({ e: x, dealer }) => ({
       at: x.createdAt.toISOString(),
       kind: "enquiry" as const,
-      title: `Enquiry from ${x.name}`,
-      detail: x.message.slice(0, 80),
+      title: "New enquiry",
+      detail: "",
       business: dealer,
       businessId: x.dealerId,
     })),

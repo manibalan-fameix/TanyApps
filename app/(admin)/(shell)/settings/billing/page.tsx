@@ -113,9 +113,9 @@ export default async function BillingPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-8">
       <div className="flex flex-col gap-4">
-        <h1 className="text-xl font-semibold">Billing</h1>
+        <h1 className="type-page">Billing</h1>
 
         {problem ? (
           <Alert variant="destructive" className="max-w-2xl">

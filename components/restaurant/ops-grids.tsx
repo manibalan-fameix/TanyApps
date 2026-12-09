@@ -21,6 +21,7 @@ import {
   setPaymentStatus,
   setZoneActive,
 } from "@/lib/restaurant/admin-actions"
+import { useNewParam } from "@/hooks/use-new-param"
 
 const inr = new Intl.NumberFormat("en-IN")
 const rupees = (n: number) => `₹${inr.format(n)}`
@@ -117,6 +118,7 @@ function ZoneForm({ zone, onDone }: { zone: ZoneRow | null; onDone: () => void }
 
 export function NewZoneButton() {
   const [open, setOpen] = useState(false)
+  useNewParam(() => setOpen(true))
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={<Button />}>New zone</SheetTrigger>
@@ -200,6 +202,7 @@ export type PartnerRow = { id: string; code: string; name: string; phone: string
 export function NewPartnerButton() {
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  useNewParam(() => setOpen(true))
   const [pending, start] = useTransition()
   const [v, setV] = useState({ name: "", phone: "", vehicleNumber: "" })
   const [pin, setPin] = useState("")

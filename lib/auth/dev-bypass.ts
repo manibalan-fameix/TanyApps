@@ -21,6 +21,8 @@ export const DEV_DEALER: typeof dealers.$inferSelect = {
   businessType: null,
   orderSettings: null,
   profile: null,
+  seoEnrolled: false,
+  publicLocation: null,
   serviceArea: null,
   logoUrl: null,
   theme: DEFAULT_THEME,

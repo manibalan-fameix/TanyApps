@@ -13,7 +13,7 @@ import { scopedDb } from "@/lib/db/scoped"
 import { STATUS_MESSAGE, type OrderStatus, timelineFor } from "@/lib/restaurant/orders"
 import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
 import { expireUnpaidOrders } from "@/lib/restaurant/payments"
-import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { getPublicDealer } from "@/lib/tenant/dealer"
 import { cn } from "@/lib/utils"
 import { isOrderIndustry } from "@/lib/verticals"
 
@@ -35,9 +35,9 @@ const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
 
 export default async function OrderPage({ params }: { params: Promise<{ dealer: string; code: string }> }) {
   const { dealer: slug, code } = await params
-  const dealer = await getDealerBySlug(slug)
+  const dealer = await getPublicDealer(slug)
   if (!dealer || !isOrderIndustry(dealer.industry) || !/^[A-Za-z0-9]{6}$/.test(code)) notFound()
-  await expireUnpaidOrders(dealer.id)
+  if (!dealer.seoEnrolled) await expireUnpaidOrders(dealer.id)
   const db = scopedDb(dealer.id)
   const [order] = await db.orders.select(eq(orders.code, code.toUpperCase()), { limit: 1 })
   if (!order) notFound()

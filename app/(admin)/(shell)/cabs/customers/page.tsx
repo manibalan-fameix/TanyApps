@@ -2,6 +2,8 @@ import Link from "next/link"
 
 import { PageHeader, EmptyState } from "@/components/restaurant/page-header"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { SimpleTable } from "@/components/data-table/simple-table"
 import { loadCustomers } from "@/lib/cabs/booking-admin-data"
 import { requireIndustry } from "@/lib/core/guards"
@@ -17,11 +19,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const q = ((await searchParams).q ?? "").slice(0, 60)
   const rows = await loadCustomers(scopedDb(dealer.id), q)
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Customers" description="People who have booked with you, or whom you have booked for." />
       <form className="flex max-w-sm gap-2" action="/cabs/customers">
-        <input name="q" defaultValue={q} placeholder="Search by name or full mobile number" aria-label="Search customers" className="h-9 w-full rounded-md border bg-background px-3 text-sm" />
-        <button type="submit" className="h-9 rounded-md border px-3 text-sm">Search</button>
+        <Input name="q" defaultValue={q} placeholder="Search by name or full mobile number" aria-label="Search customers" className="bg-card" />
+        <Button type="submit" variant="outline">Search</Button>
       </form>
       {rows.length === 0 ? (
         <EmptyState title={q ? "No match" : "No customers yet"} body={q ? "Try the full 10-digit mobile number, or part of the name." : "Customers appear here after their first booking."} />

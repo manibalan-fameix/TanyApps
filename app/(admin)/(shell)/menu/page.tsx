@@ -69,7 +69,7 @@ export default async function MenuPage() {
   const low = items.filter((i) => ["low", "out"].includes(stockState(i.stockQuantity, i.isAvailable))).length
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
+    <div data-wide className="flex w-full min-w-0 flex-col gap-6">
       <PageHeader
         title={t.catalogue}
         description={`${items.length} ${items.length === 1 ? t.item : t.items}${limit === null ? " · unlimited on your plan" : ` of ${limit} on your plan`}${low ? ` · ${low} low or out of stock` : ""}`}

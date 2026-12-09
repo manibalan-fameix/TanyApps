@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react"
 
 import { saveMonthlyPlan, setMonthlyStatus } from "@/app/(tenant)/sites/[dealer]/monthly/actions"
 import { AddressFormDialog } from "@/components/restaurant/store/address-form-dialog"
+import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 import { SavedAddressPicker } from "@/components/restaurant/store/saved-address-picker"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -103,6 +104,7 @@ export function MonthlyBuilder({
   centre: { lat: number; lng: number } | null
   themeVars: React.CSSProperties
 }) {
+  const terms = useStoreTerms()
   const [pending, start] = useTransition()
   const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries((plan?.lines ?? []).map((l) => [keyOf(l.itemId, l.portion), l.qty])))
   const [query, setQuery] = useState("")
@@ -183,7 +185,7 @@ export function MonthlyBuilder({
     <main className="mx-auto w-full max-w-2xl px-4 pt-[calc(1rem+var(--safe-area-inset-top,0px))] pb-[calc(11rem+var(--safe-area-inset-bottom,0px))] md:py-10">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Monthly groceries</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{terms.monthlyTitle}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {plan && plan.status === "active" ? `Next delivery on ${plan.next}` : "Build your list once. We deliver it every month."}
           </p>

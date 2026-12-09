@@ -23,7 +23,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const tab = isInboxTab(q) ? q : "new"
   const { rows, counts } = await loadInbox(scopedDb(dealer.id), tab, new Date())
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Bookings" description="Requests from your website and bookings you take yourself.">
         <Link href="/cabs/bookings/new" className={cn(buttonVariants())} data-testid="new-manual-booking">New booking</Link>
       </PageHeader>

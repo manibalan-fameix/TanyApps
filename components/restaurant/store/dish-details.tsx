@@ -1,5 +1,7 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
+import { msg } from "@/lib/i18n/translate"
 import Link from "next/link"
 import { useState } from "react"
 import { Add01Icon, MinusSignIcon, ShoppingCart01Icon } from "@hugeicons/core-free-icons"
@@ -18,6 +20,7 @@ import { cn } from "@/lib/utils"
 import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 
 export function DishDetails({ dish, canOrder, category, variant = "page" }: { dish: StoreDish; canOrder: boolean; category: { name: string; slug: string } | null; variant?: "page" | "modal" }) {
+  const t = useT()
   const terms = useStoreTerms()
   const modal = variant === "modal"
   const Heading = modal ? "h2" : "h1"
@@ -31,13 +34,13 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
   const d = dish.details
   const facts = (
     [
-      ["Brand", d.brand],
-      ["Pack size", d.packSize ?? d.unit],
-      ["Shelf life", d.shelfLife],
-      ["Origin", d.origin],
-      ["Barcode (EAN)", d.barcode],
-      ["HSN code", d.hsn],
-      ["GST", d.gst === undefined ? undefined : `${d.gst}%`],
+      [msg("Brand"), d.brand],
+      [msg("Pack size"), d.packSize ?? d.unit],
+      [msg("Shelf life"), d.shelfLife],
+      [msg("Origin"), d.origin],
+      [msg("Barcode (EAN)"), d.barcode],
+      [msg("HSN code"), d.hsn],
+      [msg("GST"), d.gst === undefined ? undefined : `${d.gst}%`],
     ] as [string, string | undefined][]
   ).filter((f): f is [string, string] => Boolean(f[1]))
 
@@ -59,8 +62,8 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
           <DishImage src={dish.imageUrl} eager className={cn("rounded-2xl border", modal ? "h-80 w-full md:aspect-square md:h-auto" : "aspect-square")} />
         )}
         <div className="absolute top-3 left-3 flex gap-2">
-          {dish.isFeatured ? <Badge>Bestseller</Badge> : null}
-          {!dish.isAvailable ? <Badge variant="secondary">Sold out</Badge> : null}
+          {dish.isFeatured ? <Badge>{t("Bestseller")}</Badge> : null}
+          {!dish.isAvailable ? <Badge variant="secondary">{t("Sold out")}</Badge> : null}
         </div>
         <FavouriteButton dishId={dish.id} name={dish.name} className={modal ? "absolute right-3 bottom-3" : "absolute top-4 right-4"} />
       </div>
@@ -77,8 +80,8 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
 
         {dish.portions.length > 0 ? (
           <div className={cn("grid gap-3 rounded-2xl border border-border bg-card p-4", modal ? "mt-4 md:mt-6" : "mt-6")}>
-            <Eyebrow>Portion</Eyebrow>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Portion">
+            <Eyebrow>{t("Portion")}</Eyebrow>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("Portion")}>
               {dish.portions.map((p) => (
                 <button
                   key={p.label}
@@ -97,24 +100,24 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
 
         <div className={cn("mt-6 grid gap-3 rounded-2xl border border-border bg-card p-4 text-sm sm:grid-cols-2", modal && "hidden md:grid")}>
           <div>
-            <Eyebrow>Availability</Eyebrow>
-            <p className="mt-1 text-muted-foreground">{dish.isAvailable ? "Available" : "Sold out"}</p>
+            <Eyebrow>{t("Availability")}</Eyebrow>
+            <p className="mt-1 text-muted-foreground">{dish.isAvailable ? t("Available") : t("Sold out")}</p>
           </div>
           {dish.portions.length > 0 || terms.diet ? (
             <div>
-              <Eyebrow>{dish.portions.length > 0 ? (terms.units.length ? "Selected size" : "Selected portion") : "Type"}</Eyebrow>
-              <p className="mt-1 text-muted-foreground">{dish.portions.length > 0 ? (chosen?.label ?? "") : dish.isVeg ? "Vegetarian" : "Non-vegetarian"}</p>
+              <Eyebrow>{t(dish.portions.length > 0 ? (terms.units.length ? msg("Selected size") : msg("Selected portion")) : msg("Type"))}</Eyebrow>
+              <p className="mt-1 text-muted-foreground">{dish.portions.length > 0 ? (chosen?.label ?? "") : t(dish.isVeg ? msg("Vegetarian") : msg("Non-vegetarian"))}</p>
             </div>
           ) : null}
         </div>
 
         {facts.length > 0 ? (
           <div className={cn("mt-6 rounded-2xl border border-border bg-card p-4", modal && "hidden md:block")}>
-            <Eyebrow>Product details</Eyebrow>
+            <Eyebrow>{t("Product details")}</Eyebrow>
             <dl className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               {facts.map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-muted-foreground">{k}</dt>
+                  <dt className="text-muted-foreground">{t(k)}</dt>
                   <dd className="mt-0.5 font-medium break-words">{v}</dd>
                 </div>
               ))}
@@ -123,13 +126,13 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
         ) : null}
 
         <div className={cn("mt-6 grid gap-3 rounded-2xl border border-border bg-card p-4", modal && "hidden md:grid")}>
-          <Eyebrow>Quantity</Eyebrow>
+          <Eyebrow>{t("Quantity")}</Eyebrow>
           <div className="inline-flex w-fit items-center rounded-full border border-border bg-background">
-            <button type="button" className="inline-flex size-10 items-center justify-center hover:bg-muted disabled:opacity-50" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={disabled || qty <= 1} aria-label="Decrease quantity">
+            <button type="button" className="inline-flex size-10 items-center justify-center hover:bg-muted disabled:opacity-50" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={disabled || qty <= 1} aria-label={t("Decrease quantity")}>
               <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} className="size-4" />
             </button>
             <span className="min-w-12 px-4 text-center text-sm font-medium" aria-live="polite">{qty}</span>
-            <button type="button" className="inline-flex size-10 items-center justify-center hover:bg-muted disabled:opacity-50" onClick={() => setQty((q) => Math.min(20, q + 1))} disabled={disabled || qty >= 20} aria-label="Increase quantity">
+            <button type="button" className="inline-flex size-10 items-center justify-center hover:bg-muted disabled:opacity-50" onClick={() => setQty((q) => Math.min(20, q + 1))} disabled={disabled || qty >= 20} aria-label={t("Increase quantity")}>
               <HugeiconsIcon icon={Add01Icon} strokeWidth={2} className="size-4" />
             </button>
           </div>
@@ -138,17 +141,17 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
         {modal && canOrder ? (
           <div className="mt-4 flex items-center gap-3 md:hidden">
             <div className="inline-flex shrink-0 items-center rounded-full border border-border bg-background">
-              <button type="button" className="inline-flex size-10 items-center justify-center disabled:opacity-50" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={disabled || qty <= 1} aria-label="Decrease quantity">
+              <button type="button" className="inline-flex size-10 items-center justify-center disabled:opacity-50" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={disabled || qty <= 1} aria-label={t("Decrease quantity")}>
                 <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} className="size-4" />
               </button>
               <span className="min-w-8 text-center text-sm font-medium" aria-live="polite">{qty}</span>
-              <button type="button" className="inline-flex size-10 items-center justify-center disabled:opacity-50" onClick={() => setQty((q) => Math.min(20, q + 1))} disabled={disabled || qty >= 20} aria-label="Increase quantity">
+              <button type="button" className="inline-flex size-10 items-center justify-center disabled:opacity-50" onClick={() => setQty((q) => Math.min(20, q + 1))} disabled={disabled || qty >= 20} aria-label={t("Increase quantity")}>
                 <HugeiconsIcon icon={Add01Icon} strokeWidth={2} className="size-4" />
               </button>
             </div>
             <Button type="button" size="lg" className="flex-1 gap-2" disabled={disabled} onClick={add}>
               <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-4" />
-              {dish.isAvailable ? `${label} · ${formatRupees(unit * qty)}` : "Sold out"}
+              {dish.isAvailable ? `${t(label)} · ${formatRupees(unit * qty)}` : t("Sold out")}
             </Button>
           </div>
         ) : null}
@@ -157,10 +160,10 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
           {canOrder ? (
             <Button type="button" size="lg" className="gap-2" disabled={disabled} onClick={add}>
               <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-4" />
-              {dish.isAvailable ? label : "Sold out"}
+              {dish.isAvailable ? t(label) : t("Sold out")}
             </Button>
           ) : (
-            <p className="text-sm text-muted-foreground">We are not taking online orders right now. Please call us.</p>
+            <p className="text-sm text-muted-foreground">{t("We are not taking online orders right now. Please call us.")}</p>
           )}
         </div>
       </section>

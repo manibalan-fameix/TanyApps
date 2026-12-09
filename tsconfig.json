@@ -48,7 +48,11 @@
     ".next-e2e-login/types/**/*.ts",
     ".next-e2e-login/dev/types/**/*.ts",
     ".next-motos-domain/types/**/*.ts",
-    ".next-motos-domain/dev/types/**/*.ts"
+    ".next-motos-domain/dev/types/**/*.ts",
+    ".next-seo-test/types/**/*.ts",
+    ".next-seo-test/dev/types/**/*.ts",
+    ".next-seo-final/types/**/*.ts",
+    ".next-seo-final/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

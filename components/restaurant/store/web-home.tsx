@@ -1,5 +1,7 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
+import { msg } from "@/lib/i18n/translate"
 import Link from "next/link"
 import { Fragment } from "react"
 
@@ -33,6 +35,7 @@ type Props = {
  * uses the same tiles, banners and categories.
  */
 export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners, layout }: Props) {
+  const t = useT()
   const terms = useStoreTerms()
   const strip = useWebStrip()
 
@@ -77,7 +80,7 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
     ),
     picks:
       shown.length > 0 && gems.length > 0 ? (
-        <ScrollRow className="mt-10" title={layout.picks.title || (picks.length ? terms.picksTitle : "Popular Now")}>
+        <ScrollRow className="mt-10" title={layout.picks.title || t(picks.length ? terms.picksTitle : msg("Popular Now"))}>
           {gems.map((d) => (
             <li key={d.id} className={PRODUCT_SLOT}>
               <DishTile dish={d} canOrder={canOrder} size="lg" />
@@ -87,7 +90,7 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
       ) : null,
     offers:
       onOffer.length > 0 ? (
-        <ScrollRow className="mt-10" title={layout.offers.title || "Offers for You"} subtitle={layout.offers.subtitle || (couponHint ?? `Fresh deals on ${terms.items} you will love`)}>
+        <ScrollRow className="mt-10" title={layout.offers.title || t("Offers for You")} subtitle={layout.offers.subtitle || (couponHint ?? t("Fresh deals on {items} you will love", { items: t(terms.items) }))}>
           {onOffer.map((d) => (
             <li key={d.id} className={PRODUCT_SLOT}>
               <DishTile dish={d} canOrder={canOrder} badge size="lg" />
@@ -119,7 +122,7 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
       <div className="relative z-10 bg-background pt-2 pb-24">
       <div className="mx-auto max-w-7xl">
         {dishes.length === 0 ? (
-          <p className="mx-4 mt-10 rounded-2xl border bg-card p-10 text-center text-muted-foreground">Our {terms.catalogue.toLowerCase()} is coming soon. Please check back shortly.</p>
+          <p className="mx-4 mt-10 rounded-2xl border bg-card p-10 text-center text-muted-foreground">{t("Our {catalogue} is coming soon. Please check back shortly.", { catalogue: t(terms.catalogue).toLowerCase() })}</p>
         ) : null}
         {layout.sections.map((section) => (section.visible ? <Fragment key={section.id}>{blocks[section.id]}</Fragment> : null))}
         <RequestPrompt className="mx-4 mt-10" />

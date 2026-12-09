@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { customerPaymentsEnabled } from "@/lib/core/payments/customer-payments"
+import { getBrandRazorpayKeyId } from "@/lib/tenant/payment-gateway"
 import { HERO_ANGLE } from "@/lib/angles"
 import { BuyerBottomBar } from "@/components/cars/buyer-bottom-bar"
 import { BuyerGallery } from "@/components/cars/buyer-gallery"
@@ -27,13 +28,13 @@ import {
 import { tenantUrl } from "@/lib/env"
 import { formatInr } from "@/lib/share/caption"
 import { getStorage } from "@/lib/storage"
-import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { getPublicDealer } from "@/lib/tenant/dealer"
 import { getVariantById } from "@/lib/variants/repo"
 
 const t = copy.tenant
 
 async function load(dealerSlug: string, carSlug: string) {
-  const dealer = await getDealerBySlug(dealerSlug)
+  const dealer = await getPublicDealer(dealerSlug)
   if (!dealer) return null
   const db = scopedDb(dealer.id)
   const [car] = await db.cars.select(eq(cars.slug, carSlug), { limit: 1 })
@@ -266,7 +267,7 @@ export default async function CarPage({
               booking={{
                 dealerSlug: dealer.slug,
                 carSlug,
-                canPayOnline: customerPaymentsEnabled() && dealer.razorpayAccountStatus === "activated",
+                canPayOnline: Boolean(await getBrandRazorpayKeyId(dealer.id)) || (customerPaymentsEnabled() && dealer.razorpayAccountStatus === "activated"),
               }}
             />
           </div>

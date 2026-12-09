@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useNewParam } from "@/hooks/use-new-param"
 import { useMemo, useState } from "react"
 
 import { DocumentUpload, ExpiryBadge, ExpirySummary, FileLink, SelectField, TextField, istDateTime, useAction } from "@/components/cabs/kit"
@@ -67,6 +68,7 @@ export function DriversGrid({ rows, usage }: { rows: DriverRow[]; usage: { used:
   const router = useRouter()
   const [adding, setAdding] = useState(false)
   const full = usage.used >= usage.limit
+  useNewParam(() => setAdding(!full))
   const columns = useMemo<ColDef<DriverRow>[]>(
     () => [
       {
@@ -149,12 +151,12 @@ export function DriverDocuments({ driverId, docs, storageReady }: { driverId: st
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">Documents</h2>
+        <h2 className="type-subsection">Documents</h2>
         <Button size="sm" onClick={() => setAdding((a) => !a)}>{adding ? "Cancel" : "Add document"}</Button>
       </div>
       {!storageReady ? <Alert><AlertTitle>File uploads are not set up yet</AlertTitle><AlertDescription>You can still record numbers and expiry dates. Scans need a private storage bucket (R2_PRIVATE_BUCKET).</AlertDescription></Alert> : null}
       {adding ? (
-        <div className="rounded-lg border p-4">
+        <div className="card-surface p-6">
           <FieldGroup>
             <SelectField id="dd-type" label="Document" value={v.type} onChange={(type) => setV({ ...v, type })} options={DOC_OPTIONS} error={fieldErrors.type} />
             <TextField id="dd-number" label="Number (optional)" value={v.number} onChange={(number) => setV({ ...v, number })} error={fieldErrors.number} />
@@ -189,7 +191,7 @@ export function DriverDocuments({ driverId, docs, storageReady }: { driverId: st
 export function DutyLog({ rows }: { rows: DutyRow[] }) {
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold">Duty log</h2>
+      <h2 className="type-subsection">Duty log</h2>
       <div>
         <SimpleTable
           empty="No duty recorded yet. It fills in when the driver app starts and ends duty."
@@ -206,8 +208,8 @@ export function DutyLog({ rows }: { rows: DutyRow[] }) {
 
 export function DriverEditCard({ driver }: { driver: DriverRow }) {
   return (
-    <div className="rounded-lg border p-4">
-      <h2 className="mb-3 text-base font-semibold">Details</h2>
+    <div className="card-surface p-6">
+      <h2 className="mb-3 type-subsection">Details</h2>
       <DriverForm id={driver.id} initial={driver} onDone={() => {}} />
     </div>
   )

@@ -11,7 +11,7 @@ export default async function VehicleClassesPage() {
   const { dealer } = await requireIndustry("cabs")
   const rows = await loadClasses(scopedDb(dealer.id))
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Vehicle classes" description="What a customer chooses: Sedan, SUV, Tempo Traveller. Set seats, bags and a picture here; add the vehicles themselves under Vehicles." />
       {rows.length === 0 ? <EmptyState title="No vehicle classes yet" body="Add your first class, such as Sedan. You need at least one before you can add vehicles or prices." /> : null}
       <ClassesManager rows={rows} />

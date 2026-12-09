@@ -29,7 +29,7 @@ export default async function BannersPage() {
   const theme = dealerThemeSchema.safeParse(dealer.theme)
   const storeTheme = themeToCssVars(theme.success ? theme.data : DEFAULT_THEME) as CSSProperties
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Banners" description={`Offers shown under the search bar on your home page. ${rows.length} of ${MAX_BANNERS} used.${owner && rows.length > 1 ? " Drag to set the order on your home page." : ""}${rows.length >= MAX_BANNERS ? " Delete one to add another." : ""}`}>
         {owner ? <NewSheet kind="banner" destinations={destinations} storeTheme={storeTheme} look={rows.filter((r) => r.status === "showing").length} disabled={rows.length >= MAX_BANNERS} /> : null}
       </PageHeader>

@@ -1,0 +1,276 @@
+{
+  "_comment": "Migrations already applied to PRODUCTION. Never edit, rename, reorder or delete these files: CI (tests/migration-integrity.test.ts) compares every file with its SHA-256 here. After a new migration is applied to production, record it with: node scripts/migrations-manifest.ts add <tag>",
+  "verifiedAgainstProduction": "2026-12-04: all 54 hashes equal production's drizzle.__drizzle_migrations records, in order",
+  "applied": [
+    {
+      "idx": 0,
+      "tag": "0000_init",
+      "sha256": "c57d74d07c676d41e7c1e62002c80b87e2cf257748abaaf5864f352e291192f3"
+    },
+    {
+      "idx": 1,
+      "tag": "0001_price_events_append_only",
+      "sha256": "4301dbc857d723e41f37f1ea7c94c6e05bd8b879d94a7cdd33afa49c46d05ae7"
+    },
+    {
+      "idx": 2,
+      "tag": "0002_phase2_variants_media",
+      "sha256": "060fb1ec7514abffe0c24cf2b57d5c74dace9e29d221e31f06b705b46fc0c696"
+    },
+    {
+      "idx": 3,
+      "tag": "0003_car_caption",
+      "sha256": "57eb61c441511c7fd6ab71addda64981f5207ad5af9b61f01911ff3a8b2ab156"
+    },
+    {
+      "idx": 4,
+      "tag": "0004_late_tenebrous",
+      "sha256": "10d7275c747cf74dcbd4e1ec1d793c00bbbb10b52da2efcabdc2227a85f3a80f"
+    },
+    {
+      "idx": 5,
+      "tag": "0005_worthless_mad_thinker",
+      "sha256": "afe0975bb058135b25c12093f7073e4722f87a2ad6c1a5a43f6aaf7fb71c5b8c"
+    },
+    {
+      "idx": 6,
+      "tag": "0006_shallow_professor_monster",
+      "sha256": "1c49839c856512214816182e64d769a4a80129b099def2d95eb20a36bfca9f4e"
+    },
+    {
+      "idx": 7,
+      "tag": "0007_uneven_rocket_raccoon",
+      "sha256": "193b0da380aca414ed9546d6618fc54c6f16ba4701fee671012e6370876d18e5"
+    },
+    {
+      "idx": 8,
+      "tag": "0008_lively_night_thrasher",
+      "sha256": "c13aba0824669ea345f8bdb7732f984259ddfb737b976fa2a3781c9bbc3f3bb2"
+    },
+    {
+      "idx": 9,
+      "tag": "0009_tired_wallow",
+      "sha256": "3426030775ce7f58a7e630f68cdfc235fe98219cb026d50b8ac0be8c56126f30"
+    },
+    {
+      "idx": 10,
+      "tag": "0010_dizzy_molecule_man",
+      "sha256": "bc9935c1cde5a9cdc8b9a5a6e5a415f51aa133fecef280c69a9b819b3c0f8cfe"
+    },
+    {
+      "idx": 11,
+      "tag": "0011_nosy_junta",
+      "sha256": "b12065c0398e2a2ed1814c5968830261dfc22d04747a08346fe9a87e09df205c"
+    },
+    {
+      "idx": 12,
+      "tag": "0012_charming_human_robot",
+      "sha256": "bbdede05330fd80d19a132dbe32e41f0b0460ce5f47542270ce9efbf77a16f7b"
+    },
+    {
+      "idx": 13,
+      "tag": "0013_burly_galactus",
+      "sha256": "4c2b429f259b9c9dbe5884f1f86d9d4655dae5811d2573e078c1eb7444981dc0"
+    },
+    {
+      "idx": 14,
+      "tag": "0014_tidy_the_santerians",
+      "sha256": "2109da56a2263597f247fb7138c40a63c12c9939af6dfd1ea876a3e765cf4a1a"
+    },
+    {
+      "idx": 15,
+      "tag": "0015_swift_sabretooth",
+      "sha256": "002a17cae196d4a58d3015cf5a4e4ee52730159fff51bfdfbcd4532174b61774"
+    },
+    {
+      "idx": 16,
+      "tag": "0016_zippy_scream",
+      "sha256": "dc5160a29fe015009b3f95f62beeabfdd252e09db5abd19268822c60f117a50b"
+    },
+    {
+      "idx": 17,
+      "tag": "0017_outgoing_leader",
+      "sha256": "4195bb19458fde4cbfcb93b0c954a1bff5db0c745331ef30908f768184c2b18c"
+    },
+    {
+      "idx": 18,
+      "tag": "0018_nasty_talon",
+      "sha256": "9a0d0ddb35fc152107528878c001b9ea7f6824029c3f5677bd065b9a0558efda"
+    },
+    {
+      "idx": 19,
+      "tag": "0019_blue_namor",
+      "sha256": "2915fc56498173a7695feca730fa7213d8c730f45c5064aa88b94f3ac357b86f"
+    },
+    {
+      "idx": 20,
+      "tag": "0020_demonic_lady_mastermind",
+      "sha256": "7bce1a299b95131cf028449a7f3398d3144550426853a80ff79db0b8802c878c"
+    },
+    {
+      "idx": 21,
+      "tag": "0021_bent_gambit",
+      "sha256": "c774a6d28b17275087a5fb68104cfc6cb3780166f3e3c5b4f5cb22f82f6585a2"
+    },
+    {
+      "idx": 22,
+      "tag": "0022_fast_nekra",
+      "sha256": "055911f79b09fd8765e3929c74c9a7ccc2bd14f82e0d7fb5115e3bbde9f03783"
+    },
+    {
+      "idx": 23,
+      "tag": "0023_nappy_captain_britain",
+      "sha256": "29e179b2e39ff9286fa1d421b860503086f003f6540b543b1f40479e6d642427"
+    },
+    {
+      "idx": 24,
+      "tag": "0024_natural_shockwave",
+      "sha256": "3a56ae83782aeeb5b93c9578c8ceebc1dd7b3df41112c51dfeccb3ee35ecd80f"
+    },
+    {
+      "idx": 25,
+      "tag": "0025_flawless_mauler",
+      "sha256": "2f70c2a63860784df40ef296fa4b54d2ab97a05988ebab44036cc6683f1c5e88"
+    },
+    {
+      "idx": 26,
+      "tag": "0026_noisy_mercury",
+      "sha256": "ec3322992d6c6305ac3743168d9c1c7e46ffc8ada44daeaffb781c2ccb991edc"
+    },
+    {
+      "idx": 27,
+      "tag": "0027_overjoyed_selene",
+      "sha256": "d86135cfad0fc6d09c12cbaeae52d8bc26c49c6d8a9192963a3258a1f12b6618"
+    },
+    {
+      "idx": 28,
+      "tag": "0028_perpetual_sharon_carter",
+      "sha256": "d3ea952f63bcb24471af6408e0342cf2a128f9f06b9738fbd3fc526bbd27c9eb"
+    },
+    {
+      "idx": 29,
+      "tag": "0029_blushing_marvel_zombies",
+      "sha256": "8926623e00ba37834b4e4e1b8032fa63ed7935f4b1e93f6b94306be61a471623"
+    },
+    {
+      "idx": 30,
+      "tag": "0030_booking_single_paid_and_refund_state",
+      "sha256": "0ce85f0f3aa561cb5b00cf9ea34898e423925f8b55e0c69659c453a678ac536c"
+    },
+    {
+      "idx": 31,
+      "tag": "0031_trips_hold_alert_index",
+      "sha256": "734d91cdf1a3b1955f5a192a5dcd4227415908ba4ea6c95e3f0105328c3613f6"
+    },
+    {
+      "idx": 32,
+      "tag": "0032_eats_refund_state_and_payment_exceptions",
+      "sha256": "961bff60fec07daa8d1b424436073649ea9a0adfee0e39a507c9fb735a82a67c"
+    },
+    {
+      "idx": 33,
+      "tag": "0033_team_invites",
+      "sha256": "73e781d22f7cd09c4195b3b6065e6696d67c3a5e23f9f0009b85838648290142"
+    },
+    {
+      "idx": 34,
+      "tag": "0034_security_audit_events",
+      "sha256": "ab728755d736defc35fe48409b6862e3f0e337a0d973c5c75d50ed24f61239ac"
+    },
+    {
+      "idx": 35,
+      "tag": "0035_usage_accounting",
+      "sha256": "87d34438ab970f03c7f50127b928b28ef0d0e43010a20d8f9ed2206baed86935"
+    },
+    {
+      "idx": 36,
+      "tag": "0036_trips_idempotency_key",
+      "sha256": "1071d2a43bbf86d3eb3cae71251fcad55482a108916e898d111c5806e6053656"
+    },
+    {
+      "idx": 37,
+      "tag": "0037_banner_promo_fields",
+      "sha256": "cb1f5948999df5265e8e43d34001415af5ac8af95b63aad9bdb0b5b02d557725"
+    },
+    {
+      "idx": 38,
+      "tag": "0038_table_bookings",
+      "sha256": "661e963a970a8bbbf36028a43881d5eabfe2ff4b829aa4d963232a32ec18eead"
+    },
+    {
+      "idx": 39,
+      "tag": "0039_retail_vertical",
+      "sha256": "4a70081d5d61c11a1b39a5fd48be597e87db2d6c58ed490f24153dfb62c09267"
+    },
+    {
+      "idx": 40,
+      "tag": "0040_banner_promo_text",
+      "sha256": "9d2592843f03d28eb964da9c33073962689644a46cbc233654d3e8e9e4a6ff28"
+    },
+    {
+      "idx": 41,
+      "tag": "0041_product_details",
+      "sha256": "45e1d6857695ccfd05266db764791b3434659bc21a19735b3b1540012823e97a"
+    },
+    {
+      "idx": 42,
+      "tag": "0042_monthly_groceries",
+      "sha256": "75d5ebbf2de2d19e6e33ce639fc4c5a5fc35b763a55035a53b9d0ae638503543"
+    },
+    {
+      "idx": 43,
+      "tag": "0043_order_tip",
+      "sha256": "5238e6e25f56384d88af78baf90773b4b3d17720dff98081234b0fd245505b19"
+    },
+    {
+      "idx": 44,
+      "tag": "0044_order_gst",
+      "sha256": "da764fd8e7c4bcd9498a32eff539c794dea840aeaa882576ae562ad6d9d2c13a"
+    },
+    {
+      "idx": 45,
+      "tag": "0045_order_phone_hash",
+      "sha256": "e359cb7b7b82a9a5e0dcd306b80fc8a8f464bda32fd1e288738e57a263c35a83"
+    },
+    {
+      "idx": 46,
+      "tag": "0046_shop_reviews",
+      "sha256": "55de1fed20fdd63ff7df0bed1b65feda385a7a2fdeb686ba7ef3e402a39af957"
+    },
+    {
+      "idx": 47,
+      "tag": "0047_review_media",
+      "sha256": "e3fd1891accf6028eac47e96ddf92e417d84deb7d5a1fba2e66ce3094df222a8"
+    },
+    {
+      "idx": 48,
+      "tag": "0048_order_returns",
+      "sha256": "3f41e3cfc60e5ecb2f390f84468d191665123fb742f822d566562f3dc039308b"
+    },
+    {
+      "idx": 49,
+      "tag": "0049_enquiry_kind",
+      "sha256": "302bb483e99811c06b3d33aafc84b0d8ae7c90a9a3e58d37b0bc8ad027e85fd5"
+    },
+    {
+      "idx": 50,
+      "tag": "0050_custom_domains",
+      "sha256": "4124f8241f6fa0f78d983a6e989c510548b0df26c6c14a056957d96d21cf6461"
+    },
+    {
+      "idx": 51,
+      "tag": "0051_campaigns",
+      "sha256": "80d7e147d374259511bbb030b7c52833e6f244bf7d33190887de626d99cec28b"
+    },
+    {
+      "idx": 52,
+      "tag": "0052_dealer_payment_gateways",
+      "sha256": "5a5bf4dfb37a952b09270c47766d77f7aa9d0af0a9cb622a6ea9087dbece7523"
+    },
+    {
+      "idx": 53,
+      "tag": "0053_gateway_provider_credentials",
+      "sha256": "6cb43dba04de2cfaac1dfa3125128bff997088cd3405e054a5c07b28c8a67583"
+    }
+  ]
+}

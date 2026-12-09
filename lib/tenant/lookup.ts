@@ -36,7 +36,7 @@ const domainCache = new Map<string, Entry>()
 /** Resolve a verified custom hostname to a dealer slug. Cached: the proxy runs on every request. */
 export async function resolveCustomDomain(hostname: string): Promise<string | null> {
   const hit = domainCache.get(hostname)
-  if (hit && hit.expires > Date.now()) return hit.slug
+  if (!process.env.SEO_RETAIL_PILOT_ID && hit && hit.expires > Date.now()) return hit.slug
 
   const db = await proxyDb()
   const [row] = await db
@@ -62,7 +62,7 @@ export async function resolvePrimaryHost(slug: string): Promise<string | null> {
   // Switched off until Cloudflare for SaaS is set up: no query, and nothing depends on the new columns yet.
   if (!process.env.CUSTOM_DOMAIN_TARGET?.trim()) return null
   const hit = primaryCache.get(slug)
-  if (hit && hit.expires > Date.now()) return hit.host
+  if (!process.env.SEO_RETAIL_PILOT_ID && hit && hit.expires > Date.now()) return hit.host
 
   let host: string | null = null
   try {
@@ -75,6 +75,7 @@ export async function resolvePrimaryHost(slug: string): Promise<string | null> {
       .limit(1)
     host = row && getPlan(effectivePlanKey(row)).customDomain ? row.hostname : null
   } catch (error) {
+    if (process.env.SEO_RETAIL_PILOT_ID) throw error
     console.error("primary domain lookup failed:", error instanceof Error ? error.message : "unknown")
   }
   if (primaryCache.size > 5000) primaryCache.clear()

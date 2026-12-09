@@ -35,7 +35,8 @@ export type GridTab = { key: string; label: string; field?: string }
 
 const PAGE_SIZE = 10
 
-const columnId = <T,>(c: ColDef<T>) => c.colId ?? c.field ?? ""
+/** The table needs an id on every column. A computed column with no `field` or `colId` (e.g. "Sales") goes by its heading. */
+const columnId = <T,>(c: ColDef<T>) => c.colId ?? c.field ?? c.headerName ?? ""
 const valueOf = <T,>(c: ColDef<T>, row: T): unknown => (c.valueGetter ? c.valueGetter({ data: row }) : c.field ? (row as Record<string, unknown>)[c.field] : undefined)
 
 /** Column settings for each filter that a list's `tabs` describe, so those values have a filter button with the right names. */

@@ -8,7 +8,7 @@ export const metadata = { title: "Activity" }
 export default async function ActivityPage() {
   const items = await loadActivity(80)
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Activity"
         description="Sign-ups, leads, orders, paid bookings, reviews and enquiries as they happen."

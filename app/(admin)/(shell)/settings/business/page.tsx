@@ -1,3 +1,5 @@
+import { PublicLocationForm } from "@/components/settings/public-location-form"
+import { enrolled } from "@/lib/seo/policy"
 import { redirect } from "next/navigation"
 
 import { BusinessDetailsForm } from "@/components/settings/business-details-form"
@@ -37,6 +39,7 @@ export default async function BusinessDetailsPage() {
         testPhones={testPhones}
         disabled={locked}
       />
+      {!locked && enrolled(dealer) && <PublicLocationForm location={dealer.publicLocation} />}
     </SettingsPage>
   )
 }

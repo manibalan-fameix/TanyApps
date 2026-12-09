@@ -6,6 +6,7 @@ import { safeErrorMessage } from "../core/safe-error"
 import { menuItems, orders, stockAdjustments } from "../db/schema"
 import { scopedDb, scopedTransaction, type ScopedDb } from "../db/scoped"
 import { orderStockProblems } from "./stock"
+import { queueSafely, whatsappActive } from "../whatsapp/queue"
 
 type OrderRow = typeof orders.$inferSelect
 
@@ -30,7 +31,8 @@ export type AutoConfirmResult = { outcome: "preparing" } | { outcome: "held"; pr
  * is manual. Safe to run more than once, or while staff act on the order: the move only happens while it is still `new`.
  */
 export async function autoConfirmOrder(dealerId: string, code: string, now = new Date()): Promise<AutoConfirmResult> {
-  return scopedTransaction(dealerId, async (db): Promise<AutoConfirmResult> => {
+  const notify = await whatsappActive(dealerId)
+  return scopedTransaction(dealerId, async (db, savepoint): Promise<AutoConfirmResult> => {
     const [order] = await db.orders.select(eq(orders.code, code), { limit: 1 })
     if (!order || order.status !== "new") return { outcome: "skipped" }
     if (order.paymentMethod === "online" && order.paymentStatus !== "paid") return { outcome: "skipped" }
@@ -44,6 +46,8 @@ export async function autoConfirmOrder(dealerId: string, code: string, now = new
       .update({ status: "preparing", updatedAt: now }, and(eq(orders.id, order.id), eq(orders.status, "new"))!)
       .returning({ id: orders.id })
     if (moved.length !== 1) return { outcome: "skipped" }
+    // The bot goes straight from new to preparing: for the customer, that is the confirmation.
+    if (notify) await queueSafely(savepoint, order.id, "confirmed")
     await audit(db, { ...BOT, action: "order.auto_confirmed", entity: "order", entityId: order.id, diff: { status: ["new", "confirmed", "preparing"] } })
     return { outcome: "preparing" }
   })

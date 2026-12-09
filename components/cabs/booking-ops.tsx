@@ -46,7 +46,7 @@ export function BookingOps({ id, status, currentRupees }: { id: string; status: 
       </div>
 
       {panel ? (
-        <div className="flex max-w-md flex-col gap-3 rounded-lg border p-4">
+        <div className="flex max-w-md flex-col gap-3 card-surface p-6">
           {panel === "adjust" ? <MoneyField id="adj-fare" label="Agreed fare (₹)" value={rupees} onChange={setRupees} hint="The customer's quote stays on record. This is the fare you agreed instead." /> : null}
           <Field>
             <FieldLabel htmlFor="op-reason">Reason (kept in the audit log)</FieldLabel>

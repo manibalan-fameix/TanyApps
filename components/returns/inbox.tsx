@@ -69,7 +69,7 @@ export function ReturnsInbox({ initialRows, initialId, owner, dealerId, quickRep
   const shown = rows.filter((r) => (q ? `${r.code} ${r.orderCode} ${r.customerName}`.toLowerCase().includes(q) : r.tab === tab))
 
   return (
-    <div className="grid min-h-0 gap-3 lg:h-[calc(100dvh-11rem)] lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <div className="grid min-h-0 gap-3 lg:h-[calc(100dvh-13.5rem)] lg:grid-cols-[19rem_minmax(0,1fr)]">
       <section aria-label="Conversations" className={cn("flex min-h-0 flex-col gap-2", selected && "max-lg:hidden")}>
         <Input type="search" aria-label="Search returns" placeholder="Search return, order or name" value={query} onChange={(e) => setQuery(e.target.value)} />
         {q ? (
@@ -183,7 +183,7 @@ function Conversation({ id, owner, dealerId, quickReplies, onBack, onOpen, onCha
 
   if (!thread)
     return (
-      <p role="status" className="rounded-3xl border p-6 text-sm text-muted-foreground">
+      <p role="status" className="card-surface p-6 text-sm text-muted-foreground">
         {error ?? "Opening…"}
       </p>
     )
@@ -192,7 +192,7 @@ function Conversation({ id, owner, dealerId, quickReplies, onBack, onOpen, onCha
   const hello = encodeURIComponent(`Hi ${thread.customer.name}, this is about your return ${thread.code} (order ${thread.order.code}).`)
   return (
     <div className="grid min-h-0 gap-3 xl:grid-cols-[minmax(0,1fr)_20rem]">
-      <section aria-label="Conversation" className="flex min-h-0 flex-col overflow-hidden rounded-3xl border bg-card max-lg:h-[70dvh] lg:max-xl:h-[34rem]">
+      <section aria-label="Conversation" className="flex min-h-0 flex-col overflow-hidden card-surface max-lg:h-[70dvh] lg:max-xl:h-[34rem]">
         <header className="flex flex-wrap items-center gap-2 border-b p-3">
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Back to the list" className="lg:hidden" onClick={onBack}>
             <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />

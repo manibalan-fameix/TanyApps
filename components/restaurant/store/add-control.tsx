@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/components/i18n/i18n-provider"
 import { Add01Icon, MinusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
@@ -24,6 +25,7 @@ const FOCUS = "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible
  * The caller positions it with `className`.
  */
 export function AddControl({ dish, portion, price, optionsCount, size = "md", className }: { dish: StoreDish; portion: string | null; price: number; optionsCount?: number; size?: AddSize; className?: string }) {
+  const t = useT()
   const cart = useCart()
   const s = SIZE[size]
   const qty = cart.lines.find((l) => l.itemId === dish.id && l.portion === portion)?.qty ?? 0
@@ -34,9 +36,9 @@ export function AddControl({ dish, portion, price, optionsCount, size = "md", cl
       <DishTrigger id={dish.id} className={cn(frame, "flex-col justify-center leading-tight", s.add, FOCUS)}>
         <span className="flex items-center gap-1">
           <HugeiconsIcon icon={Add01Icon} strokeWidth={2.5} className={s.icon} />
-          ADD
+          {t("ADD")}
         </span>
-        <span className={cn("font-medium text-muted-foreground", s.opt)}>{optionsCount} options</span>
+        <span className={cn("font-medium text-muted-foreground", s.opt)}>{t.n(optionsCount, "{n} option", "{n} options")}</span>
       </DishTrigger>
     )
   }
@@ -44,11 +46,11 @@ export function AddControl({ dish, portion, price, optionsCount, size = "md", cl
   if (qty > 0) {
     return (
       <div className={frame}>
-        <button type="button" aria-label={`Decrease ${dish.name}`} className={cn("flex items-center justify-center rounded-l-lg", s.btn, FOCUS)} onClick={() => cart.setQty(dish.id, portion, qty - 1)}>
+        <button type="button" aria-label={t("Decrease {name}", { name: dish.name })} className={cn("flex items-center justify-center rounded-l-lg", s.btn, FOCUS)} onClick={() => cart.setQty(dish.id, portion, qty - 1)}>
           <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2.5} className={s.icon} />
         </button>
         <span className="min-w-4 text-center" aria-live="polite">{qty}</span>
-        <button type="button" aria-label={`Increase ${dish.name}`} className={cn("flex items-center justify-center rounded-r-lg", s.btn, FOCUS)} onClick={() => cart.setQty(dish.id, portion, qty + 1)}>
+        <button type="button" aria-label={t("Increase {name}", { name: dish.name })} className={cn("flex items-center justify-center rounded-r-lg", s.btn, FOCUS)} onClick={() => cart.setQty(dish.id, portion, qty + 1)}>
           <HugeiconsIcon icon={Add01Icon} strokeWidth={2.5} className={s.icon} />
         </button>
       </div>
@@ -56,9 +58,9 @@ export function AddControl({ dish, portion, price, optionsCount, size = "md", cl
   }
 
   return (
-    <button type="button" aria-label={`Add ${dish.name}`} className={cn(frame, "justify-center gap-1", s.add, FOCUS)} onClick={() => cart.add({ itemId: dish.id, name: dish.name, portion, price })}>
+    <button type="button" aria-label={t("Add {name}", { name: dish.name })} className={cn(frame, "justify-center gap-1", s.add, FOCUS)} onClick={() => cart.add({ itemId: dish.id, name: dish.name, portion, price })}>
       <HugeiconsIcon icon={Add01Icon} strokeWidth={2.5} className={s.icon} />
-      ADD
+      {t("ADD")}
     </button>
   )
 }
