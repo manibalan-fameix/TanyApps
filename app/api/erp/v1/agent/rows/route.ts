@@ -50,6 +50,10 @@ export async function POST(req: Request) {
     await recordPushFailure(caller.row, message)
     return apiJson({ error: "unreadable", message }, 422)
   }
-  const counts = await applyPushedItems(caller.row, items, "agent")
+  // The report counts every sale made before it was saved; online orders since then are held back. A missing or future time
+  // (a wrong clock on the shop computer) means now.
+  const saved = Date.parse(parsed.data.file.modifiedAt ?? "")
+  const baselineAt = Number.isFinite(saved) && saved <= Date.now() ? new Date(saved) : new Date()
+  const counts = await applyPushedItems(caller.row, items, "agent", baselineAt)
   return apiJson({ ok: true, read: counts.read, updated: counts.updated, created: counts.created, unmatched: counts.unmatched })
 }

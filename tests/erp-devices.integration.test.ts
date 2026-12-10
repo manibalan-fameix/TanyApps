@@ -20,6 +20,7 @@ describe.skipIf(!url)("Tany Connect shop computers (live database)", () => {
   let ordersRoute: typeof import("../app/api/erp/v1/orders/route")
   let ackRoute: typeof import("../app/api/erp/v1/orders/[code]/ack/route")
   let checkinRoute: typeof import("../app/api/erp/v1/agent/checkin/route")
+  let rowsRoute: typeof import("../app/api/erp/v1/agent/rows/route")
   const tag = randomBytes(3).toString("hex")
   const shops: { id: string; rice: string }[] = []
 
@@ -36,6 +37,7 @@ describe.skipIf(!url)("Tany Connect shop computers (live database)", () => {
     ordersRoute = await import("../app/api/erp/v1/orders/route")
     ackRoute = await import("../app/api/erp/v1/orders/[code]/ack/route")
     checkinRoute = await import("../app/api/erp/v1/agent/checkin/route")
+    rowsRoute = await import("../app/api/erp/v1/agent/rows/route")
     const theme = { primary: "#1d4ed8", primaryForeground: "#ffffff", accent: "#f59e0b", radius: "md" as const }
     for (const n of ["a", "b"]) {
       const [d] = await unscopedDb.insert(s.dealers).values({ slug: `erpdev-${n}-${tag}`, displayName: n, industry: "retail", theme }).returning()
@@ -150,5 +152,37 @@ describe.skipIf(!url)("Tany Connect shop computers (live database)", () => {
     expect((await call(checkinRoute, "POST", "/api/erp/v1/agent/checkin", second.token, {})).status).toBe(401)
     // A Tany API key is not a computer key.
     expect((await call(checkinRoute, "POST", "/api/erp/v1/agent/checkin", "tany_sk_whatever", {})).status).toBe(401)
+  })
+
+  it("Busy and other folder software: reads a stock report, and holds back only orders placed after it was saved", async () => {
+    const [d] = await unscopedDb.insert(s.dealers).values({ slug: `erpdev-busy-${tag}`, displayName: "busy", industry: "retail", theme: { primary: "#1d4ed8", primaryForeground: "#ffffff", accent: "#f59e0b", radius: "md" as const } }).returning()
+    shops.push({ id: d.id, rice: "" })
+    const db = scopedDb(d.id)
+    const [soap] = await db.menuItems.insert({ name: "Lux Soap", price: 35, stockQuantity: 1, details: {} }).returning()
+    const started = await devices.startPairing({ deviceName: "BUSY-PC" }, "203.0.113.9")
+    expect(await devices.approvePairing(d.id, "owner-1", started.userCode, "busy")).toMatchObject({ ok: true })
+    const token = ((await devices.pollPairing(started.deviceCode)) as { token: string }).token
+    const answer = await (await call(checkinRoute, "POST", "/api/erp/v1/agent/checkin", token, {})).json()
+    expect(answer.settings).toMatchObject({ software: "busy", reader: "folder", pushOrders: false, exportFolder: null })
+
+    const report = (stock: number, savedAt: Date) => ({ file: { name: "stock.csv", modifiedAt: savedAt.toISOString() }, rows: [["Stock Status"], ["Item Name", "Closing Stock"], ["Lux Soap", `${stock} Pcs`], ["Grand Total", `${stock}`]] })
+    expect((await call(rowsRoute, "POST", "/api/erp/v1/agent/rows", token, report(50, new Date()))).status).toBe(200)
+    expect((await db.menuItems.select(eq(s.menuItems.id, soap.id)))[0].stockQuantity).toBe(50)
+
+    await db.orders.insert({ code: `B${tag}1`, customerName: "Asha", customerPhone: "+919800000009", fulfilment: "pickup", lines: [{ itemId: soap.id, name: "Lux Soap", portion: null, price: 35, qty: 2 }], subtotal: 70, total: 70, status: "confirmed" })
+    // Saved before the order: the order's units are held back.
+    await call(rowsRoute, "POST", "/api/erp/v1/agent/rows", token, report(60, new Date(Date.now() - 60_000)))
+    expect((await db.menuItems.select(eq(s.menuItems.id, soap.id)))[0].stockQuantity).toBe(58)
+    // Saved after it: the report already counts the sale.
+    await call(rowsRoute, "POST", "/api/erp/v1/agent/rows", token, report(47, new Date(Date.now() + 1000 * 0)))
+    expect((await db.menuItems.select(eq(s.menuItems.id, soap.id)))[0].stockQuantity).toBe(47)
+
+    // Unreadable: refused with a reason, stock kept. Tally keys cannot send reports.
+    const bad = await call(rowsRoute, "POST", "/api/erp/v1/agent/rows", token, { file: { name: "notes.csv" }, rows: [["hello", "world"]] })
+    expect(bad.status).toBe(422)
+    expect((await bad.json()).message).toContain("could not find the headings")
+    expect((await db.menuItems.select(eq(s.menuItems.id, soap.id)))[0].stockQuantity).toBe(47)
+    const tally = await pair(shops[0].id)
+    expect((await call(rowsRoute, "POST", "/api/erp/v1/agent/rows", tally.token, report(1, new Date()))).status).toBe(409)
   })
 })
