@@ -63,14 +63,20 @@ The output goes to `dist/`:
 
 ## Releases and updates
 
-1. Run `go run ./cmd/release-tool keygen /secure/place/tany-connect-release.key` once.
-   - Keep the private key out of this repository and back it up.
-   - Put the public key it prints in `RELEASE_PUBKEY`.
-2. Build with `UPDATE_URL=https://<downloads>/tany-connect/latest.json` and `RELEASE_PUBKEY=...`.
-3. Upload `dist/windows-*/tany-connect.exe` to `<downloads>/tany-connect/<version>/windows-<arch>/`.
-4. Run `go run ./cmd/release-tool sign -key ... -version <v> -base https://<downloads>/tany-connect -dist dist > latest.json`, then upload `latest.json`.
+Publish a release with one command. It builds, signs, uploads to GitHub releases and checks what it uploaded:
 
-Computers check two minutes after starting and then every six hours. They install only a file whose signed checksum matches.
+```sh
+CHANNEL=staging VERSION=0.1.6 ./publish.sh       # talks to https://app.tanystaging.in
+CHANNEL=production VERSION=1.0.0 ./publish.sh    # talks to https://app.tany.in
+DRY_RUN=1 CHANNEL=staging VERSION=0.1.6 ./publish.sh   # build and sign only
+```
+
+- **Two releases per channel.** Each version gets its own release, `tany-connect-v<version>` (with `-staging` for staging), holding the installer and both programs. The channel's fixed release, `tany-connect-staging` or `tany-connect-production`, holds `latest.json` and the newest `TanyConnectSetup.exe`. Tany's download link points at that fixed installer, so it never changes.
+- **Order of uploads.** The manifest goes up last, and only after the uploaded programs' checksums match, so no computer is offered a file that isn't there yet.
+- **When computers update.** Installed copies check two minutes after they start and then every six hours. They install a file only if its manifest is signed with Tany's release key for their own channel and its SHA-256 matches. A staging build is never accepted by a production program, because the signature covers the Tany address.
+- **Copies from before 0.1.6** have updates turned off. Reinstall them once from the download link.
+- **The release key.** The private key is `~/.tany-release/tany-connect-release.key`, on the release computer only. Keep a backup offline, such as in a password manager. If it is lost, every shop needs a new installer by hand. The public key is in `release.pub`, which `build.sh` builds into the program. Make a key only once: `go run ./cmd/release-tool keygen <file>`.
+- **Checking a manifest by hand:** `go run ./cmd/release-tool verify -pub release.pub -channel https://app.tanystaging.in latest.json`.
 
 ## Code signing
 
