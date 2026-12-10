@@ -285,10 +285,15 @@ export async function recordPushFailure(row: ConnectionRow, message: string, tri
   await db.erpSyncRuns.insert({ connectionId: row.id, trigger, ok: false, counts: zero(), message, startedAt: now, finishedAt: now })
 }
 
-export async function applyPushedItems(row: ConnectionRow, items: ErpItem[], trigger: "api" | "agent" = "api"): Promise<ErpSyncCounts> {
+/**
+ * Items pushed by an ERP or a shop computer. `baselineAt` matters only where Tany does not track orders one by one (a stock
+ * report from Busy, Marg and the like): the report is taken to include every sale made before it was saved, so only orders
+ * since then are held back.
+ */
+export async function applyPushedItems(row: ConnectionRow, items: ErpItem[], trigger: "api" | "agent" = "api", baselineAt: Date = row.connectedAt): Promise<ErpSyncCounts> {
   const counts = zero()
   const started = new Date()
-  const held = await heldUnits(row, row.connectedAt)
+  const held = await heldUnits(row, baselineAt)
   await applyItems(row, items, held, counts)
   const now = new Date()
   const db = scopedDb(row.dealerId)
