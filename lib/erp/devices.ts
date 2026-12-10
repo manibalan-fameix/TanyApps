@@ -113,7 +113,7 @@ export async function approvePairing(dealerId: string, userId: string, code: str
       dealerId,
       provider: software,
       credentials: {},
-      settings: { pullItems: true, pushOrders: tally, createMissing: false, ...(tally ? { desktop: { voucherType: "Sales", numberPrefix: "TNY-" } } : {}) },
+      settings: { pullItems: true, pushOrders: tally, createMissing: true, ...(tally ? { desktop: { voucherType: "Sales", numberPrefix: "TNY-" } } : {}) },
       accountLabel: ERP_PROFILES[software].label,
     })
     connection = await getConnectionRow(dealerId)

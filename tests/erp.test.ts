@@ -4,7 +4,7 @@ import { erpnextAdapter } from "../lib/erp/adapters/erpnext"
 import { jsonToItems, mapColumns, parseCsv, rowsToItems, sheetExportUrl, feedAdapter } from "../lib/erp/adapters/feed"
 import { odooAdapter } from "../lib/erp/adapters/odoo"
 import { isZohoAccountsServer, zohoAdapter } from "../lib/erp/adapters/zoho"
-import { buildMatchIndex, matchItem, newShopItem, pendingUnits, planItemUpdate, type ShopItem } from "../lib/erp/apply"
+import { buildMatchIndex, categoryNameFor, hasCandidates, matchItem, newShopItem, pendingUnits, planItemUpdate, type ShopItem } from "../lib/erp/apply"
 import { nextAction } from "../lib/erp/api-orders"
 import { cleanDetected, newUserCode, normalizeUserCode } from "../lib/erp/devices"
 import { desktopRowsToItems, findHeadingRow, reportNumber } from "../lib/erp/desktop-file"
@@ -173,8 +173,36 @@ describe("the stock rule: the ERP's number minus what was sold online and not ye
     expect(planItemUpdate(shop({ id: "p", stockQuantity: 9 }), { externalId: "x", code: "", name: "x", stock: 10 }, 0, 1)).toBeNull()
     expect(planItemUpdate(shop({ id: "p", stockQuantity: 9 }), { externalId: "x", code: "", name: "x", stock: 3 }, 1, 2)).toEqual({ stockQuantity: 0, isAvailable: false })
   })
-  it("adds missing items as hidden drafts", () => {
-    expect(newShopItem({ externalId: "x", code: "N1", name: "New", price: 50, mrp: 60, stock: 0 })).toMatchObject({ published: false, price: 50, compareAtPrice: 60, stockQuantity: 0, isAvailable: false, details: { sku: "N1" } })
+  it("adds a new ERP item live, in its group's category, with the ERP's figures", () => {
+    expect(newShopItem({ externalId: "x", code: "N1", name: "New", price: 50, mrp: 60, stock: 4, gst: 18, unit: "Nos" }, "cat-1")).toEqual({
+      name: "New",
+      price: 50,
+      compareAtPrice: 60,
+      stockQuantity: 4,
+      isAvailable: true,
+      details: { sku: "N1", gst: 18, unit: "Nos" },
+      published: true,
+      categoryId: "cat-1",
+    })
+    expect(newShopItem({ externalId: "x", code: "N1", name: "New", price: 50, stock: 0 })).toMatchObject({ published: true, isAvailable: false, categoryId: null })
+  })
+  it("keeps a new item without a selling price hidden until it has one, so nothing sells at ₹0", () => {
+    expect(newShopItem({ externalId: "x", code: "F5", name: "Feviquick 5ml", stock: 25 })).toMatchObject({ published: false, price: 0, details: { sku: "F5", awaitingPrice: true } })
+    expect(newShopItem({ externalId: "x", code: "F5", name: "Feviquick 5ml", price: 0, stock: 25 })).toMatchObject({ published: false })
+  })
+  it("names categories after ERP groups, but not Tally's top group", () => {
+    expect(categoryNameFor("  Snacks   &  Beverages ")).toBe("Snacks & Beverages")
+    expect(categoryNameFor("Primary")).toBeNull()
+    expect(categoryNameFor("")).toBeNull()
+    expect(categoryNameFor(undefined)).toBeNull()
+    expect(categoryNameFor("x".repeat(60))).toHaveLength(40)
+  })
+  it("never adds an item the owner must choose for (two products share its name)", () => {
+    const index = buildMatchIndex([shop({ id: "s1", name: "Sugar" }), shop({ id: "s2", name: "sugar" })], new Set())
+    const sugar = { externalId: "sug", code: "SUG", name: "Sugar" }
+    expect(matchItem(sugar, index)).toBeNull()
+    expect(hasCandidates(sugar, index)).toBe(true)
+    expect(hasCandidates({ externalId: "f", code: "F5", name: "Feviquick 5ml" }, index)).toBe(false)
   })
 })
 
@@ -393,10 +421,10 @@ describe("Tany Connect: stock reports from Busy, Marg and other software", () =>
     ]
     expect(findHeadingRow(rows)).toBe(3)
     const items = desktopRowsToItems(rows)
-    expect(items.map((i) => [i.code, i.name, i.stock, i.price])).toEqual([
-      ["RICE5", "Sona Masoori Rice 5kg", 36, 420],
-      ["Toor Dal 1kg", "Toor Dal 1kg", 0, 155],
-      ["SUG1", "Sugar 1kg", 60, null],
+    expect(items.map((i) => [i.code, i.name, i.stock, i.price, i.group])).toEqual([
+      ["RICE5", "Sona Masoori Rice 5kg", 36, 420, "Groceries"],
+      ["Toor Dal 1kg", "Toor Dal 1kg", 0, 155, "Groceries"],
+      ["SUG1", "Sugar 1kg", 60, null, "Groceries"],
     ])
   })
 

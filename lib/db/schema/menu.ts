@@ -17,7 +17,19 @@ export const menuCategories = pgTable(
 )
 
 /** Extra product facts (retail): brand, barcode, HSN, GST %, pack size, shelf life, origin, unit. Shown on the product page. `sku` is the shop's item code, set by an ERP sync. */
-export type MenuItemDetails = { sku?: string; brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string }
+export type MenuItemDetails = {
+  sku?: string
+  brand?: string
+  barcode?: string
+  hsn?: string
+  gst?: number
+  packSize?: string
+  shelfLife?: string
+  origin?: string
+  unit?: string
+  /** Added from the shop's billing software without a selling price: kept hidden, and published by the sync once it has one. */
+  awaitingPrice?: boolean
+}
 
 export type MenuPortion = { label: string; price: number }
 

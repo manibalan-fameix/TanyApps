@@ -238,6 +238,7 @@ type Item struct {
 	HSN   string   `json:"hsn,omitempty"`
 	GST   *float64 `json:"gst,omitempty"`
 	Unit  string   `json:"unit,omitempty"`
+	Group string   `json:"group,omitempty"`
 }
 
 type PushResult struct {

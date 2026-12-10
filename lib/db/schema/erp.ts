@@ -10,7 +10,7 @@ export type ErpConnectionSettings = {
   pullItems?: boolean
   /** Send online orders to the ERP. */
   pushOrders?: boolean
-  /** Create products in Tany for ERP items not yet in the shop (unpublished until the owner publishes them). */
+  /** Add products in Tany for ERP items not yet in the shop, live at once (hidden until priced). On unless set to false. */
   createMissing?: boolean
   /** Warehouse / branch / location id whose stock the shop sells from. Empty means the ERP's total. */
   warehouseId?: string
@@ -19,7 +19,7 @@ export type ErpConnectionSettings = {
   /** ERP customer the online orders are booked against ("Online customers"), when the ERP needs one. */
   customerId?: string
   /** Universal feed only: how the columns of the pasted sheet are named. */
-  columns?: Partial<Record<"code" | "name" | "price" | "mrp" | "stock" | "barcode" | "hsn" | "gst" | "unit", string>>
+  columns?: Partial<Record<"code" | "name" | "price" | "mrp" | "stock" | "barcode" | "hsn" | "gst" | "unit" | "group", string>>
   /** Units kept back from the online shop: with 1, the last unit is sold only at the counter. */
   safetyStock?: number
   /** Desktop ERPs (Tally) through Tany Connect: where online sales are booked. Names as the ERP spells them. */
@@ -163,7 +163,16 @@ export const erpOrderExports = pgTable(
   (t) => [unique("erp_order_exports_order_uq").on(t.connectionId, t.orderId), index("erp_order_exports_dealer_idx").on(t.dealerId, t.status)],
 )
 
-export type ErpSyncCounts = { read: number; updated: number; created: number; unmatched: number; ordersSent: number; ordersFailed: number }
+export type ErpSyncCounts = {
+  read: number
+  updated: number
+  created: number
+  unmatched: number
+  ordersSent: number
+  ordersFailed: number
+  /** New items not added because the plan's product limit is reached, or the trial has ended. */
+  notAdded?: number
+}
 
 /** A short record of each sync, for the owner's history. Holds counts and a secret-free message only. */
 export const erpSyncRuns = pgTable(

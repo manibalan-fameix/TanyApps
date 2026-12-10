@@ -18,6 +18,8 @@ const itemSchema = z.object({
   gst: z.number().min(0).max(100).optional(),
   unit: z.string().trim().max(24).optional(),
   active: z.boolean().optional(),
+  /** The item's group in the ERP (a Tally stock group): a new product goes into the category of this name. */
+  group: z.string().trim().max(80).optional(),
 })
 
 const bodySchema = z.object({ items: z.array(itemSchema).min(1).max(1000) })
@@ -52,6 +54,7 @@ export async function POST(req: Request) {
     gst: i.gst,
     unit: i.unit,
     active: i.active,
+    group: i.group,
   }))
   const counts = await applyPushedItems(caller.row, items, caller.device ? "agent" : "api")
   return apiJson({ ok: true, read: counts.read, updated: counts.updated, created: counts.created, unmatched: counts.unmatched })

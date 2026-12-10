@@ -24,6 +24,8 @@ import (
 
 type item struct {
 	Name, Alias, Unit string
+	// Group is the stock group; empty means Tally's top group, Primary.
+	Group             string
 	Stock, Price, MRP float64
 	// Back is how much of Stock is in the "Back Store" godown; the rest is in "Main Location".
 	Back float64
@@ -43,8 +45,8 @@ var (
 	mu      sync.Mutex
 	company = "Demo Traders (test)"
 	items   = []*item{
-		{Name: "Sona Masoori Rice 5kg", Alias: "RICE5", Unit: "bag", Stock: 36, Back: 30, Price: 420, MRP: 480, GST: 5, HSN: "1006"},
-		{Name: "Toor Dal 1kg", Alias: "TD1", Unit: "pkt", Stock: 24, Price: 155, MRP: 170, GST: 5, HSN: "0713"},
+		{Name: "Sona Masoori Rice 5kg", Alias: "RICE5", Group: "Grains", Unit: "bag", Stock: 36, Back: 30, Price: 420, MRP: 480, GST: 5, HSN: "1006"},
+		{Name: "Toor Dal 1kg", Alias: "TD1", Group: "Grains", Unit: "pkt", Stock: 24, Price: 155, MRP: 170, GST: 5, HSN: "0713"},
 		{Name: "Sugar 1kg", Unit: "pkt", Stock: 60, Back: 60, Price: 48, GST: 5, HSN: "1701"},
 		{Name: "Sunflower Oil 1L", Alias: "OIL1", Unit: "btl", Stock: 18, Price: 165, MRP: 185, GST: 5, HSN: "1512"},
 		{Name: "Tea Powder 250g", Alias: "TEA250", Unit: "pkt", Stock: 2, Price: 140, GST: 5, HSN: "0902"},
@@ -100,7 +102,7 @@ func collection(body string) string {
 			if it.Alias != "" {
 				fmt.Fprintf(&out, `<NAME>%s</NAME>`, x(it.Alias))
 			}
-			fmt.Fprintf(&out, `</NAME.LIST></LANGUAGENAME.LIST><BASEUNITS>%s</BASEUNITS><CLOSINGBALANCE> %g %s</CLOSINGBALANCE>`, x(it.Unit), it.Stock, x(it.Unit))
+			fmt.Fprintf(&out, `</NAME.LIST></LANGUAGENAME.LIST><PARENT>%s</PARENT><BASEUNITS>%s</BASEUNITS><CLOSINGBALANCE> %g %s</CLOSINGBALANCE>`, x(groupOr(it.Group)), x(it.Unit), it.Stock, x(it.Unit))
 			fmt.Fprintf(&out, `<STANDARDPRICELIST.LIST><DATE>20250401</DATE><RATE>%.2f/%s</RATE></STANDARDPRICELIST.LIST>`, it.Price, x(it.Unit))
 			if it.MRP > 0 {
 				fmt.Fprintf(&out, `<MRPDETAILS.LIST><FROMDATE>20250401</FROMDATE><MRPRATEDETAILS.LIST><MRPRATE>%.2f/%s</MRPRATE></MRPRATEDETAILS.LIST></MRPDETAILS.LIST>`, it.MRP, x(it.Unit))
@@ -334,4 +336,11 @@ func main() {
 		mu.Unlock()
 	}
 	select {}
+}
+
+func groupOr(g string) string {
+	if g == "" {
+		return "Primary"
+	}
+	return g
 }

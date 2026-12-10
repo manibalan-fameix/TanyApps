@@ -18,7 +18,7 @@ export async function testAndSave(dealerId: string, provider: ErpProvider, crede
   const existing = await getConnectionRow(dealerId)
   const keep: ErpConnectionSettings = existing?.provider === provider ? existing.settings : {}
   const profile = ERP_PROFILES[provider]
-  const settings: ErpConnectionSettings = { pullItems: true, pushOrders: profile.pushesOrders, createMissing: false, orderDocument: "sales_order", ...keep }
+  const settings: ErpConnectionSettings = { pullItems: true, pushOrders: profile.pushesOrders, createMissing: true, orderDocument: "sales_order", ...keep }
   try {
     const tested = await adapter.test({
       dealerId,

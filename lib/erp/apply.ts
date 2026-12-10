@@ -51,6 +51,19 @@ export function matchItem(item: ErpItem, index: MatchIndex): string | null {
   return null
 }
 
+/**
+ * Whether the shop has products this ERP item could be (more than one, so matchItem would not choose). Such an item is
+ * left for the owner to link, never added as yet another product.
+ */
+export function hasCandidates(item: ErpItem, index: MatchIndex): boolean {
+  return [
+    index.bySku.get(key(item.code)),
+    index.byBarcode.get(key(item.barcode)),
+    index.byBarcode.get(key(item.code)),
+    index.byName.get(key(item.name)),
+  ].some((ids) => !!ids?.length)
+}
+
 /** Units of each product held by online orders the ERP does not know about yet. */
 export function pendingUnits(orders: { id: string; lines: OrderLine[] }[], known: Set<string>): Map<string, number> {
   const out = new Map<string, number>()
@@ -94,16 +107,35 @@ export function planItemUpdate(current: ShopItem, item: ErpItem, pending: number
   return Object.keys(patch).length ? patch : null
 }
 
-/** A new, unpublished Tany product for an ERP item, when the owner asked for missing items to be added. */
-export function newShopItem(item: ErpItem): Omit<ShopItem, "id"> & { published: false } {
+/**
+ * A new Tany product for an ERP item the shop does not have yet. It goes live at once, in its group's category, with the
+ * ERP's price, MRP, stock and tax facts; the owner adds a photo when they like. An item without a selling price stays hidden
+ * (marked awaitingPrice) so nothing is ever sold at ₹0, and the sync publishes it when the ERP gives it a price.
+ */
+export function newShopItem(item: ErpItem, categoryId: string | null = null): Omit<ShopItem, "id"> & { published: boolean; categoryId: string | null } {
   const price = item.price ?? 0
+  const priced = price > 0
   return {
     name: item.name.slice(0, 200),
     price,
     compareAtPrice: item.mrp && item.mrp > price ? item.mrp : null,
-    stockQuantity: typeof item.stock === "number" ? item.stock : null,
+    stockQuantity: typeof item.stock === "number" ? Math.max(0, item.stock) : null,
     isAvailable: item.active !== false && (typeof item.stock !== "number" || item.stock > 0),
-    details: { sku: item.code, ...(item.barcode ? { barcode: item.barcode } : {}), ...(item.hsn ? { hsn: item.hsn } : {}), ...(typeof item.gst === "number" ? { gst: item.gst } : {}), ...(item.unit ? { unit: item.unit } : {}) },
-    published: false,
+    details: {
+      sku: item.code,
+      ...(item.barcode ? { barcode: item.barcode } : {}),
+      ...(item.hsn ? { hsn: item.hsn } : {}),
+      ...(typeof item.gst === "number" ? { gst: item.gst } : {}),
+      ...(item.unit ? { unit: item.unit } : {}),
+      ...(priced ? {} : { awaitingPrice: true }),
+    },
+    published: priced,
+    categoryId,
   }
+}
+
+/** The category name for an ERP group, or null when there is none. Tally's top group, "Primary", is not a category. */
+export function categoryNameFor(group: string | undefined): string | null {
+  const name = (group ?? "").trim().replace(/\s+/g, " ").slice(0, 40).trim()
+  return name.length >= 2 && name.toLowerCase() !== "primary" ? name : null
 }
