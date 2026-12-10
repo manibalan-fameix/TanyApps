@@ -42,10 +42,10 @@ func TestInstallsOnlyASignedMatchingUpdate(t *testing.T) {
 	defer srv.Close()
 	sign := func(key ed25519.PrivateKey, sha string) {
 		m := Manifest{Version: "1.1.0", URL: srv.URL + "/tany-connect.exe", SHA256: sha}
-		m.Signature = Sign(key, m, "windows-amd64")
+		m.Signature = Sign(key, m, "https://app.tany.in", "windows-amd64")
 		manifest = map[string]Manifest{"windows-amd64": m}
 	}
-	u := &Updater{ManifestURL: srv.URL + "/latest.json", PublicKey: pub, Arch: "windows-amd64", Current: "1.0.0", HTTP: srv.Client()}
+	u := &Updater{ManifestURL: srv.URL + "/latest.json", PublicKey: pub, Channel: "https://app.tany.in", Arch: "windows-amd64", Current: "1.0.0", HTTP: srv.Client()}
 	ctx := context.Background()
 
 	sign(otherPriv, hex.EncodeToString(sum[:]))
@@ -87,5 +87,23 @@ func TestInstallsOnlyASignedMatchingUpdate(t *testing.T) {
 	u.Current = "1.0.0"
 	if _, err := u.Check(ctx); err != ErrNoUpdate {
 		t.Fatalf("no build for this arch: %v", err)
+	}
+}
+
+func TestRefusesAnotherChannelsBuild(t *testing.T) {
+	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
+	m := Manifest{Version: "1.1.0", URL: "https://example.com/tany-connect.exe", SHA256: hex.EncodeToString(make([]byte, 32))}
+	m.Signature = Sign(priv, m, "https://app.tanystaging.in", "windows-amd64")
+	if !Verify(pub, m, "https://app.tanystaging.in/", "windows-amd64") {
+		t.Fatal("the channel it was signed for must accept it")
+	}
+	if Verify(pub, m, "https://app.tany.in", "windows-amd64") {
+		t.Fatal("a staging build must never be accepted by a production program")
+	}
+	if Verify(pub, m, "", "windows-amd64") {
+		t.Fatal("a program without a channel must accept nothing")
+	}
+	if Verify(pub, m, "https://app.tanystaging.in", "windows-386") {
+		t.Fatal("a 64-bit build must not be accepted by a 32-bit program")
 	}
 }

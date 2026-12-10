@@ -7,7 +7,8 @@
 #   VERSION         release version (required)
 #   TANY_BASE       the Tany address the program talks to          (default https://app.tany.in)
 #   UPDATE_URL      https link of latest.json for signed updates    (default: updates off)
-#   RELEASE_PUBKEY  public key from `go run ./cmd/release-tool keygen` (needed with UPDATE_URL)
+#   RELEASE_PUBKEY  release public key                              (default: the one in release.pub)
+#                   To publish a release with updates turned on, use publish.sh, which sets these.
 #   SIGN_CMD        optional code-signing command, run as: $SIGN_CMD <file>  (SignPath / osslsigncode)
 #   GO              Go 1.20 toolchain: the last Go whose programs run on Windows 7 (default ~/sdk/go1.20.14/bin/go)
 #   RSRC            rsrc v0.10.2, which puts the Tany icon and the Windows manifest inside the .exe (default ~/sdk/bin/rsrc;
@@ -20,13 +21,15 @@ cd "$(dirname "$0")"
 VERSION="${VERSION:?set VERSION, like VERSION=1.0.0}"
 TANY_BASE="${TANY_BASE:-https://app.tany.in}"
 UPDATE_URL="${UPDATE_URL:-}"
-RELEASE_PUBKEY="${RELEASE_PUBKEY:-}"
+RELEASE_PUBKEY="${RELEASE_PUBKEY:-$(cat release.pub 2>/dev/null || true)}"
 GO="${GO:-$HOME/sdk/go1.20.14/bin/go}"
 RSRC="${RSRC:-$HOME/sdk/bin/rsrc}"
 
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION must look like 1.0.0"; exit 1; }
 [[ "$TANY_BASE" == https://* ]] || { echo "TANY_BASE must be https"; exit 1; }
+if [[ -n "$UPDATE_URL" && "$UPDATE_URL" != https://* ]]; then echo "UPDATE_URL must be https"; exit 1; fi
 if [[ -n "$UPDATE_URL" && -z "$RELEASE_PUBKEY" ]]; then echo "UPDATE_URL needs RELEASE_PUBKEY"; exit 1; fi
+[[ -z "$UPDATE_URL" ]] && RELEASE_PUBKEY=""
 "$GO" version | grep -q "go1\.20\." || { echo "Use Go 1.20 (Windows 7 support ends after it): set GO=/path/to/go1.20/bin/go"; exit 1; }
 command -v makensis >/dev/null || { echo "makensis not found: brew install makensis"; exit 1; }
 [[ -x "$RSRC" ]] || { echo "rsrc not found: GOBIN=~/sdk/bin go install github.com/akavel/rsrc@v0.10.2"; exit 1; }
@@ -53,7 +56,7 @@ makensis -V2 -DVERSION="$VERSION" -DDIST="$(pwd)/dist" installer/tany-connect.ns
 [[ -n "${SIGN_CMD:-}" ]] && $SIGN_CMD "dist/TanyConnectSetup-$VERSION.exe"
 
 echo
-echo "Built for $TANY_BASE:"
+echo "Built for $TANY_BASE, updates ${UPDATE_URL:-off}:"
 ( cd dist && shasum -a 256 "TanyConnectSetup-$VERSION.exe" windows-*/tany-connect.exe )
 [[ -z "${SIGN_CMD:-}" ]] && echo "Not code-signed: Windows SmartScreen will warn until it is (see README)."
 exit 0
