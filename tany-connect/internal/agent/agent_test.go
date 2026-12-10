@@ -65,13 +65,20 @@ func (f *fakeTally) CancelSale(_ context.Context, _, _, number, date, _ string) 
 
 type ack struct{ code, result, number, reason string }
 
+type rowsPush struct {
+	name string
+	rows [][]string
+}
+
 type fakeTany struct {
-	answer  tany.CheckInAnswer
-	removed bool
-	pushed  [][]tany.Item
-	orders  []tany.Order
-	acks    []ack
-	checkin []tany.Detected
+	answer   tany.CheckInAnswer
+	rowsSent []rowsPush
+	rowsErr  error
+	removed  bool
+	pushed   [][]tany.Item
+	orders   []tany.Order
+	acks     []ack
+	checkin  []tany.Detected
 }
 
 func (f *fakeTany) CheckIn(_ context.Context, _, _ string, d tany.Detected) (tany.CheckInAnswer, error) {
@@ -84,6 +91,13 @@ func (f *fakeTany) CheckIn(_ context.Context, _, _ string, d tany.Detected) (tan
 func (f *fakeTany) PushItems(_ context.Context, items []tany.Item) (tany.PushResult, error) {
 	f.pushed = append(f.pushed, items)
 	return tany.PushResult{Read: len(items), Updated: len(items)}, nil
+}
+func (f *fakeTany) PushRows(_ context.Context, name string, _ time.Time, rows [][]string) (tany.PushResult, error) {
+	if f.rowsErr != nil {
+		return tany.PushResult{}, f.rowsErr
+	}
+	f.rowsSent = append(f.rowsSent, rowsPush{name, rows})
+	return tany.PushResult{Read: len(rows) - 1, Updated: len(rows) - 1}, nil
 }
 func (f *fakeTany) PendingOrders(context.Context) ([]tany.Order, error) {
 	var out []tany.Order

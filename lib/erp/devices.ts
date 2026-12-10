@@ -6,6 +6,7 @@ import { blindIndex } from "../crypto/blind-index"
 import { unscopedDb } from "../db/client"
 import { scopedDb } from "../db/scoped"
 import { erpDevicePairings, erpDevices, type ErpDeviceDetected } from "../db/schema"
+import { ERP_PROFILES, agentReader, type AgentProvider } from "./profiles"
 import { saveErpConnection, getConnectionRow, sha256 } from "./store"
 
 /**
@@ -94,11 +95,11 @@ export async function viewPairing(code: string, ownerIp: string): Promise<Pairin
 }
 
 /**
- * The owner approves a waiting computer for their shop. Makes the shop's Tally connection if it has none (replacing other
+ * The owner approves a waiting computer for their shop. Makes the shop's connection to the chosen software if it has none (replacing other
  * software, which the page warned about) and the shop's own device row, whose key is not usable until the computer collects
  * it on its next poll.
  */
-export async function approvePairing(dealerId: string, userId: string, code: string): Promise<{ ok: true; deviceName: string } | { ok: false; error: string }> {
+export async function approvePairing(dealerId: string, userId: string, code: string, software: AgentProvider = "tally"): Promise<{ ok: true; deviceName: string } | { ok: false; error: string }> {
   const userCode = normalizeUserCode(code)
   if (!userCode) return { ok: false, error: "Check the code: it has 8 letters and numbers, like ACDE-2347." }
   const gone = { ok: false as const, error: "This code has expired or was already used. Close Tany Connect and open it again for a new one." }
@@ -106,8 +107,15 @@ export async function approvePairing(dealerId: string, userId: string, code: str
   if (!row || row.status !== "pending" || row.expiresAt.getTime() < Date.now()) return gone
 
   let connection = await getConnectionRow(dealerId)
-  if (!connection || connection.provider !== "tally") {
-    await saveErpConnection({ dealerId, provider: "tally", credentials: {}, settings: { pullItems: true, pushOrders: true, createMissing: false, desktop: { voucherType: "Sales", numberPrefix: "TNY-" } }, accountLabel: "TallyPrime" })
+  if (!connection || connection.provider !== software) {
+    const tally = agentReader(software) === "tally"
+    await saveErpConnection({
+      dealerId,
+      provider: software,
+      credentials: {},
+      settings: { pullItems: true, pushOrders: tally, createMissing: false, ...(tally ? { desktop: { voucherType: "Sales", numberPrefix: "TNY-" } } : {}) },
+      accountLabel: ERP_PROFILES[software].label,
+    })
     connection = await getConnectionRow(dealerId)
   }
   if (!connection) return gone
@@ -193,6 +201,13 @@ export function cleanDetected(input: unknown): ErpDeviceDetected {
   if (d.company === null || typeof d.company === "string") out.company = d.company === null ? null : clean(d.company, 120)
   if (typeof d.itemCount === "number" && Number.isFinite(d.itemCount)) out.itemCount = Math.max(0, Math.min(10_000_000, Math.round(d.itemCount)))
   if (d.problem === null || typeof d.problem === "string") out.problem = d.problem === null ? null : clean(d.problem, 300)
+  if (typeof d.exportFolder === "string") out.exportFolder = clean(d.exportFolder, 260)
+  if (d.lastFile === null) out.lastFile = null
+  else if (d.lastFile && typeof d.lastFile === "object") {
+    const f = d.lastFile as Record<string, unknown>
+    const at = typeof f.at === "string" && !Number.isNaN(Date.parse(f.at)) ? new Date(f.at).toISOString() : null
+    if (typeof f.name === "string" && at) out.lastFile = { name: clean(f.name, 200), at, rows: typeof f.rows === "number" && Number.isFinite(f.rows) ? Math.max(0, Math.min(1_000_000, Math.round(f.rows))) : 0 }
+  }
   for (const key of ["companies", "ledgers", "godowns", "voucherTypes"] as const) {
     const list = names(d[key])
     if (list) out[key] = list

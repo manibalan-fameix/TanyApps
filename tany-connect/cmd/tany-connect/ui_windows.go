@@ -23,6 +23,8 @@ type trayUI struct {
 	ready   bool
 	status  *systray.MenuItem
 	code    *systray.MenuItem
+	folder  *systray.MenuItem
+	dir     string
 	pending *agent.Status
 	codeURL string
 }
@@ -69,6 +71,14 @@ func (t *trayUI) apply(s agent.Status) {
 	if t.status != nil {
 		t.status.SetTitle(s.Text)
 	}
+	t.dir = s.Folder
+	if t.folder != nil {
+		if s.Folder != "" {
+			t.folder.Show()
+		} else {
+			t.folder.Hide()
+		}
+	}
 }
 
 func (t *trayUI) Notify(title, text string) {
@@ -102,7 +112,9 @@ func (t *trayUI) onReady(app *App, cancel context.CancelFunc) {
 	t.code = systray.AddMenuItem("Approve in Tany", "Open the approval page again")
 	t.code.Hide()
 	systray.AddSeparator()
-	open := systray.AddMenuItem("Open Tany settings", "Tally settings in Tany")
+	t.folder = systray.AddMenuItem("Open stock report folder", "Where your billing software saves the stock report")
+	t.folder.Hide()
+	open := systray.AddMenuItem("Open Tany settings", "Tany Connect settings in Tany")
 	syncNow := systray.AddMenuItem("Sync now", "Send all stock and check orders now")
 	logs := systray.AddMenuItem("Show activity log", "")
 	startup := systray.AddMenuItemCheckbox("Start with Windows", "", startsWithWindows(app.Exe))
@@ -129,6 +141,13 @@ func (t *trayUI) onReady(app *App, cancel context.CancelFunc) {
 					openURL(url)
 				}
 				app.RequestSync()
+			case <-t.folder.ClickedCh:
+				t.mu.Lock()
+				dir := t.dir
+				t.mu.Unlock()
+				if dir != "" {
+					openURL(dir)
+				}
 			case <-open.ClickedCh:
 				openURL(app.Base + "/settings/erp")
 			case <-syncNow.ClickedCh:

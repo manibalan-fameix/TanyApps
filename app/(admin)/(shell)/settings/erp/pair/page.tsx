@@ -6,7 +6,7 @@ import { PairApproval } from "@/components/settings/erp/erp-pair"
 import { getDealerContext } from "@/lib/auth/context"
 import { clientIp } from "@/lib/core/client-ip"
 import { hasOtherDevice, viewPairing } from "@/lib/erp/devices"
-import { ERP_PROFILES } from "@/lib/erp/profiles"
+import { ERP_PROFILES, isAgentProvider, type AgentProvider } from "@/lib/erp/profiles"
 import { getErpConnection, tableMissing } from "@/lib/erp/store"
 import { ORDER_INDUSTRIES } from "@/lib/verticals"
 
@@ -14,7 +14,7 @@ export const metadata = { title: "Connect a shop computer" }
 export const dynamic = "force-dynamic"
 
 const TITLE = "Connect a shop computer"
-const DESCRIPTION = "Tany Connect on your shop computer keeps Tally and your online shop in step."
+const DESCRIPTION = "Tany Connect on your shop computer keeps your billing software and your online shop in step."
 
 /**
  * Where Tany Connect sends the owner: /settings/erp/pair?code=ACDE-2347. Shows which computer is asking and whether it is on
@@ -31,12 +31,12 @@ export default async function PairPage({ searchParams }: { searchParams: Promise
   if (ctx.role !== "owner") return stop("Only the owner can connect a shop computer. Ask the owner to open this page.")
 
   let pairing = null
-  let replacing: string | null = null
+  let current: { provider: string; label: string; agent: AgentProvider | null } | null = null
   let replacesComputer = false
   try {
     pairing = code ? await viewPairing(code, clientIp(await headers())) : null
     const { connection } = await getErpConnection(ctx.dealer.id)
-    replacing = connection && connection.provider !== "tally" ? ERP_PROFILES[connection.provider].label : null
+    current = connection ? { provider: connection.provider, label: ERP_PROFILES[connection.provider].label, agent: isAgentProvider(connection.provider) ? connection.provider : null } : null
     replacesComputer = await hasOtherDevice(ctx.dealer.id)
   } catch (error) {
     if (tableMissing(error)) return stop("Shop computers need a database update (migration 0057) before they can connect here.")
@@ -45,7 +45,7 @@ export default async function PairPage({ searchParams }: { searchParams: Promise
 
   return (
     <SettingsPage title={TITLE} description={DESCRIPTION}>
-      <PairApproval code={code ?? ""} pairing={pairing} shopName={ctx.dealer.displayName} replacing={replacing} replacesComputer={replacesComputer} />
+      <PairApproval code={code ?? ""} pairing={pairing} shopName={ctx.dealer.displayName} current={current} replacesComputer={replacesComputer} />
     </SettingsPage>
   )
 }

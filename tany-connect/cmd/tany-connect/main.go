@@ -95,7 +95,7 @@ func main() {
 	osName := osDescription()
 	client := &tany.Client{Base: b, UserAgent: fmt.Sprintf("TanyConnect/%s (%s)", version, osName), FallbackRoots: filepath.Join(filepath.Dir(exe), "cacert.pem")}
 	app := &App{Base: b, DataDir: dataDir, Exe: exe, State: st, Tany: client, Logger: logger, LogPath: logPath, syncNow: make(chan struct{}, 1)}
-	app.Agent = &agent.Agent{Tally: tally.New(*tallyURL), Tany: client, State: st, Version: version, OS: osName, Log: logger.Printf}
+	app.Agent = &agent.Agent{Tally: tally.New(*tallyURL), Tany: client, State: st, Version: version, OS: osName, Log: logger.Printf, Folder: exportDir()}
 	app.UI = newUI(*console)
 	if c, ok := app.UI.(*consoleUI); ok {
 		c.noBrowser = *noBrowser

@@ -17,6 +17,11 @@ func dataDir() string {
 	return filepath.Join(home, ".tany-connect")
 }
 
+func exportDir() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, "Documents", "Tany Connect")
+}
+
 func osDescription() string { return runtime.GOOS + " (development)" }
 
 func fatal(msg string) {

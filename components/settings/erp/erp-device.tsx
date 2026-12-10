@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import type { ErpConnectionSettings, ErpDesktopSettings } from "@/lib/db/schema/erp"
 import type { DeviceView } from "@/lib/erp/devices"
+import type { AgentReader } from "@/lib/erp/profiles"
 import { stockGodownsInEffect } from "@/lib/erp/godowns"
 import { toast } from "@/lib/toast"
 
@@ -24,7 +25,7 @@ import { EnterCodeForm } from "./erp-pair"
  * The shop computer running Tany Connect: online or not, what it found, and where online sales are booked in Tally. The
  * choices list what the computer read from Tally, so the owner picks rather than types.
  */
-export function ShopComputerPanel({ device, settings, label }: { device: DeviceView | null; settings: ErpConnectionSettings; label: string }) {
+export function ShopComputerPanel({ device, settings, label, reader = "tally" }: { device: DeviceView | null; settings: ErpConnectionSettings; label: string; reader?: AgentReader }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [confirming, setConfirming] = useState(false)
@@ -48,7 +49,9 @@ export function ShopComputerPanel({ device, settings, label }: { device: DeviceV
     : !device.online
     ? `${device.name} has not checked in since ${ago(device.lastSeenAt)}. Is it switched on and connected to the internet? Online orders wait and are booked when it is back.`
     : d.reachable === false
-      ? `${device.name} is on, but cannot reach ${label}. Open ${label} on that computer.`
+      ? reader === "folder"
+        ? `${device.name} is on, but cannot open the export folder${d.exportFolder ? ` ${d.exportFolder}` : ""}. Check the folder below.`
+        : `${device.name} is on, but cannot reach ${label}. Open ${label} on that computer.`
       : d.problem || null
 
   return (
@@ -66,7 +69,11 @@ export function ShopComputerPanel({ device, settings, label }: { device: DeviceV
       </div>
       {problem ? <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{problem}</p> : null}
 
-      <BookingForm key={JSON.stringify(settings.desktop ?? {})} detected={d} current={settings.desktop ?? {}} label={label} />
+      {reader === "folder" ? (
+        <ExportFolder key={settings.desktop?.exportFolder ?? ""} detected={d} chosen={settings.desktop?.exportFolder ?? ""} label={label} />
+      ) : (
+        <BookingForm key={JSON.stringify(settings.desktop ?? {})} detected={d} current={settings.desktop ?? {}} label={label} />
+      )}
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
@@ -94,6 +101,63 @@ export function ShopComputerPanel({ device, settings, label }: { device: DeviceV
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  )
+}
+
+/**
+ * Busy, Marg and other software: Tany Connect reads the newest stock report saved into a folder. Shows the folder to save
+ * into, the last file read, and lets the owner pick another folder (a path on the shop computer).
+ */
+function ExportFolder({ detected, chosen, label }: { detected: DeviceView["detected"]; chosen: string; label: string }) {
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [folder, setFolder] = useState(chosen)
+  const watching = detected.exportFolder || chosen
+  const last = detected.lastFile
+
+  const save = () =>
+    start(async () => {
+      const result = await updateErpOptions({ desktop: { exportFolder: folder.trim() } })
+      if (!result.ok) return void toast.error(result.error)
+      toast.success("Saved. Your shop computer watches this folder from its next check-in.")
+      router.refresh()
+    })
+
+  return (
+    <div className="grid gap-4 rounded-lg border p-4">
+      <div>
+        <p className="font-medium">Stock from {label}</p>
+        <p className="text-xs text-muted-foreground">
+          In {label}, open your stock report with item names or codes, closing stock and selling price. Export it as Excel (.xlsx) or CSV into the folder below. Each time a new file is saved there, by hand or on a schedule, your online shop updates within a minute. Online orders are not entered in {label}: bill them there as usual.
+        </p>
+      </div>
+      {watching ? (
+        <div className="grid gap-1.5">
+          <Label>Save the report into</Label>
+          <div className="flex gap-2">
+            <Input readOnly value={watching} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
+            <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(watching); toast.success("Folder copied.") }}>Copy</Button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">The folder appears here once the shop computer checks in.</p>
+      )}
+      <p className="text-sm">
+        {last ? (
+          <>Last file read: <span className="font-medium">{last.name}</span>, {last.rows.toLocaleString("en-IN")} rows, saved {ago(new Date(last.at))}.</>
+        ) : (
+          <span className="text-muted-foreground">No report found in the folder yet.</span>
+        )}
+      </p>
+      <div className="grid gap-1.5">
+        <Label htmlFor="erp-export-folder">Use another folder</Label>
+        <div className="flex flex-wrap gap-2">
+          <Input id="erp-export-folder" value={folder} onChange={(e) => setFolder(e.target.value.slice(0, 260))} placeholder={"C:\\Busy\\Exports"} className="min-w-0 flex-1 font-mono text-xs" />
+          <Button type="button" disabled={pending || folder.trim() === chosen} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Only if {label} already exports somewhere else. Leave it empty to use Tany Connect&apos;s own folder.</p>
+      </div>
     </div>
   )
 }

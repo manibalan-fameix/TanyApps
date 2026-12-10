@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 
 import { connectErp, createWebhookLink, disconnectErpAction, syncErpNow, updateErpOptions } from "@/app/(admin)/(shell)/settings/erp/actions"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -15,14 +15,14 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Switch } from "@/components/ui/switch"
 import type { ErpConnectionSettings } from "@/lib/db/schema/erp"
 import type { DeviceView } from "@/lib/erp/devices"
-import { ERP_PROFILES, ERP_PROVIDERS, isAgentProvider, type ErpProvider } from "@/lib/erp/profiles"
+import { ERP_PROFILES, ERP_PROVIDERS, agentReader, isAgentProvider, type AgentProvider, type ErpProvider } from "@/lib/erp/profiles"
 import { toast } from "@/lib/toast"
 
 import { ShopComputerPanel } from "./erp-device"
 import { ago, ErpMark } from "./erp-mark"
 
 export { ago, ErpMark } from "./erp-mark"
-import { EnterCodeForm } from "./erp-pair"
+import { EnterCodeForm, SOFTWARE_HINT_KEY } from "./erp-pair"
 
 export type ConnectionProps = {
   id: string
@@ -95,6 +95,10 @@ function ConnectSheet({ provider, connected, oauthReady, downloadUrl, onClose, o
   const [pending, start] = useTransition()
   const profile = provider ? ERP_PROFILES[provider] : null
   const replacing = connected && provider && connected.provider !== provider ? ERP_PROFILES[connected.provider].label : null
+  useEffect(() => {
+    // Remembered for the approval page Tany Connect opens, so it starts with this software.
+    if (provider && isAgentProvider(provider)) window.localStorage.setItem(SOFTWARE_HINT_KEY, provider)
+  }, [provider])
 
   const close = () => {
     setValues({})
@@ -263,7 +267,7 @@ export function ConnectionPanel({ connection, unmatched, device }: { connection:
       {agent ? (
         <>
           <Separator />
-          <ShopComputerPanel device={device ?? null} settings={s} label={profile.label} />
+          <ShopComputerPanel device={device ?? null} settings={s} label={profile.label} reader={agentReader(connection.provider as AgentProvider)} />
         </>
       ) : null}
 

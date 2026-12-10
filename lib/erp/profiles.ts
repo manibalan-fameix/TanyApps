@@ -7,6 +7,7 @@ export const ERP_PROVIDERS = [
   "zoho_inventory",
   "busy",
   "marg",
+  "desktop_file",
   "gofrugal",
   "erpnext",
   "odoo",
@@ -22,8 +23,16 @@ export const ERP_PROVIDERS = [
 export type ErpProvider = (typeof ERP_PROVIDERS)[number]
 
 /** Software on the shop's own computer, connected through Tany Connect: it sends updates and fetches orders itself. */
-export const AGENT_PROVIDERS = ["tally"] as const satisfies readonly ErpProvider[]
-export const isAgentProvider = (provider: string) => (AGENT_PROVIDERS as readonly string[]).includes(provider)
+export const AGENT_PROVIDERS = ["tally", "busy", "marg", "desktop_file"] as const satisfies readonly ErpProvider[]
+export type AgentProvider = (typeof AGENT_PROVIDERS)[number]
+export const isAgentProvider = (provider: string): provider is AgentProvider => (AGENT_PROVIDERS as readonly string[]).includes(provider)
+
+/**
+ * How Tany Connect reads the software. tally: Tally's own connection on the computer (stock in, bills out). folder: the
+ * newest Excel or CSV stock report the software saves into a folder (stock in only).
+ */
+export type AgentReader = "tally" | "folder"
+export const agentReader = (provider: AgentProvider): AgentReader => (provider === "tally" ? "tally" : "folder")
 
 export type ErpField = {
   key: string
@@ -67,6 +76,15 @@ const ZOHO_FIELDS: ErpField[] = [
   { key: "refreshToken", label: "Refresh token", secret: true, help: "Generate a code with the scopes below, then exchange it for a refresh token." },
   { key: "organizationId", label: "Organisation ID", optional: true, help: "Leave empty to use your first organisation." },
 ]
+
+/** Connect steps for software Tany Connect reads through an export folder. */
+function folderSteps(name: string): string[] {
+  return [
+    "On the computer where " + name + " runs, open this page and download Tany Connect.",
+    "Open the file. Your browser opens Tany: check the code matches and press Approve.",
+    "In " + name + ", save your stock report (item name or code, stock, price) as Excel or CSV into the folder Tany shows. Saving it again, by hand or on a schedule, updates your online shop within a minute.",
+  ]
+}
 
 export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
   tally: {
@@ -122,26 +140,38 @@ export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
   busy: {
     label: "Busy",
     mark: "B",
-    blurb: "Desktop accounting and inventory. Connects through Tany Connect.",
+    blurb: "Desktop accounting and inventory. Runs on your shop PC.",
     route: "desktop",
-    availability: "soon",
+    availability: "live",
     fields: [],
     pullsItems: true,
     pushesOrders: false,
     webhooks: false,
-    steps: ["Busy has no public API, so Tany Connect will read Busy's scheduled stock export on your PC.", "Until then, export your stock list to a Google Sheet and use \"Paste a link\"."],
+    steps: folderSteps("Busy"),
   },
   marg: {
     label: "Marg ERP 9+",
     mark: "M",
-    blurb: "Pharmacy, FMCG and retail billing. Connects through Tany Connect.",
+    blurb: "Pharmacy, FMCG and retail billing. Runs on your shop PC.",
     route: "desktop",
-    availability: "soon",
+    availability: "live",
     fields: [],
     pullsItems: true,
     pushesOrders: false,
     webhooks: false,
-    steps: ["Tany Connect will read Marg's stock export on your PC.", "Until then, export your stock list to a Google Sheet and use \"Paste a link\"."],
+    steps: folderSteps("Marg"),
+  },
+  desktop_file: {
+    label: "Other software on your PC",
+    mark: "PC",
+    blurb: "Any billing software that can save a stock report as Excel or CSV.",
+    route: "desktop",
+    availability: "live",
+    fields: [],
+    pullsItems: true,
+    pushesOrders: false,
+    webhooks: false,
+    steps: folderSteps("your billing software"),
   },
   gofrugal: {
     label: "GoFrugal",

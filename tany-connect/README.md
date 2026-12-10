@@ -1,9 +1,14 @@
 # Tany Connect
 
-A small Windows program that keeps **TallyPrime** on a shop's computer and the shop's **Tany** online store in step:
+A small Windows program that keeps the billing software on a shop's computer and the shop's **Tany** online store in step. Tany tells it, at each check-in, which software the owner chose and how to read it:
 
-- **Stock and prices from Tally go to Tany.** Every minute it sends only the items that changed.
-- **Online orders go into Tally as sales bills.** When an order is cancelled in Tany, the bill is cancelled in Tally too.
+- **TallyPrime**, through Tally's own connection on the computer (`localhost:9000`):
+  - **Stock and prices from Tally go to Tany.** Every minute it sends only the items that changed.
+  - **Online orders go into Tally as sales bills.** When an order is cancelled in Tany, the bill is cancelled in Tally too.
+- **Busy, Marg ERP 9+ and any other billing software**, through an export folder:
+  - The software saves a stock report (Excel `.xlsx` or CSV) into a folder, by hand or on a schedule. By default the folder is "Tany Connect" in Documents; the owner can choose another in Tany.
+  - When a newer report appears, the program sends its rows to Tany (`POST /api/erp/v1/agent/rows`). Tany finds the heading row under any report title, skips group headings and totals, reads numbers like "36.000 Pcs", and matches columns as "Paste a link" does.
+  - **Stock only.** These programs have no connection Tany Connect can write to, so the shop bills online orders in its software as usual.
 
 It sits in the tray, starts with Windows, and only makes outgoing HTTPS calls. Nothing on the internet can reach the shop computer.
 
@@ -92,6 +97,9 @@ Item prices in Tany are before GST, and GST is added on top. So each bill has:
 If an order has an amount whose ledger is not chosen yet, Tany is told once, with the reason. The order is tried again as soon as the owner saves the ledgers.
 
 ## Known gaps
+
+- **Busy and Marg report layouts haven't been tried.** The reader is built from the usual shape of stock reports: title lines, a heading row, group rows and totals. Old Excel files (`.xls`) aren't read, so owners save as `.xlsx` or CSV. If a real export isn't understood, Tany shows the file name and the reason, and the program waits for the next save.
+- **The newest file wins.** The program reads only the most recently saved report in the folder. A report older than a day is still sent, and the owner is told it is out of date.
 
 - **GST type is one setting for the shop.** It is either "in my state" or "other states"; it isn't worked out per order from the customer's address.
 - **Which godowns count.** The owner ticks the godowns whose stock is shown online, and the program adds them together, reading each in turn. With none ticked it uses the bill godown, or every godown's total when there is no bill godown; with all ticked it uses Tally's totals without reading each godown. If any ticked godown can't be read, the owner sees totals and a warning naming that godown.

@@ -173,18 +173,33 @@ type Detected struct {
 	Ledgers      []string `json:"ledgers,omitempty"`
 	Godowns      []string `json:"godowns,omitempty"`
 	VoucherTypes []string `json:"voucherTypes,omitempty"`
-	Problem      *string  `json:"problem"`
+	// Software read through an export folder: the folder watched, and the last report read from it.
+	ExportFolder string    `json:"exportFolder,omitempty"`
+	LastFile     *FileSeen `json:"lastFile,omitempty"`
+	Problem      *string   `json:"problem"`
+}
+
+// FileSeen is the last report read from the export folder.
+type FileSeen struct {
+	Name string    `json:"name"`
+	At   time.Time `json:"at"`
+	Rows int       `json:"rows"`
 }
 
 // Settings are the owner's choices in Tany.
 type Settings struct {
-	PullItems   bool    `json:"pullItems"`
-	PushOrders  bool    `json:"pushOrders"`
-	SafetyStock int     `json:"safetyStock"`
-	Company     *string `json:"company"`
-	PartyLedger *string `json:"partyLedger"`
-	SalesLedger *string `json:"salesLedger"`
-	Godown      *string `json:"godown"`
+	// Software is what the owner chose in Tany ("tally", "busy", "marg", "desktop_file"). Reader is how to read it: "tally"
+	// (Tally's connection on this computer) or "folder" (the newest stock report saved into ExportFolder).
+	Software     string  `json:"software"`
+	Reader       string  `json:"reader"`
+	ExportFolder *string `json:"exportFolder"`
+	PullItems    bool    `json:"pullItems"`
+	PushOrders   bool    `json:"pushOrders"`
+	SafetyStock  int     `json:"safetyStock"`
+	Company      *string `json:"company"`
+	PartyLedger  *string `json:"partyLedger"`
+	SalesLedger  *string `json:"salesLedger"`
+	Godown       *string `json:"godown"`
 	// StockGodowns are added together for online stock; empty means each item's total in Tally.
 	StockGodowns []string `json:"stockGodowns"`
 	VoucherType  string   `json:"voucherType"`
@@ -250,6 +265,14 @@ func (c *Client) PushItems(ctx context.Context, items []Item) (PushResult, error
 		total.Unmatched += r.Unmatched
 	}
 	return total, nil
+}
+
+// PushRows sends the rows of a stock report from the export folder. Tany finds the headings and reads the items. An
+// *APIError with Status 422 means Tany could not read the report, with the reason in its Message.
+func (c *Client) PushRows(ctx context.Context, name string, modified time.Time, rows [][]string) (PushResult, error) {
+	var r PushResult
+	err := c.do(ctx, http.MethodPost, "/api/erp/v1/agent/rows", map[string]any{"file": map[string]any{"name": name, "modifiedAt": modified.UTC().Format(time.RFC3339)}, "rows": rows}, &r)
+	return r, err
 }
 
 type OrderLine struct {

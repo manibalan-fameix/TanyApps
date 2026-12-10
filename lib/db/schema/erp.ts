@@ -40,6 +40,11 @@ export type ErpDesktopSettings = {
    * no bill godown is chosen (lib/erp/godowns.ts).
    */
   stockGodowns?: string[]
+  /**
+   * Busy, Marg and other software read through an export folder: the folder on the shop computer to watch. Empty: the
+   * folder Tany Connect makes ("Tany Connect" in Documents).
+   */
+  exportFolder?: string
   /** The voucher type online sales become, usually "Sales". */
   voucherType?: string
   /** Put before Tany's order code to make the bill number, like "TNY-". */
@@ -70,6 +75,9 @@ export type ErpDeviceDetected = {
   ledgers?: string[]
   godowns?: string[]
   voucherTypes?: string[]
+  /** Export-folder software: the folder being watched, and the last file read from it. */
+  exportFolder?: string
+  lastFile?: { name: string; at: string; rows: number } | null
   /** Short, secret-free problem the computer reports, shown to the owner. */
   problem?: string | null
 }
