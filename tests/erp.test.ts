@@ -7,9 +7,10 @@ import { isZohoAccountsServer, zohoAdapter } from "../lib/erp/adapters/zoho"
 import { buildMatchIndex, matchItem, newShopItem, pendingUnits, planItemUpdate, type ShopItem } from "../lib/erp/apply"
 import { nextAction } from "../lib/erp/api-orders"
 import { cleanDetected, newUserCode, normalizeUserCode } from "../lib/erp/devices"
+import { desktopRowsToItems, findHeadingRow, reportNumber } from "../lib/erp/desktop-file"
 import { stockGodownsInEffect } from "../lib/erp/godowns"
 import { checkPublicUrl, toRupees, toUnits } from "../lib/erp/http"
-import { ERP_PROFILES, ERP_PROVIDERS, parseErpInput } from "../lib/erp/profiles"
+import { AGENT_PROVIDERS, ERP_PROFILES, ERP_PROVIDERS, agentReader, parseErpInput } from "../lib/erp/profiles"
 import { ErpError, type AdapterContext } from "../lib/erp/types"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -180,7 +181,7 @@ describe("the stock rule: the ERP's number minus what was sold online and not ye
 describe("connect form", () => {
   it("lists ten or more ERPs, with the phase 1 ones live", () => {
     expect(ERP_PROVIDERS.length).toBeGreaterThanOrEqual(12)
-    expect(ERP_PROVIDERS.filter((p) => ERP_PROFILES[p].availability === "live").sort()).toEqual(["erpnext", "feed", "odoo", "tally", "tany_api", "zoho_books", "zoho_inventory"])
+    expect(ERP_PROVIDERS.filter((p) => ERP_PROFILES[p].availability === "live").sort()).toEqual(["busy", "desktop_file", "erpnext", "feed", "marg", "odoo", "tally", "tany_api", "zoho_books", "zoho_inventory"])
   })
   it("checks required fields and https links, and trims", () => {
     expect(parseErpInput({ provider: "erpnext", credentials: { siteUrl: "https://a.erpnext.com/", apiKey: " k ", apiSecret: "s" } })).toEqual({ ok: true, provider: "erpnext", credentials: { siteUrl: "https://a.erpnext.com", apiKey: "k", apiSecret: "s" } })
@@ -355,5 +356,51 @@ describe("Tany Connect: which godowns online stock comes from", () => {
     expect(stockGodownsInEffect({ godown: "Shop" })).toEqual(["Shop"])
     expect(stockGodownsInEffect({ stockGodowns: [""] })).toEqual([])
     expect(stockGodownsInEffect(undefined)).toEqual([])
+  })
+})
+
+describe("Tany Connect: stock reports from Busy, Marg and other software", () => {
+  it("offers every desktop program through Tany Connect; only Tally books orders", () => {
+    expect(AGENT_PROVIDERS).toEqual(["tally", "busy", "marg", "desktop_file"])
+    for (const p of AGENT_PROVIDERS) {
+      expect(ERP_PROVIDERS).toContain(p)
+      expect(ERP_PROFILES[p]).toMatchObject({ availability: "live", route: "desktop" })
+    }
+    expect(AGENT_PROVIDERS.filter((p) => agentReader(p) === "tally")).toEqual(["tally"])
+    expect(AGENT_PROVIDERS.filter((p) => ERP_PROFILES[p].pushesOrders)).toEqual(["tally"])
+  })
+
+  it("reads the number at the start of a report cell", () => {
+    expect(reportNumber("36.000 Pcs")).toBe("36.000")
+    expect(reportNumber("₹ 1,250.50")).toBe("1250.50")
+    expect(reportNumber("(5)")).toBe("-5")
+    expect(reportNumber("-3 Nos")).toBe("-3")
+    expect(reportNumber("Nil")).toBe("")
+    expect(reportNumber("")).toBe("")
+  })
+
+  it("finds the headings under the report title, skips groups and totals, and reads units off numbers", () => {
+    const rows = [
+      ["Sri Ganesh Traders", "", "", ""],
+      ["Stock Status as on 10-12-2026", "", "", ""],
+      ["", "", "", ""],
+      ["Item Name", "Alias", "Closing Stock", "Rate"],
+      ["Groceries", "", "", ""],
+      ["Sona Masoori Rice 5kg", "RICE5", "36.000 Bag", "420.00"],
+      ["Toor Dal 1kg", "", "(2) Pkt", "155"],
+      ["Sugar 1kg", "SUG1", "60 Pkt", ""],
+      ["Grand Total", "", "94", ""],
+    ]
+    expect(findHeadingRow(rows)).toBe(3)
+    const items = desktopRowsToItems(rows)
+    expect(items.map((i) => [i.code, i.name, i.stock, i.price])).toEqual([
+      ["RICE5", "Sona Masoori Rice 5kg", 36, 420],
+      ["Toor Dal 1kg", "Toor Dal 1kg", 0, 155],
+      ["SUG1", "Sugar 1kg", 60, null],
+    ])
+  })
+
+  it("tells the owner when a file has no headings it understands", () => {
+    expect(() => desktopRowsToItems([["Sri Ganesh Traders"], ["a", "b"], ["c", "d"]])).toThrow(/could not find the headings/)
   })
 })

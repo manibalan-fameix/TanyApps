@@ -25,6 +25,16 @@ func dataDir() string {
 	return filepath.Join(dir, "Tany Connect")
 }
 
+// exportDir is where Busy, Marg and other software save stock reports for Tany Connect: "Tany Connect" in Documents.
+func exportDir() string {
+	docs, err := windows.KnownFolderPath(windows.FOLDERID_Documents, 0)
+	if err != nil {
+		home, _ := os.UserHomeDir()
+		docs = filepath.Join(home, "Documents")
+	}
+	return filepath.Join(docs, "Tany Connect")
+}
+
 // osDescription names the Windows version the way people say it: "Windows 7", "Windows 10 (build 19045)".
 func osDescription() string {
 	v := windows.RtlGetVersion()

@@ -33,7 +33,8 @@ const MAX_ORDER_ATTEMPTS = 5
 
 const pushesOrders = (row: ConnectionRow) => !!adapterFor(row.provider)?.pushOrder && !!erpProfile(row.provider)?.pushesOrders && row.settings.pushOrders !== false
 /** The ERP learns of each order one by one: Tany sends it, or (Tany API, a shop computer) the ERP side fetches it and acknowledges it. */
-const tracksOrders = (row: ConnectionRow) => pushesOrders(row) || row.provider === "tany_api" || (isAgentProvider(row.provider) && row.settings.pushOrders !== false)
+const tracksOrders = (row: ConnectionRow) =>
+  pushesOrders(row) || row.provider === "tany_api" || (isAgentProvider(row.provider) && !!erpProfile(row.provider)?.pushesOrders && row.settings.pushOrders !== false)
 
 /**
  * Units held by online orders the ERP has not counted yet. With order sending on, those are orders since connecting that
@@ -276,6 +277,14 @@ function summary(c: ErpSyncCounts, finished: boolean) {
 }
 
 /** Items pushed through the Tany API: applied like a sync page, against the shop's tany_api connection. */
+/** A push that could not be read (an export file without headings): the owner sees why, and the shop keeps its stock. */
+export async function recordPushFailure(row: ConnectionRow, message: string, trigger: "api" | "agent" = "agent") {
+  const now = new Date()
+  const db = scopedDb(row.dealerId)
+  await db.erpConnections.update({ lastSyncAt: now, lastError: message, updatedAt: now }, eq(erpConnections.id, row.id))
+  await db.erpSyncRuns.insert({ connectionId: row.id, trigger, ok: false, counts: zero(), message, startedAt: now, finishedAt: now })
+}
+
 export async function applyPushedItems(row: ConnectionRow, items: ErpItem[], trigger: "api" | "agent" = "api"): Promise<ErpSyncCounts> {
   const counts = zero()
   const started = new Date()

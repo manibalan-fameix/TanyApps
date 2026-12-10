@@ -35,6 +35,7 @@ type Tally interface {
 type Tany interface {
 	CheckIn(ctx context.Context, version, osName string, d tany.Detected) (tany.CheckInAnswer, error)
 	PushItems(ctx context.Context, items []tany.Item) (tany.PushResult, error)
+	PushRows(ctx context.Context, name string, modified time.Time, rows [][]string) (tany.PushResult, error)
 	PendingOrders(ctx context.Context) ([]tany.Order, error)
 	Ack(ctx context.Context, code, result, erpNumber, reason string) error
 }
@@ -53,6 +54,8 @@ type Status struct {
 	Level    Level
 	Text     string
 	LastSync time.Time
+	// Folder is the export folder, for software read from stock reports (empty for Tally).
+	Folder string
 }
 
 // IST is the shop's date for bills. A fixed zone: old Windows may have no time zone database.
@@ -73,6 +76,9 @@ type Agent struct {
 	// OnStatus is called whenever the status changes.
 	OnStatus func(Status)
 	Now      func() time.Time
+	// Folder is where Busy, Marg and other software save stock reports, unless the owner picks another in Tany. Tany
+	// Connect makes it ("Tany Connect" in Documents).
+	Folder string
 
 	mu        sync.Mutex
 	status    Status
@@ -89,6 +95,12 @@ type Agent struct {
 	// stockNote is a warning about the last stock read that does not stop syncing (the godown could not be read, so totals
 	// were sent). Tany shows it to the owner.
 	stockNote string
+	// Export-folder software: the report last sent (by Report.Key), what Tany was told about it, a problem to show the owner
+	// in Tany, and a warning for the tray only (Tany already shows the reason a report could not be read).
+	fileSent string
+	lastFile *tany.FileSeen
+	fileNote string
+	fileWarn string
 	// failed remembers orders Tany was told could not be booked, so each is reported once, not every half minute. It is
 	// tried again when the owner's choices change, or after failedRetry.
 	failed map[string]failure
@@ -118,6 +130,12 @@ func (a *Agent) logf(format string, args ...any) {
 func (a *Agent) setStatus(level Level, text string, synced bool) {
 	a.mu.Lock()
 	s := Status{Level: level, Text: text, LastSync: a.status.LastSync}
+	if a.settings.Reader == "folder" {
+		s.Folder = a.Folder
+		if f := str(a.settings.ExportFolder); f != "" {
+			s.Folder = f
+		}
+	}
 	if synced {
 		s.LastSync = a.now()
 	}
@@ -165,7 +183,16 @@ func str(p *string) string {
 // to wait before the next round. tany.ErrRemoved means this computer must pair again.
 func (a *Agent) Step(ctx context.Context) (time.Duration, error) {
 	poll := 30 * time.Second
-	d, hard := a.detect(ctx)
+	a.mu.Lock()
+	folder := a.settings.Reader == "folder"
+	a.mu.Unlock()
+	var d tany.Detected
+	var hard bool
+	if folder {
+		d = a.detectFolder()
+	} else {
+		d, hard = a.detect(ctx)
+	}
 	if !a.settings.PullItems {
 		a.stockNote = "" // from settings at the last check-in; stock is not being read
 	}
@@ -194,6 +221,9 @@ func (a *Agent) Step(ctx context.Context) (time.Duration, error) {
 	if answer.Paused {
 		a.setStatus(Warn, "Paused in Tany", false)
 		return poll, nil
+	}
+	if answer.Settings.Reader == "folder" {
+		return a.stepFolder(ctx, poll, answer.Settings, force)
 	}
 	if !d.Reachable {
 		a.setStatus(Bad, "Tally is not open, or its connection (port 9000) is off", false)

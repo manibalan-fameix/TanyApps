@@ -2,14 +2,16 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState, useTransition } from "react"
+import { useState, useSyncExternalStore, useTransition } from "react"
 
 import { approveErpDevice, denyErpDevice } from "@/app/(admin)/(shell)/settings/erp/actions"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { PairingView } from "@/lib/erp/devices"
+import { AGENT_PROVIDERS, ERP_PROFILES, agentReader, isAgentProvider, type AgentProvider } from "@/lib/erp/profiles"
 import { toast } from "@/lib/toast"
 
 import { ErpMark } from "./erp-mark"
@@ -19,6 +21,11 @@ const formatCode = (v: string) => {
   const raw = v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)
   return raw.length > 4 ? `${raw.slice(0, 4)}-${raw.slice(4)}` : raw
 }
+
+/** The software the owner last opened in the connect sheet, so the approval page can start with it. */
+export const SOFTWARE_HINT_KEY = "tany-connect-software"
+
+const noSubscribe = () => () => {}
 
 /** "Got a code? Enter it": for an owner who approves from another device, like their phone. */
 export function EnterCodeForm({ initial = "" }: { initial?: string }) {
@@ -46,8 +53,14 @@ export function EnterCodeForm({ initial = "" }: { initial?: string }) {
  * it and the browser opened by itself) it is one press. From anywhere else, the owner types the code from the computer's
  * screen, so a link someone sent cannot connect a stranger's computer to the shop.
  */
-export function PairApproval({ code, pairing, shopName, replacing, replacesComputer }: { code: string; pairing: PairingView | null; shopName: string; replacing: string | null; replacesComputer: boolean }) {
+export function PairApproval({ code, pairing, shopName, current, replacesComputer }: { code: string; pairing: PairingView | null; shopName: string; current: { provider: string; label: string; agent: AgentProvider | null } | null; replacesComputer: boolean }) {
   const router = useRouter()
+  // Without a shop computer yet, start from the software the owner picked in the connect sheet (null while rendering on the server).
+  const hint = useSyncExternalStore(noSubscribe, () => window.localStorage.getItem(SOFTWARE_HINT_KEY), () => null)
+  const [picked, setSoftware] = useState<AgentProvider | null>(null)
+  const software: AgentProvider = picked ?? current?.agent ?? (hint && isAgentProvider(hint) ? hint : "tally")
+  const label = ERP_PROFILES[software].label
+  const replacing = current && current.provider !== software ? current.label : null
   const [typed, setTyped] = useState("")
   const [done, setDone] = useState<"approved" | "denied" | null>(null)
   const [error, setError] = useState("")
@@ -102,7 +115,7 @@ export function PairApproval({ code, pairing, shopName, replacing, replacesCompu
   const approve = () =>
     start(async () => {
       setError("")
-      const result = await approveErpDevice(pairing.userCode)
+      const result = await approveErpDevice(pairing.userCode, software)
       if (!result.ok) return setError(result.error)
       toast.success(`${result.deviceName} is connected.`)
       setDone("approved")
@@ -117,7 +130,7 @@ export function PairApproval({ code, pairing, shopName, replacing, replacesCompu
   return (
     <div className="grid max-w-xl gap-5" data-testid="erp-pair">
       <div className="flex items-start gap-3">
-        <ErpMark provider="tally" />
+        <ErpMark provider={software} />
         <div className="min-w-0">
           <p className="font-medium">Connect &ldquo;{pairing.deviceName}&rdquo; to {shopName}?</p>
           <p className="mt-0.5 text-sm text-muted-foreground">{[pairing.os, pairing.agentVersion ? `Tany Connect ${pairing.agentVersion}` : ""].filter(Boolean).join(" · ")}</p>
@@ -145,8 +158,26 @@ export function PairApproval({ code, pairing, shopName, replacing, replacesCompu
         </div>
       ) : null}
 
+      <div className="grid gap-1.5">
+        <Label htmlFor="erp-pair-software">Software on that computer</Label>
+        <Select
+          items={AGENT_PROVIDERS.map((p) => ({ value: p, label: ERP_PROFILES[p].label }))}
+          value={software}
+          onValueChange={(v) => { if (v && isAgentProvider(String(v))) setSoftware(String(v) as AgentProvider) }}
+        >
+          <SelectTrigger id="erp-pair-software" className="w-full sm:w-72"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {AGENT_PROVIDERS.map((p) => <SelectItem key={p} value={p}>{ERP_PROFILES[p].label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
       <ul className="grid list-disc gap-1 pl-5 text-sm text-muted-foreground">
-        <li>It reads items, prices and stock from Tally and books accepted online orders as Tally sales bills.</li>
+        {agentReader(software) === "tally" ? (
+          <li>It reads items, prices and stock from Tally and books accepted online orders as Tally sales bills.</li>
+        ) : (
+          <li>It reads items, prices and stock from the stock report {label} saves into a folder on that computer. Online orders are not entered in {label}: bill them there as usual.</li>
+        )}
         <li>It only connects out to Tany. Nothing on the internet can reach your computer.</li>
         <li>You can remove it any time from Settings → ERP & billing software.</li>
       </ul>

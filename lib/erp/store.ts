@@ -7,7 +7,7 @@ import { unscopedDb } from "../db/client"
 import { scopedDb } from "../db/scoped"
 import { erpApiKeys, erpConnections, erpItemLinks, erpOrderExports, erpSyncRuns, menuItems, type ErpConnectionSettings, type ErpDeviceDetected } from "../db/schema"
 import { stockGodownsInEffect } from "./godowns"
-import { AGENT_PROVIDERS, type ErpProvider } from "./profiles"
+import { AGENT_PROVIDERS, agentReader, erpProfile, isAgentProvider, type ErpProvider } from "./profiles"
 import type { Credentials } from "./types"
 
 export type ConnectionRow = typeof erpConnections.$inferSelect
@@ -230,18 +230,25 @@ export async function dealerForApiKey(key: string): Promise<{ dealerId: string; 
 export async function checkInAnswer(row: ConnectionRow, detected: ErpDeviceDetected) {
   const db = scopedDb(row.dealerId)
   const company = row.settings.desktop?.company || detected.company || ""
-  const label = [detected.software || "TallyPrime", company].filter(Boolean).join(" · ").slice(0, 200)
+  const label = [detected.software || erpProfile(row.provider)?.label || "TallyPrime", company].filter(Boolean).join(" · ").slice(0, 200)
   const syncNow = !!row.syncRequestedAt
   if (syncNow || label !== row.accountLabel) await db.erpConnections.update({ accountLabel: label, ...(syncNow ? { syncRequestedAt: null } : {}), updatedAt: new Date() }, eq(erpConnections.id, row.id))
   const s = row.settings
+  const reader = isAgentProvider(row.provider) ? agentReader(row.provider) : "tally"
   return {
     paused: row.status === "paused",
     syncNow,
     /** Seconds between check-ins and between reads of the ERP. */
     pollSeconds: 30,
     settings: {
+      /** Which software the owner chose, and how to read it: Tally's connection, or the newest file in an export folder. */
+      software: row.provider,
+      reader,
+      /** Export-folder software: the folder to watch; null means Tany Connect's own folder in Documents. */
+      exportFolder: s.desktop?.exportFolder || null,
       pullItems: s.pullItems !== false,
-      pushOrders: s.pushOrders !== false,
+      // Orders are only booked where Tany Connect can write them (Tally).
+      pushOrders: reader === "tally" && s.pushOrders !== false,
       safetyStock: s.safetyStock ?? 0,
       company: s.desktop?.company ?? null,
       partyLedger: s.desktop?.partyLedger ?? null,

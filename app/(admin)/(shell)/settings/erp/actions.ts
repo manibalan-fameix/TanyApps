@@ -10,7 +10,7 @@ import { scopedDb } from "@/lib/db/scoped"
 import { adminUrl } from "@/lib/env"
 import { testAndSave } from "@/lib/erp/connect"
 import { approvePairing, denyPairing, removeDevice } from "@/lib/erp/devices"
-import { isAgentProvider, parseErpInput } from "@/lib/erp/profiles"
+import { AGENT_PROVIDERS, isAgentProvider, parseErpInput } from "@/lib/erp/profiles"
 import { createApiKey, disconnectErp, getConnectionRow, requestSync, retryOrderExport, revokeApiKey, rotateWebhookToken, setItemLink, updateErpSettings } from "@/lib/erp/store"
 import { syncConnection } from "@/lib/erp/sync"
 import { ORDER_INDUSTRIES } from "@/lib/verticals"
@@ -81,6 +81,11 @@ const optionsSchema = z.object({
       partyLedger: name,
       salesLedger: name,
       godown: name,
+      exportFolder: z
+        .string()
+        .trim()
+        .max(260)
+        .refine((v) => !/[\u0000-\u001f<>"|?*]/.test(v), "Use a folder path like C:\\Busy\\Exports."),
       stockGodowns: z
         .array(name.min(1))
         .max(50)
@@ -228,16 +233,18 @@ export async function revokeErpApiKey(id: unknown): Promise<Result> {
  * The owner approves a shop computer waiting with this code. The computer collects its own key on its next poll; the owner
  * never sees it. A shop has one computer, so an older one stops working when the new one connects.
  */
-export async function approveErpDevice(code: unknown): Promise<Result<{ deviceName: string }>> {
+export async function approveErpDevice(code: unknown, software: unknown = "tally"): Promise<Result<{ deviceName: string }>> {
   const who = await owner()
   if (!who.ctx) return { ok: false, error: who.error }
   const parsed = z.string().max(20).safeParse(code)
   if (!parsed.success) return { ok: false, error: "Check the code." }
+  const chosen = z.enum(AGENT_PROVIDERS).safeParse(software)
+  if (!chosen.success) return { ok: false, error: "Choose the software on that computer." }
   if (!(await rateLimit(`erp-approve:${who.ctx.user.id}`, 10, 10 * 60_000))) return { ok: false, error: "Too many tries. Wait a few minutes." }
   try {
-    const result = await approvePairing(who.ctx.dealer.id, who.ctx.user.id, parsed.data)
+    const result = await approvePairing(who.ctx.dealer.id, who.ctx.user.id, parsed.data, chosen.data)
     if (!result.ok) return result
-    await audit(scopedDb(who.ctx.dealer.id), { actorType: "user", actorId: who.ctx.user.id, action: "erp.device_approved", entity: "erp_device", entityId: who.ctx.dealer.id, diff: { device: result.deviceName } })
+    await audit(scopedDb(who.ctx.dealer.id), { actorType: "user", actorId: who.ctx.user.id, action: "erp.device_approved", entity: "erp_device", entityId: who.ctx.dealer.id, diff: { device: result.deviceName, software: chosen.data } })
     revalidatePath(PATH)
     return { ok: true, deviceName: result.deviceName }
   } catch (error) {
