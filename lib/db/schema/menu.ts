@@ -16,8 +16,8 @@ export const menuCategories = pgTable(
   (t) => [unique("menu_categories_dealer_name_unique").on(t.dealerId, t.name), unique("menu_categories_public_slug_uq").on(t.dealerId, t.publicSlug), index("menu_categories_dealer_idx").on(t.dealerId)],
 )
 
-/** Extra product facts (retail): brand, barcode, HSN, GST %, pack size, shelf life, origin, unit. Shown on the product page. */
-export type MenuItemDetails = { brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string }
+/** Extra product facts (retail): brand, barcode, HSN, GST %, pack size, shelf life, origin, unit. Shown on the product page. `sku` is the shop's item code, set by an ERP sync. */
+export type MenuItemDetails = { sku?: string; brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string }
 
 export type MenuPortion = { label: string; price: number }
 

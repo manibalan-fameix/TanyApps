@@ -5,6 +5,7 @@ import { safeErrorMessage } from "./safe-error"
 import { cronRuns } from "../db/schema"
 import { checkCustomDomainsJob } from "./jobs/check-custom-domains"
 import { createMonthlyOrdersJob } from "./jobs/create-monthly-orders"
+import { erpSyncJob } from "./jobs/erp-sync"
 import { expireTripHoldsJob } from "./jobs/expire-trip-holds"
 import { expireUnpaidOrdersJob } from "./jobs/expire-unpaid-orders"
 import { retryBookingRefundsJob } from "./jobs/retry-booking-refunds"
@@ -34,6 +35,7 @@ export const JOBS: Record<string, Job> = Object.fromEntries(
     createMonthlyOrdersJob,
     sendWhatsAppJob,
     checkCustomDomainsJob,
+    erpSyncJob,
     // Placeholders for the daily (08:00 IST) and monthly (06:00 IST, 1st) triggers, so the whole path is proven end to end.
     // Document-expiry digests, corporate invoices and the like replace these in the phases that build them.
     noop("daily"),

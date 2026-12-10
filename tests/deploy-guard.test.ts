@@ -137,7 +137,7 @@ describe("every step names its environment, and the checks run first", () => {
     const steps = plan("production", "all")
     expect(steps[0]).toBe("bash scripts/predeploy-check.sh production")
     expect(steps.filter((s) => s.startsWith("wrangler deploy")).every((s) => s.endsWith('--env=""'))).toBe(true)
-    expect(steps.map((s) => (s.includes("tracker") ? "tracker" : s.includes("cron") ? "cron" : s.includes("opennext") ? "app" : "check"))).toEqual(["check", "tracker", "app", "app", "cron"])
+    expect(steps.map((s) => (s.includes("tracker") ? "tracker" : s.includes("cron") ? "cron" : s.includes("opennext") ? "app" : "check"))).toEqual(["check", "tracker", "app", "check", "app", "cron"])
   })
   it("one component plans only that component", () => {
     expect(plan("staging", "cron")).toEqual(["bash scripts/predeploy-check.sh staging", "wrangler deploy -c workers/cron/wrangler.jsonc --env staging"])

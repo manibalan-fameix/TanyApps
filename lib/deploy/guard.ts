@@ -209,7 +209,7 @@ export function plan(target: Target, component: Component): string[] {
   const env = target === "staging" ? "--env staging" : '--env=""'
   const steps: Record<Exclude<Component, "all">, string[]> = {
     tracker: [`wrangler deploy -c workers/tracker/wrangler.jsonc ${env}`],
-    app: ["opennextjs-cloudflare build", `opennextjs-cloudflare deploy ${target === "staging" ? "--env staging" : ""}`.trim()],
+    app: ["opennextjs-cloudflare build", "node scripts/check-bundle-secrets.ts", `opennextjs-cloudflare deploy ${target === "staging" ? "--env staging" : ""}`.trim()],
     cron: [`wrangler deploy -c workers/cron/wrangler.jsonc ${env}`],
   }
   const order: Exclude<Component, "all">[] = component === "all" ? ["tracker", "app", "cron"] : [component]

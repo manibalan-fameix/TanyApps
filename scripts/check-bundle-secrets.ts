@@ -6,9 +6,13 @@
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
+import { copy } from "../lib/copy.ts"
 
 const OUT = resolve(process.argv[2] ?? ".open-next")
 const PUBLIC_NAME = /^NEXT_PUBLIC_/
+// A public support address can also be an operator identity. This exception is value-specific:
+// private operator addresses and credentials that happen to equal an email must still be detected.
+const OPERATOR_EMAIL_NAMES = new Set(["SUPER_ADMIN_EMAILS", "CABS_ALLOWED_EMAILS", "STAGING_OWNER_EMAIL"])
 const PATTERNS: [string, RegExp][] = [
   ["private key", /-----BEGIN (?:RSA |EC |)PRIVATE KEY-----/],
   ["live Razorpay key", /rzp_live_[A-Za-z0-9]{8,}/],
@@ -40,6 +44,7 @@ if (process.env.SECRETS_FILE) {
     const m = line.match(/^([A-Z][A-Z0-9_]*)=(.*)$/)
     if (!m || PUBLIC_NAME.test(m[1])) continue
     const v = m[2].trim().replace(/^(['"])(.*)\1$/, "$2")
+    if (OPERATOR_EMAIL_NAMES.has(m[1]) && v === copy.brand.contactEmail) continue
     if (v.length >= 12) values.push([m[1], v])
   }
 }

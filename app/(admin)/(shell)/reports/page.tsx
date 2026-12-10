@@ -12,6 +12,7 @@ import { titleOf } from "@/lib/cars/title"
 import { scopedDb } from "@/lib/db/scoped"
 import { tenantUrl } from "@/lib/env"
 import { cn } from "@/lib/utils"
+import { PageHeader } from "@/components/restaurant/page-header"
 import { getAllVariants } from "@/lib/variants/repo"
 
 export const metadata = { title: "Listing performance" }
@@ -40,11 +41,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="type-page">Listing performance</h1>
-          <p className="text-sm text-muted-foreground">How each car is doing once you share it. Counted from real visits to your showroom link.</p>
-        </div>
+      <PageHeader title="Listing performance" description="How each car is doing once you share it. Counted from real visits to your showroom link.">
         <div className="flex gap-1 rounded-lg border bg-card p-1" role="group" aria-label="Time range">
           {RANGES.map((r) => (
             <Link key={r} href={`/reports?days=${r}`} aria-current={r === days} className={cn(buttonVariants({ size: "sm", variant: r === days ? "default" : "ghost" }))}>
@@ -52,7 +49,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </Link>
           ))}
         </div>
-      </div>
+      </PageHeader>
 
       {!result.ok ? (
         <Alert variant={result.reason === "failed" ? "destructive" : "default"}>
