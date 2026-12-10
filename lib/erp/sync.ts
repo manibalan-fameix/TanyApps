@@ -1,12 +1,14 @@
 import { and, asc, eq, gte, inArray, ne, sql } from "drizzle-orm"
 
+import { billingState, effectivePlanKey } from "../billing/state"
 import { scopedDb } from "../db/scoped"
-import { erpConnections, erpItemLinks, erpOrderExports, menuItems, orders, type ErpSyncCounts } from "../db/schema"
+import { erpConnections, erpItemLinks, erpOrderExports, menuCategories, menuItems, orders, type ErpSyncCounts } from "../db/schema"
+import { catalogueLimit, type PlanKey } from "../plans"
 import { safeErrorMessage } from "../core/safe-error"
 import { adapterFor } from "./adapters"
-import { buildMatchIndex, matchItem, newShopItem, pendingUnits, planItemUpdate, type ShopItem } from "./apply"
+import { buildMatchIndex, categoryNameFor, hasCandidates, matchItem, newShopItem, pendingUnits, planItemUpdate, type ShopItem } from "./apply"
 import { erpProfile, isAgentProvider } from "./profiles"
-import { readCredentials, writeCredentials, type ConnectionRow } from "./store"
+import { connectionShop, readCredentials, writeCredentials, type ConnectionRow } from "./store"
 import { ErpError, type AdapterContext, type ErpItem, type ErpOrder } from "./types"
 
 export type SyncTrigger = "schedule" | "webhook" | "manual" | "api" | "agent"
@@ -53,6 +55,39 @@ async function heldUnits(row: ConnectionRow, baselineAt: Date): Promise<Map<stri
 }
 
 /** Applies one page of ERP items to the shop. Returns what changed. */
+/**
+ * Adds products for new ERP items: within the plan's product limit and only while the shop has access, each in the category
+ * named after its ERP group (made when missing). Set up once per sync, on the first new item.
+ */
+async function productMaker(row: ConnectionRow) {
+  const db = scopedDb(row.dealerId)
+  const dealer = await connectionShop(row)
+  const limit = dealer ? catalogueLimit(dealer.industry, effectivePlanKey(dealer) as PlanKey) : 0
+  const access = dealer ? billingState(dealer).hasAccess : false
+  let count = await db.menuItems.count()
+  const categories = new Map((await db.menuCategories.select()).map((c) => [c.name.toLowerCase(), c.id]))
+  let nextSort = categories.size
+
+  async function categoryFor(group: string | undefined): Promise<string | null> {
+    const name = categoryNameFor(group)
+    if (!name) return null
+    const known = categories.get(name.toLowerCase())
+    if (known) return known
+    const [made] = await db.menuCategories.insert({ name, sortOrder: nextSort++ }).onConflictDoNothing().returning({ id: menuCategories.id })
+    const id = made?.id ?? (await db.menuCategories.select(eq(menuCategories.name, name), { limit: 1 }))[0]?.id ?? null
+    if (id) categories.set(name.toLowerCase(), id)
+    return id
+  }
+
+  /** The new product's id, or null when the plan or the shop's access does not allow another one. */
+  return async (item: ErpItem): Promise<string | null> => {
+    if (!access || (limit !== null && count >= limit)) return null
+    const [made] = await db.menuItems.insert(newShopItem(item, await categoryFor(item.group))).returning({ id: menuItems.id })
+    count++
+    return made.id
+  }
+}
+
 export async function applyItems(row: ConnectionRow, items: ErpItem[], held: Map<string, number>, counts: ErpSyncCounts): Promise<void> {
   if (!items.length) return
   const db = scopedDb(row.dealerId)
@@ -69,18 +104,23 @@ export async function applyItems(row: ConnectionRow, items: ErpItem[], held: Map
   const index = needsMatch ? buildMatchIndex([...shop.values()], new Set((await db.erpItemLinks.select(and(eq(erpItemLinks.connectionId, row.id), sql`${erpItemLinks.itemId} is not null`))).map((l) => l.itemId!))) : null
 
   const now = new Date()
+  let make: Awaited<ReturnType<typeof productMaker>> | null = null
   for (const item of items) {
     let link = links.get(item.externalId)
     let itemId = link?.itemId ?? null
     let matchedBy = link?.matchedBy ?? null
+    let justMade = false
     if (!itemId && !link?.ignored && index) {
       itemId = matchItem(item, index)
       if (itemId) matchedBy = "auto"
-      else if (row.settings.createMissing) {
-        const [made] = await db.menuItems.insert(newShopItem(item)).returning({ id: menuItems.id })
-        itemId = made.id
-        matchedBy = "created"
-        counts.created++
+      else if (row.settings.createMissing !== false && !hasCandidates(item, index)) {
+        make ??= await productMaker(row)
+        itemId = await make(item)
+        if (itemId) {
+          matchedBy = "created"
+          justMade = true
+          counts.created++
+        } else counts.notAdded = (counts.notAdded ?? 0) + 1
       }
     }
     const values = { externalCode: item.code.slice(0, 120), externalName: item.name.slice(0, 200), itemId, matchedBy, lastPrice: item.price ?? null, lastMrp: item.mrp ?? null, lastStock: typeof item.stock === "number" ? item.stock : null, lastSeenAt: now }
@@ -94,10 +134,14 @@ export async function applyItems(row: ConnectionRow, items: ErpItem[], held: Map
       continue
     }
     const current = shop.get(itemId)
-    if (!current || matchedBy === "created") continue
-    const patch = planItemUpdate(current, item, held.get(itemId) ?? 0, row.settings.safetyStock ?? 0)
+    // A product made just now already has the ERP's figures. One made earlier is kept up to date like any other.
+    if (!current || justMade) continue
+    let patch = planItemUpdate(current, item, held.get(itemId) ?? 0, row.settings.safetyStock ?? 0)
+    // Added without a selling price, so kept hidden: it goes live once the ERP gives it one.
+    const goLive = !!current.details.awaitingPrice && (patch?.price ?? current.price) > 0
+    if (goLive) patch = { ...patch, details: { ...(patch?.details ?? current.details), awaitingPrice: undefined } }
     if (!patch) continue
-    await db.menuItems.update(patch, eq(menuItems.id, itemId))
+    await db.menuItems.update(goLive ? { ...patch, published: true } : patch, eq(menuItems.id, itemId))
     if (patch.stockQuantity !== undefined && patch.stockQuantity !== null) {
       const delta = patch.stockQuantity - (current.stockQuantity ?? 0)
       if (delta !== 0) await db.stockAdjustments.insert({ itemId, delta, quantityAfter: patch.stockQuantity, reason: `Synced from ${erpProfile(row.provider)?.label ?? "ERP"}` })
@@ -271,6 +315,7 @@ function summary(c: ErpSyncCounts, finished: boolean) {
   const parts = [`${c.read} item(s) read`, `${c.updated} updated`]
   if (c.created) parts.push(`${c.created} added`)
   if (c.unmatched) parts.push(`${c.unmatched} to match`)
+  if (c.notAdded) parts.push(`${c.notAdded} new item(s) not added: your plan allows no more products`)
   if (c.ordersSent) parts.push(`${c.ordersSent} order(s) sent`)
   if (c.ordersFailed) parts.push(`${c.ordersFailed} order(s) not sent`)
   return parts.join(", ") + (finished ? "" : ". Continuing on the next run.")

@@ -54,6 +54,9 @@ func TestReadsItemsWithTodaysPriceAliasAndGST(t *testing.T) {
 	if rice.Price == nil || *rice.Price != 420 {
 		t.Fatalf("price should be the one in effect today (420), not the future one: %v", rice.Price)
 	}
+	if rice.Group != "Grains" {
+		t.Fatalf("group should be the stock group (PARENT): %q", rice.Group)
+	}
 	if rice.MRP == nil || *rice.MRP != 480 || rice.GST == nil || *rice.GST != 5 || rice.HSN != "1006" {
 		t.Fatalf("mrp/gst/hsn: %+v", rice)
 	}

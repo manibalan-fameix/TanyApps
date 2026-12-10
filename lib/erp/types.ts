@@ -17,6 +17,8 @@ export type ErpItem = {
   unit?: string
   /** False when the ERP marks the item inactive or disabled. */
   active?: boolean
+  /** The ERP's group for the item (a Tally stock group, a report's group heading). A new product goes into the category of this name. */
+  group?: string
 }
 
 export type PullPage = {

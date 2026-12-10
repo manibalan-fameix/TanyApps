@@ -9,7 +9,7 @@ import { ErpError, type ErpAdapter, type ErpItem } from "../types"
  * lists are small), and the cursor holds a fingerprint of the content, so an unchanged file costs one fetch and no writes.
  */
 
-type Column = "code" | "name" | "price" | "mrp" | "stock" | "barcode" | "hsn" | "gst" | "unit"
+type Column = "code" | "name" | "price" | "mrp" | "stock" | "barcode" | "hsn" | "gst" | "unit" | "group"
 
 /** Heading words ERPs and people use for each column, compared after lowercasing and dropping spaces and punctuation. */
 const SYNONYMS: Record<Column, string[]> = {
@@ -22,6 +22,7 @@ const SYNONYMS: Record<Column, string[]> = {
   hsn: ["hsn", "hsncode", "hsnsac", "hsnorsac", "sac"],
   gst: ["gst", "gstrate", "gstpercent", "tax", "taxrate", "taxpercent", "igst", "igstrate"],
   unit: ["unit", "uom", "units", "unitofmeasure", "per"],
+  group: ["group", "category", "stockgroup", "itemgroup", "productgroup", "itemcategory", "productcategory", "department", "under"],
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "")
@@ -123,6 +124,7 @@ export function rowsToItems(rows: string[][], chosen?: ErpConnectionSettings["co
       hsn: cell(r, "hsn") || undefined,
       gst: gst ?? undefined,
       unit: cell(r, "unit") || undefined,
+      group: cell(r, "group") || undefined,
     })
   }
   return items

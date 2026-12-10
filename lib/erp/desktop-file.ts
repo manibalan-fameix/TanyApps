@@ -49,14 +49,21 @@ export function desktopRowsToItems(rows: string[][], chosen?: ErpConnectionSetti
   const cols = mapColumns(heading, chosen)
   const nameAt = cols.name ?? cols.code!
   const numeric = NUMERIC.map((c) => cols[c]).filter((i): i is number => i !== undefined)
+  // Reports without a group column show each group as a heading row above its items: carry that name down to them.
+  const carryGroup = cols.group === undefined
   const body: string[][] = []
+  let group = ""
   for (const raw of rows.slice(at + 1)) {
     const name = (raw[nameAt] ?? "").trim()
     if (!name || TOTAL.test(name)) continue
     const row = raw.map((cell, i) => (numeric.includes(i) ? reportNumber(cell ?? "") : (cell ?? "")))
     // A group heading in a report (a name and no figures at all): not an item.
-    if (numeric.length && numeric.every((i) => !row[i])) continue
-    body.push(row)
+    if (numeric.length && numeric.every((i) => !row[i])) {
+      group = name
+      continue
+    }
+    // Pad short rows so the carried group lands under the added "Group" heading.
+    body.push(carryGroup ? [...row, ...Array(Math.max(0, heading.length - row.length)).fill(""), group] : row)
   }
-  return rowsToItems([heading, ...body], chosen)
+  return rowsToItems(carryGroup ? [[...heading, "Group"], ...body] : [heading, ...body], chosen)
 }

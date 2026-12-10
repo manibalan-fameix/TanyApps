@@ -20,6 +20,8 @@ type Item struct {
 	MRP   *float64
 	GST   *float64
 	HSN   string
+	// Group is the item's stock group ("Primary" when it has none): Tany puts a new product in the category of that name.
+	Group string
 }
 
 var leadingNumber = regexp.MustCompile(`-?\s*[0-9][0-9,]*(?:\.[0-9]+)?`)
@@ -62,7 +64,7 @@ func readItem(n *Node, today time.Time) (Item, bool) {
 	if name == "" {
 		return Item{}, false
 	}
-	item := Item{Name: name, Code: name, Unit: n.Str("BASEUNITS")}
+	item := Item{Name: name, Code: name, Unit: n.Str("BASEUNITS"), Group: strings.TrimSpace(n.Str("PARENT"))}
 	for _, list := range n.Find("NAME.LIST") {
 		all := list.All("NAME")
 		if len(all) > 1 {

@@ -87,6 +87,43 @@ describe.skipIf(!url)("ERP connections (live database)", () => {
     expect(links.filter((l) => !l.itemId).map((l) => l.externalCode)).toEqual(["SUG"])
   })
 
+  it("adds new ERP items live in their group's category, keeps unpriced ones hidden until priced, and keeps them up to date", async () => {
+    const [a, b] = shops
+    const db = scopedDb(a.id)
+    const first = await call(itemsRoute, "POST", "/api/erp/v1/items", a.key, {
+      items: [
+        { code: "TEA250", name: "Tea Powder 250g", price: 140, mrp: 150, stock: 7, gst: 5, unit: "pkt", group: "Beverages" },
+        { code: "FEVI5", name: "Feviquick 5ml", stock: 25, group: "Stationery" },
+      ],
+    })
+    expect(await first.json()).toMatchObject({ created: 2, unmatched: 0 })
+    const named = async (name: string) => (await db.menuItems.select(eq(s.menuItems.name, name)))[0]
+    const categories = new Map((await db.menuCategories.select()).map((c) => [c.id, c.name]))
+    const tea = await named("Tea Powder 250g")
+    expect(tea).toMatchObject({ published: true, price: 140, compareAtPrice: 150, stockQuantity: 7, isAvailable: true, details: { sku: "TEA250", gst: 5, unit: "pkt" } })
+    expect(categories.get(tea.categoryId!)).toBe("Beverages")
+    const fevi = await named("Feviquick 5ml")
+    expect(fevi).toMatchObject({ published: false, price: 0, stockQuantity: 25, details: { awaitingPrice: true } })
+    expect(categories.get(fevi.categoryId!)).toBe("Stationery")
+    // Only shop a was touched.
+    expect(await scopedDb(b.id).menuItems.select(eq(s.menuItems.name, "Tea Powder 250g"))).toHaveLength(0)
+
+    // Later syncs: the unpriced item goes live once priced, and products made earlier get stock updates like any other.
+    await call(itemsRoute, "POST", "/api/erp/v1/items", a.key, { items: [{ code: "FEVI5", name: "Feviquick 5ml", price: 12, stock: 20 }, { code: "TEA250", name: "Tea Powder 250g", stock: 3 }] })
+    const priced = await named("Feviquick 5ml")
+    expect(priced).toMatchObject({ published: true, price: 12, stockQuantity: 20 })
+    expect(priced.details.awaitingPrice).toBeUndefined()
+    expect((await named("Tea Powder 250g")).stockQuantity).toBe(3)
+    expect(await db.menuCategories.select()).toHaveLength(categories.size)
+
+    // Switched off: a new item waits to be matched instead.
+    await unscopedDb.update(s.erpConnections).set({ settings: { pullItems: true, createMissing: false } }).where(eq(s.erpConnections.id, a.connectionId))
+    const off = await call(itemsRoute, "POST", "/api/erp/v1/items", a.key, { items: [{ code: "GLUE", name: "Fevicol 50g", price: 30, stock: 4 }] })
+    expect(await off.json()).toMatchObject({ created: 0, unmatched: 1 })
+    expect(await named("Fevicol 50g")).toBeUndefined()
+    await unscopedDb.update(s.erpConnections).set({ settings: { pullItems: true } }).where(eq(s.erpConnections.id, a.connectionId))
+  })
+
   it("keeps stock sold online aside until the ERP acknowledges the order", async () => {
     const [a, b] = shops
     const db = scopedDb(a.id)

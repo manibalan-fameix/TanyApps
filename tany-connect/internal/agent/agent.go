@@ -368,7 +368,7 @@ func (a *Agent) syncItems(ctx context.Context, company string, force bool) error
 		all[key] = true
 		index[key] = it
 		stock := int(math.Round(it.Stock))
-		out := tany.Item{Code: truncate(it.Code, 120), Name: truncate(it.Name, 200), Price: it.Price, MRP: it.MRP, Stock: &stock, HSN: truncate(it.HSN, 16), GST: it.GST, Unit: truncate(it.Unit, 24)}
+		out := tany.Item{Code: truncate(it.Code, 120), Name: truncate(it.Name, 200), Price: it.Price, MRP: it.MRP, Stock: &stock, HSN: truncate(it.HSN, 16), GST: it.GST, Unit: truncate(it.Unit, 24), Group: groupOf(it.Group)}
 		fp := fingerprint(out)
 		if force || a.State.Fingerprint(key) != fp {
 			changed = append(changed, out)
@@ -693,3 +693,11 @@ var (
 	ErrDenied  = errors.New("the owner pressed \"This wasn't me\" in Tany")
 	ErrExpired = errors.New("the code expired before it was approved")
 )
+
+// groupOf is the stock group Tany is told about: none for Tally's top group, "Primary".
+func groupOf(g string) string {
+	if strings.EqualFold(strings.TrimSpace(g), "primary") {
+		return ""
+	}
+	return truncate(strings.TrimSpace(g), 80)
+}

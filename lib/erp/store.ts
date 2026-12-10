@@ -5,12 +5,35 @@ import { and, asc, desc, eq, inArray, isNull, isNotNull, lt, notInArray, or, sql
 import { decryptJson, encryptJson } from "../crypto"
 import { unscopedDb } from "../db/client"
 import { scopedDb } from "../db/scoped"
-import { erpApiKeys, erpConnections, erpItemLinks, erpOrderExports, erpSyncRuns, menuItems, type ErpConnectionSettings, type ErpDeviceDetected } from "../db/schema"
+import { dealers, erpApiKeys, erpConnections, erpItemLinks, erpOrderExports, erpSyncRuns, menuItems, type ErpConnectionSettings, type ErpDeviceDetected } from "../db/schema"
 import { stockGodownsInEffect } from "./godowns"
 import { AGENT_PROVIDERS, agentReader, erpProfile, isAgentProvider, type ErpProvider } from "./profiles"
 import type { Credentials } from "./types"
 
 export type ConnectionRow = typeof erpConnections.$inferSelect
+
+/**
+ * The plan and billing facts of the shop a connection belongs to, for deciding whether a sync may add products. Reads only that
+ * shop's own row, found by the connection the caller already holds; never any other business's data.
+ */
+export async function connectionShop(row: Pick<ConnectionRow, "dealerId">) {
+  const [shop] = await unscopedDb
+    .select({
+      slug: dealers.slug,
+      industry: dealers.industry,
+      plan: dealers.plan,
+      nextPlan: dealers.nextPlan,
+      nextPlanStartsAt: dealers.nextPlanStartsAt,
+      trialEndsAt: dealers.trialEndsAt,
+      paidThrough: dealers.paidThrough,
+      subscriptionStatus: dealers.subscriptionStatus,
+      cancelRequestedAt: dealers.cancelRequestedAt,
+    })
+    .from(dealers)
+    .where(eq(dealers.id, row.dealerId))
+    .limit(1)
+  return shop ?? null
+}
 
 /** The only thing that means "not set up": the tables are not in this database yet. Anything else surfaces. */
 export const tableMissing = (error: unknown) => ((error as { cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code) === "42P01"
