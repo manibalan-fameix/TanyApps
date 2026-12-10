@@ -71,7 +71,9 @@
         // Businesses' own domains (docs/custom-domains.md). Their CNAME values are <token>.<this>. The token is the secret CUSTOM_DOMAIN_API_TOKEN.
         "CUSTOM_DOMAIN_TARGET": "customers.tanystaging.in",
         // Staging test of custom domains: the demo Motos shop has Pro free until this date (lib/billing/pilot.ts).
-        "PILOT_DEALERS": "demo-motors:pro:2026-12-31"
+        "PILOT_DEALERS": "demo-motors:pro:2026-12-31",
+        // Tany Connect installer for staging (built for app.tanystaging.in), a GitHub pre-release. Shown as the Download button in ERP settings.
+        "TANY_CONNECT_DOWNLOAD_URL": "https://github.com/manibalan-fameix/TanyApps/releases/download/tany-connect-v0.1.5-staging/TanyConnectSetup-0.1.5.exe"
       },
       "analytics_engine_datasets": [
         { "binding": "ANALYTICS", "dataset": "tany_listing_events_staging" },
