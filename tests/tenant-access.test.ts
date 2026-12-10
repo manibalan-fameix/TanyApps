@@ -70,6 +70,12 @@ const RAW_CLIENT_USERS: Record<string, Mode> = {
   // WhatsApp: finds the business a Meta event belongs to, and which businesses have messages due or to tidy. Returns ids and the business's
   // own public name and number; every read and write of messages, orders and customers goes through that business's scopedDb.
   "lib/whatsapp/lookup.ts": "system-sweep",
+  // ERP connections: a webhook link's secret or a Tany API key's hash names the business; the scheduler sweeps connections that are due.
+  // Every read and write of items, orders and links after that goes through the business's scopedDb.
+  "lib/erp/store.ts": "provider-lookup",
+  // Tany Connect: a shop computer's key hash, or its pairing secret, names the business. The pairing table holds no business
+  // data; approval and every later read and write of the computer's row go through the business's scopedDb.
+  "lib/erp/devices.ts": "provider-lookup",
   // platform administration (Tany team): every exported function calls requireSuperAdmin() (enforced in super-admin-guard.test.ts)
   "lib/super/data.ts": "platform-admin",
   "lib/super/queries.ts": "platform-admin",
@@ -129,7 +135,7 @@ describe("scheduled and webhook code resolves a tenant before acting", () => {
 // ---------- entry points ----------
 
 /** Anything that proves who is calling, or which business a request is for, or that the caller is trusted infrastructure. */
-const GUARD = /(getDealerContext|industrySession|requireIndustry|tenantContext|tenantFrom|requireSuperAdmin|superAdminActor|currentCustomer|customerFromToken|readRiderSession|currentRider|\bauth\(\)|secretsMatch|verifyWebhookSignature|verifyTicket|signTicket|resolveLoginHost|\bowner\(\)|ownerDealerId|\bopen\(|\bdealer\(\)|\brestaurant\(\)|\bwho\(\)|\bcars?\(\)|\bsession\(\)|\bctx\(\)|getBusiness|requireOwner|prepare\(|prepareManual\()/
+const GUARD = /(getDealerContext|industrySession|requireIndustry|tenantContext|tenantFrom|requireSuperAdmin|superAdminActor|currentCustomer|customerFromToken|readRiderSession|currentRider|\bauth\(\)|secretsMatch|verifyWebhookSignature|verifyTicket|signTicket|resolveLoginHost|\bowner\(\)|ownerDealerId|\bopen\(|\bdealer\(\)|\brestaurant\(\)|\bwho\(\)|\bcars?\(\)|\bsession\(\)|\bctx\(\)|getBusiness|requireOwner|prepare\(|prepareManual\(|apiCaller\(|connectionForWebhook\()/
 
 describe("route handlers", () => {
   /** Route handlers that are intentionally reachable without a session, with the control that bounds them. */
@@ -141,6 +147,8 @@ describe("route handlers", () => {
     "app/api/t/auth/logout/route.ts": "ends the caller's own session",
     "app/api/t/media/[...key]/route.ts": "local-disk media in development only (404 when R2 is configured)",
     "app/api/t/catalogue/route.ts": "bounded selected-product lookup, host-scoped and publication-filtered",
+    "app/api/erp/v1/agent/pair/route.ts": "Tany Connect asks to join a shop; per-IP limited, stores a code and a secret's hash only, belongs to no business until the owner approves",
+    "app/api/erp/v1/agent/pair/poll/route.ts": "Tany Connect collects its key; only the holder of the 256-bit pairing secret, once, after the owner approved; per-IP limited",
     "app/api/t/track/route.ts": "public view counter; tenant from host, rate limited",
     "app/api/t/campaign/route.ts": "public campaign visit counter; tenant from host, rate limited, only a known campaign of that business is counted",
     "app/api/t/csp-report/route.ts": "receives browser CSP reports; size-capped, rate limited, logs origins only",

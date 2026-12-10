@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
-import { CrownIcon, Search01Icon } from "@hugeicons/core-free-icons"
+import { CrownIcon, Notification01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { AdminBreadcrumb } from "@/components/admin/admin-breadcrumb"
@@ -37,6 +37,7 @@ export function AdminTopBar({
   switcher,
   showUpgrade,
   orderAlerts,
+  newLeads = null,
 }: {
   industry?: IndustryKey
   dealerName: string
@@ -45,6 +46,8 @@ export function AdminTopBar({
   switcher?: { active: BusinessSummary; businesses: BusinessSummary[]; addable: IndustryKey[]; planLabel: string }
   showUpgrade: boolean
   orderAlerts: boolean
+  /** Showrooms: enquiries still marked new. Null hides the bell. */
+  newLeads?: number | null
 }) {
   return (
     <div className="flex h-(--header-height) w-full items-center gap-1 px-4 md:pr-4 md:pl-2">
@@ -78,12 +81,31 @@ export function AdminTopBar({
           <PageSearch industry={industry} />
         </div>
         {orderAlerts ? <OrderAlertsBell /> : null}
+        {newLeads !== null ? <LeadsBell count={newLeads} /> : null}
         <ThemeToggle />
         <div className="ml-2 hidden items-center md:flex">
           <NavUser variant="avatar" user={user} />
         </div>
       </div>
     </div>
+  )
+}
+
+/** The showroom's bell: the retail order bell's look, pointing at the leads that are still new. */
+function LeadsBell({ count }: { count: number }) {
+  return (
+    <Link
+      href="/leads"
+      aria-label={count ? `Leads (${count} new)` : "Leads"}
+      className="relative inline-flex size-9 items-center justify-center rounded-full hover:bg-muted"
+    >
+      <HugeiconsIcon icon={Notification01Icon} strokeWidth={2} className="size-5" />
+      {count > 0 ? (
+        <span className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">
+          {count > 99 ? "99+" : count}
+        </span>
+      ) : null}
+    </Link>
   )
 }
 

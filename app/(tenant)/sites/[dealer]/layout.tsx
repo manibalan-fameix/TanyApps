@@ -6,6 +6,8 @@ import type { Viewport } from "next"
 import { notFound } from "next/navigation"
 
 import { CabsShell } from "@/components/cabs/tenant/shell"
+import { ShowroomShell } from "@/components/motos/store/shell"
+import { loadShowroomListing } from "@/lib/cars/storefront"
 import { StoreShell } from "@/components/restaurant/store/shell"
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { Toaster } from "@/components/ui/toaster"
@@ -87,6 +89,8 @@ export default async function TenantLayout({
           <StoreShell dealer={dealer}>{children}</StoreShell>
         ) : vertical.key === "cabs" ? (
           <CabsShell dealer={dealer} lang={await currentLang()} signedIn={Boolean(await currentCustomer(dealer.id))}>{children}</CabsShell>
+        ) : vertical.key === "motors" ? (
+          <ShowroomShell dealer={dealer} listing={await loadShowroomListing(dealer.id)}>{children}</ShowroomShell>
         ) : (
           children
         )}

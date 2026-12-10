@@ -2,6 +2,9 @@ import type { IconSvgElement } from "@hugeicons/react"
 import {
   Calendar03Icon,
   Car01Icon,
+  CheckmarkBadge01Icon,
+  DocumentValidationIcon,
+  KanbanIcon,
   ChartLineData01Icon,
   Home01Icon,
   HelpCircleIcon,
@@ -98,6 +101,37 @@ const settingsFor = (industry: IndustryKey) => ({
 })
 
 /**
+ * Sidebar for car showrooms, in the retail layout: labelled sections of flat links, with only Settings opening a sub-list.
+ * Built from the same pages as `navMain`, so page titles and placeholders stay as they were.
+ */
+export const navMotorsGroups: NavGroup[] = [
+  {
+    label: "Main",
+    items: [
+      { title: n.dashboard, url: "/dashboard", icon: DashboardSquare01Icon },
+      { title: SHARE_TITLE, url: "/campaigns", icon: Megaphone01Icon },
+    ],
+  },
+  {
+    label: "Inventory",
+    items: [
+      { title: n.allCars, url: "/cars", icon: Car01Icon },
+      { title: n.soldCars, url: "/cars/sold", icon: CheckmarkBadge01Icon },
+    ],
+  },
+  {
+    label: "Customers",
+    items: [
+      { title: n.allLeads, url: "/leads", icon: UserMultiple02Icon },
+      { title: n.pipeline, url: "/leads/pipeline", icon: KanbanIcon },
+      { title: n.transfers, url: "/transfers", icon: DocumentValidationIcon },
+    ],
+  },
+  { label: "Insights", items: [{ title: n.reports, url: "/reports", icon: ChartLineData01Icon }] },
+  { label: "System", items: [settingsFor("motors")] },
+]
+
+/**
  * Sidebar for restaurants: the same seven sections as the Lala Sweets admin (Main, Catalog, Delivery, Customers,
  * Payments, Insights, System). Only Settings opens a sub-list, because TanyApps's settings are shared with every industry.
  */
@@ -173,13 +207,20 @@ export const navRestaurant: NavMainItem[] = navRestaurantGroups.flatMap((g) => g
  * Sidebar for retail shops: the restaurant sections with shop wording, and no table bookings. Derived, so a page added to the
  * ordering admin shows up for both products.
  */
+/** TanyRetail only: connecting the shop's ERP or billing software, listed right after Ordering. */
+const withErp = (items: NonNullable<NavMainItem["items"]>) => {
+  const at = items.findIndex((s) => s.url === "/settings/ordering")
+  const erp = { title: "ERP & billing", url: "/settings/erp" }
+  return at < 0 ? [...items, erp] : [...items.slice(0, at + 1), erp, ...items.slice(at + 1)]
+}
+
 export const navRetailGroups: NavGroup[] = navRestaurantGroups.map((g) => ({
   ...g,
   items: g.items
     .filter((i) => i.url !== "/table-bookings")
     .map((i) => (i.url === "/menu" ? { ...i, title: "Products", icon: Store01Icon } : i))
     .map((i) => (i.url === "/monthly" ? { ...i, title: "Monthly groceries" } : i))
-    .map((i) => (i.url === "/settings" ? { ...i, items: i.items!.filter((s) => s.url !== "/settings/domain" || offersCustomDomain("retail")) } : i)),
+    .map((i) => (i.url === "/settings" ? { ...i, items: withErp(i.items!.filter((s) => s.url !== "/settings/domain" || offersCustomDomain("retail"))) } : i)),
 }))
 export const navRetail: NavMainItem[] = navRetailGroups.flatMap((g) => g.items)
 
@@ -241,7 +282,7 @@ export type AdminNavSpec = {
 
 export const ADMIN_NAV: Record<IndustryKey, AdminNavSpec> = {
   motors: {
-    groups: null,
+    groups: navMotorsGroups,
     items: navMain,
     showRecentCars: true,
     addItem: { href: "/cars/new", label: n.addCar },

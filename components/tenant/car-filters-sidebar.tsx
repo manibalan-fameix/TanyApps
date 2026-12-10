@@ -235,7 +235,7 @@ export function CarFiltersSidebar({
   return (
     <Sidebar
       collapsible="offcanvas"
-      className="top-14 h-[calc(100svh-3.5rem)] lg:top-16 lg:h-[calc(100svh-4rem)]"
+      className="top-(--showroom-top) h-[calc(100svh-var(--showroom-top))]"
     >
       <div className="flex items-center justify-between gap-3 border-b border-sidebar-border px-4 py-3">
         <span className="flex items-center gap-2 text-sm font-semibold text-sidebar-foreground">

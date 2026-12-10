@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 
 import { AdminMobileNav } from "@/components/admin/mobile-nav"
 import { AdminTopBar } from "@/components/admin/top-bar"
-import { sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 
 import { OrderAlertsProvider } from "@/components/restaurant/order-alerts"
 import { PullToRefresh } from "@/components/pull-to-refresh"
@@ -15,7 +15,7 @@ import { addableProducts } from "@/lib/auth/businesses"
 import { copy } from "@/lib/copy"
 import { getDealerContext } from "@/lib/auth/context"
 import { recentCarLabel } from "@/lib/cars/title"
-import { cars } from "@/lib/db/schema"
+import { cars, leads } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { siteUrl } from "@/lib/tenant/domains"
 import Link from "next/link"
@@ -84,6 +84,13 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   }
 
   const restaurant = ctx.status === "ok" && isOrderIndustry(ctx.dealer.industry)
+  // Showrooms get a bell too: it counts enquiries nobody has picked up yet. Only the number leaves the server.
+  const newLeads =
+    ctx.status === "ok" && ctx.dealer.industry === "motors"
+      ? ctx.dealerInDb
+        ? await scopedDb(ctx.dealer.id).leads.count(eq(leads.status, "new")).catch(() => 0)
+        : 0
+      : null
   const switcher =
     ctx.status === "ok" && ctx.businesses
       ? {
@@ -108,6 +115,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           switcher={switcher ? { ...switcher, planLabel } : undefined}
           showUpgrade={billing?.phase === "free" || billing?.phase === "trial"}
           orderAlerts={restaurant}
+          newLeads={newLeads}
         />
       </header>
       <div className="flex flex-1">

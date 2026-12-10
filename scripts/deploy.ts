@@ -78,7 +78,11 @@ if (parsed.dryRun) {
 for (const s of steps) {
   console.log(`\n$ ${s}`)
   const [cmd, ...args] = s.split(" ")
-  const r = spawnSync(cmd === "bash" ? "bash" : "pnpm", cmd === "bash" ? args : ["exec", cmd, ...args.map((a) => (a === '--env=""' ? "--env=" : a))], { stdio: "inherit" })
+  const r = spawnSync(cmd === "bash" ? "bash" : "pnpm", cmd === "bash" ? args : ["exec", cmd, ...args.map((a) => (a === '--env=""' ? "--env=" : a))], {
+    stdio: "inherit",
+    // Pass only the approved path, never credential values. Keep secrets outside the build directory.
+    env: { ...process.env, TANY_DEPLOY_SECRETS_FILE: envFile!, SECRETS_FILE: envFile! },
+  })
   if (r.status !== 0) {
     console.error(`\nStopped: "${s}" failed. Later steps were not run.`)
     process.exit(r.status ?? 1)

@@ -1,0 +1,51 @@
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+
+import { SettingsPage } from "@/components/settings/settings-page"
+import { PairApproval } from "@/components/settings/erp/erp-pair"
+import { getDealerContext } from "@/lib/auth/context"
+import { clientIp } from "@/lib/core/client-ip"
+import { hasOtherDevice, viewPairing } from "@/lib/erp/devices"
+import { ERP_PROFILES } from "@/lib/erp/profiles"
+import { getErpConnection, tableMissing } from "@/lib/erp/store"
+import { ORDER_INDUSTRIES } from "@/lib/verticals"
+
+export const metadata = { title: "Connect a shop computer" }
+export const dynamic = "force-dynamic"
+
+const TITLE = "Connect a shop computer"
+const DESCRIPTION = "Tany Connect on your shop computer keeps Tally and your online shop in step."
+
+/**
+ * Where Tany Connect sends the owner: /settings/erp/pair?code=ACDE-2347. Shows which computer is asking and whether it is on
+ * the owner's own network, and approves it for this shop. Owners only.
+ */
+export default async function PairPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const ctx = await getDealerContext()
+  if (ctx.status !== "ok") redirect("/login")
+  const { code } = await searchParams
+
+  const stop = (text: string) => <SettingsPage title={TITLE} description={DESCRIPTION}><p className="text-sm text-muted-foreground">{text}</p></SettingsPage>
+  if (!ctx.dealerInDb) return stop("Not available in the local demo account.")
+  if (!(ORDER_INDUSTRIES as readonly string[]).includes(ctx.dealer.industry)) return stop("Tany Connect is for shops that sell products. Switch to your shop first.")
+  if (ctx.role !== "owner") return stop("Only the owner can connect a shop computer. Ask the owner to open this page.")
+
+  let pairing = null
+  let replacing: string | null = null
+  let replacesComputer = false
+  try {
+    pairing = code ? await viewPairing(code, clientIp(await headers())) : null
+    const { connection } = await getErpConnection(ctx.dealer.id)
+    replacing = connection && connection.provider !== "tally" ? ERP_PROFILES[connection.provider].label : null
+    replacesComputer = await hasOtherDevice(ctx.dealer.id)
+  } catch (error) {
+    if (tableMissing(error)) return stop("Shop computers need a database update (migration 0057) before they can connect here.")
+    throw error
+  }
+
+  return (
+    <SettingsPage title={TITLE} description={DESCRIPTION}>
+      <PairApproval code={code ?? ""} pairing={pairing} shopName={ctx.dealer.displayName} replacing={replacing} replacesComputer={replacesComputer} />
+    </SettingsPage>
+  )
+}

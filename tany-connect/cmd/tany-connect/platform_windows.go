@@ -1,0 +1,117 @@
+//go:build windows
+
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+)
+
+const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
+const runValue = "Tany Connect"
+
+var instance windows.Handle
+
+func dataDir() string {
+	dir, err := os.UserConfigDir() // %APPDATA%
+	if err != nil {
+		dir = os.TempDir()
+	}
+	return filepath.Join(dir, "Tany Connect")
+}
+
+// osDescription names the Windows version the way people say it: "Windows 7", "Windows 10 (build 19045)".
+func osDescription() string {
+	v := windows.RtlGetVersion()
+	name := fmt.Sprintf("Windows %d.%d", v.MajorVersion, v.MinorVersion)
+	switch {
+	case v.MajorVersion == 6 && v.MinorVersion == 1:
+		name = "Windows 7"
+	case v.MajorVersion == 6 && v.MinorVersion == 2:
+		name = "Windows 8"
+	case v.MajorVersion == 6 && v.MinorVersion == 3:
+		name = "Windows 8.1"
+	case v.MajorVersion == 10 && v.BuildNumber >= 22000:
+		name = "Windows 11"
+	case v.MajorVersion == 10:
+		name = "Windows 10"
+	}
+	return fmt.Sprintf("%s (build %d)", name, v.BuildNumber)
+}
+
+func messageBox(title, text string, flags uint32) {
+	t, _ := windows.UTF16PtrFromString(title)
+	m, _ := windows.UTF16PtrFromString(text)
+	_, _ = windows.MessageBox(0, m, t, flags|windows.MB_SETFOREGROUND|windows.MB_TOPMOST)
+}
+
+func fatal(msg string) {
+	messageBox("Tany Connect", msg, windows.MB_ICONERROR)
+	os.Exit(1)
+}
+
+func openURL(url string) {
+	verb, _ := windows.UTF16PtrFromString("open")
+	target, _ := windows.UTF16PtrFromString(url)
+	_ = windows.ShellExecute(0, verb, target, nil, nil, windows.SW_SHOWNORMAL)
+}
+
+// singleInstance is false when Tany Connect is already running for this user.
+func singleInstance() bool {
+	name, _ := windows.UTF16PtrFromString(`Local\TanyConnectSingleInstance`)
+	h, err := windows.CreateMutex(nil, false, name)
+	if err == windows.ERROR_ALREADY_EXISTS {
+		if h != 0 {
+			_ = windows.CloseHandle(h)
+		}
+		return false
+	}
+	instance = h
+	return true
+}
+
+func restart(exe string) {
+	if instance != 0 {
+		_ = windows.CloseHandle(instance)
+	}
+	_ = exec.Command(exe).Start()
+	os.Exit(0)
+}
+
+// startsWithWindows says whether Tany Connect is in this user's startup list.
+func startsWithWindows(exe string) bool {
+	k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	defer k.Close()
+	v, _, err := k.GetStringValue(runValue)
+	return err == nil && v != ""
+}
+
+func setStartsWithWindows(exe string, on bool) error {
+	k, _, err := registry.CreateKey(registry.CURRENT_USER, runKey, registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer k.Close()
+	if on {
+		return k.SetStringValue(runValue, `"`+exe+`"`)
+	}
+	if err := k.DeleteValue(runValue); err != nil && err != registry.ErrNotExist {
+		return err
+	}
+	return nil
+}
+
+func newUI(console bool) UI {
+	if console {
+		return &consoleUI{}
+	}
+	return &trayUI{}
+}
