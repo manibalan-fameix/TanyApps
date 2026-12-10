@@ -97,13 +97,15 @@ fi
 gh release upload "$UPDATES_TAG" --repo "$REPO" --clobber "$out/TanyConnectSetup.exe"
 gh release upload "$UPDATES_TAG" --repo "$REPO" --clobber "$out/latest.json"
 
-# A just-created release can take a minute or two before GitHub serves its files.
-for try in $(seq 1 18); do
-  curl -fsSL "$UPDATE_URL" -o "$out/latest.check.json" 2>/dev/null && break
-  [[ $try == 18 ]] && { echo "latest.json was uploaded but GitHub is not serving it yet; check $UPDATE_URL"; exit 1; }
+# GitHub can take a minute or two to serve a new release's files, and keeps serving a replaced file for a while.
+for try in $(seq 1 30); do
+  if curl -fsSL "$UPDATE_URL" -o "$out/latest.check.json" 2>/dev/null &&
+     "$GO" run ./cmd/release-tool verify -pub release.pub -channel "$TANY_BASE" -version "$VERSION" -dist dist "$out/latest.check.json" 2>/dev/null; then
+    break
+  fi
+  [[ $try == 30 ]] && { echo "latest.json was uploaded but GitHub still serves an older one; check $UPDATE_URL"; exit 1; }
   sleep 10
 done
-"$GO" run ./cmd/release-tool verify -pub release.pub -channel "$TANY_BASE" -version "$VERSION" -dist dist "$out/latest.check.json"
 echo
 echo "Published $VERSION to $CHANNEL."
 echo "  Update manifest: $UPDATE_URL"
