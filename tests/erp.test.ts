@@ -8,6 +8,7 @@ import { buildMatchIndex, categoryNameFor, hasCandidates, matchItem, newShopItem
 import { nextAction } from "../lib/erp/api-orders"
 import { cleanDetected, newUserCode, normalizeUserCode } from "../lib/erp/devices"
 import { desktopRowsToItems, findHeadingRow, reportNumber } from "../lib/erp/desktop-file"
+import { connectDownloads, windowsKind } from "../lib/erp/downloads"
 import { stockGodownsInEffect } from "../lib/erp/godowns"
 import { checkPublicUrl, toRupees, toUnits } from "../lib/erp/http"
 import { AGENT_PROVIDERS, ERP_PROFILES, ERP_PROVIDERS, agentReader, parseErpInput } from "../lib/erp/profiles"
@@ -430,5 +431,28 @@ describe("Tany Connect: stock reports from Busy, Marg and other software", () =>
 
   it("tells the owner when a file has no headings it understands", () => {
     expect(() => desktopRowsToItems([["Sri Ganesh Traders"], ["a", "b"], ["c", "d"]])).toThrow(/could not find the headings/)
+  })
+})
+
+describe("Tany Connect download", () => {
+  const win11 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+  const win7 = "Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0 Safari/537.36"
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+
+  it("tells Windows 10 and 11 from Windows 7 and 8, and anything else", () => {
+    expect(windowsKind(win11)).toBe("new")
+    expect(windowsKind(win7)).toBe("old")
+    expect(windowsKind("Mozilla/5.0 (Windows NT 6.3; WOW64)")).toBe("old")
+    expect(windowsKind(mac)).toBe("other")
+    expect(windowsKind(null)).toBe("other")
+  })
+
+  it("offers the Store listing only from apps.microsoft.com, and the installer only over https", () => {
+    const env = { TANY_CONNECT_DOWNLOAD_URL: "https://github.com/x/releases/download/a/TanyConnectSetup.exe", TANY_CONNECT_STORE_URL: "https://apps.microsoft.com/detail/9ABCDEF12345" }
+    expect(connectDownloads(env, win11)).toEqual({ installer: env.TANY_CONNECT_DOWNLOAD_URL, store: env.TANY_CONNECT_STORE_URL, windows: "new" })
+    expect(connectDownloads({ ...env, TANY_CONNECT_STORE_URL: "https://evil.example/detail/9ABC" }, win11).store).toBeNull()
+    expect(connectDownloads({ ...env, TANY_CONNECT_STORE_URL: "ms-windows-store://pdp/?productid=9ABC" }, win11).store).toBeNull()
+    expect(connectDownloads({ TANY_CONNECT_DOWNLOAD_URL: "http://example.com/setup.exe", NODE_ENV: "production" }, win7)).toEqual({ installer: null, store: null, windows: "old" })
+    expect(connectDownloads({ TANY_CONNECT_DOWNLOAD_URL: "http://127.0.0.1:8765/setup.exe", NODE_ENV: "development" }, mac).installer).toBe("http://127.0.0.1:8765/setup.exe")
   })
 })

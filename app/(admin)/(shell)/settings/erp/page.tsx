@@ -1,4 +1,5 @@
 import { asc, inArray } from "drizzle-orm"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { SettingsPage } from "@/components/settings/settings-page"
@@ -6,6 +7,7 @@ import { ConnectionPanel, ErpCatalogue } from "@/components/settings/erp/erp-con
 import { ApiKeysPanel, ItemLinksTable, OrderExportsTable, SyncHistoryTable } from "@/components/settings/erp/erp-tables"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { getDealerContext } from "@/lib/auth/context"
+import { connectDownloads } from "@/lib/erp/downloads"
 import { scopedDb } from "@/lib/db/scoped"
 import { menuItems, orders } from "@/lib/db/schema"
 import { adminUrl } from "@/lib/env"
@@ -64,7 +66,7 @@ export default async function ErpSettingsPage({ searchParams }: { searchParams: 
       if (!tableMissing(error)) throw error
     }
   }
-  const downloadUrl = connectDownloadUrl(process.env.TANY_CONNECT_DOWNLOAD_URL)
+  const download = connectDownloads(process.env, (await headers()).get("user-agent"))
   const showKeys = !connection || connection.provider === "tany_api" || connection.provider === "feed"
 
   const flashError = query.error ? (query.message ?? FLASH[query.error] ?? "Could not connect. Try again.") : null
@@ -85,7 +87,7 @@ export default async function ErpSettingsPage({ searchParams }: { searchParams: 
           {showKeys ? <TabsTrigger value="api">API keys</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="software" className="pt-4">
-          <ErpCatalogue connected={connection} oauthReady={zohoOAuthReady()} downloadUrl={downloadUrl} />
+          <ErpCatalogue connected={connection} oauthReady={zohoOAuthReady()} download={download} />
         </TabsContent>
         {connection ? (
           <>
@@ -108,12 +110,4 @@ export default async function ErpSettingsPage({ searchParams }: { searchParams: 
       </Tabs>
     </SettingsPage>
   )
-}
-
-/** The installer link: https only, except a link on this computer while developing. */
-function connectDownloadUrl(url: string | undefined) {
-  if (!url) return null
-  if (url.startsWith("https://")) return url
-  if (process.env.NODE_ENV !== "production" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) return url
-  return null
 }

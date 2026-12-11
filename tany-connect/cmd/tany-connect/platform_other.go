@@ -43,3 +43,6 @@ func openURL(url string) {
 }
 
 func newUI(bool) UI { return &consoleUI{} }
+
+// fromStore is false off Windows: there is no Microsoft Store copy.
+func fromStore() bool { return false }
