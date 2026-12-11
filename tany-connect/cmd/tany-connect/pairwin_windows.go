@@ -108,7 +108,7 @@ const (
 	windowClassName  = "TanyConnectPair"
 	windowTitle      = "Tany Connect"
 	windowWidthAt96  = 480
-	windowHeightAt96 = 330
+	windowHeightAt96 = 360
 	contentLeftAt96  = 28
 	contentWidthAt96 = 408
 )
