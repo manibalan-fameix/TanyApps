@@ -60,10 +60,10 @@ describe.skipIf(!url)("Tany Connect shop computers (live database)", () => {
   /** The whole pairing as the computer and the owner do it. */
   async function pair(shopId: string, ip = "203.0.113.7") {
     const started = await devices.startPairing({ deviceName: "SHOP-PC", os: "Windows 10", agentVersion: "0.1.0" }, ip)
-    expect(await devices.pollPairing(started.deviceCode)).toEqual({ status: "pending", opened: false })
+    expect(await devices.pollPairing(started.deviceCode)).toEqual({ status: "pending", opened: false, typeCode: false })
     // The signed-in owner opens the approval page: Tany Connect may now show its code. Approving still works.
-    await devices.markPairingOpened(started.userCode)
-    expect(await devices.pollPairing(started.deviceCode)).toEqual({ status: "pending", opened: true })
+    await devices.markPairingOpened(started.userCode, ip)
+    expect(await devices.pollPairing(started.deviceCode)).toEqual({ status: "pending", opened: true, typeCode: false })
     expect(await devices.approvePairing(shopId, "owner-1", started.userCode)).toEqual({ ok: true, deviceName: "SHOP-PC" })
     const polled = await devices.pollPairing(started.deviceCode)
     expect(polled.status).toBe("approved")
@@ -79,12 +79,14 @@ describe.skipIf(!url)("Tany Connect shop computers (live database)", () => {
     // The pairing secret is not a key, before or after approval.
     expect((await call(checkinRoute, "POST", "/api/erp/v1/agent/checkin", started.deviceCode, {})).status).toBe(401)
 
-    await devices.markPairingOpened(started.userCode)
-    expect(await devices.viewPairing(started.userCode, "203.0.113.7")).toMatchObject({ status: "opened" })
+    // Opened from another network: the computer shows its code for the owner to type.
+    await devices.markPairingOpened(started.userCode, "198.51.100.1")
+    expect(await devices.viewPairing(started.userCode, "203.0.113.7")).toMatchObject({ status: "opened_remote" })
+    expect(await devices.pollPairing(started.deviceCode)).toEqual({ status: "pending", opened: true, typeCode: true })
     await devices.denyPairing(started.userCode)
     expect(await devices.pollPairing(started.deviceCode)).toEqual({ status: "denied" })
     // A refused code is never opened again.
-    await devices.markPairingOpened(started.userCode)
+    await devices.markPairingOpened(started.userCode, "203.0.113.7")
     expect(await devices.pollPairing(started.deviceCode)).toEqual({ status: "denied" })
     expect(await devices.approvePairing(a.id, "owner-1", started.userCode)).toMatchObject({ ok: false })
 

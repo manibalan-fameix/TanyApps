@@ -15,8 +15,9 @@ It sits in the tray, starts with Windows, and only makes outgoing HTTPS calls. N
 **For the shop owner:**
 1. Download `TanyConnectSetup.exe` from Tany (Settings → ERP & billing software → TallyPrime) and double-click it.
 2. The browser opens Tany, and the **Connect this computer** window explains each step. Sign in to Tany in the browser.
-   Once you are signed in, the window shows a code: check Tany shows the same one and press **Approve**. The window stays
-   open (it can be minimised, not closed) until the computer is connected.
+   Then press **Send OTP** and enter the OTP sent to the shop owner's mobile. If the browser is on another network (a phone
+   on mobile data, say), the window also shows a code to type there. The window stays open (it can be minimised, not
+   closed) until the computer is connected. This happens once: after that it connects by itself.
 3. In Tany, choose the ledgers that online sales are booked to. That's all.
 
 The Tany side, and the API this program uses, are described in `docs/architecture/ERP_INTEGRATIONS_PLAN.md`, section 5a.
@@ -50,7 +51,7 @@ go run ./cmd/fake-tally
 go run ./cmd/tany-connect --console --base http://localhost:3000
 ```
 
-Approve the code in Tany, choose the ledgers, accept an online order, and watch it become a bill (`bills` in terminal 1).
+Approve the computer in Tany (locally, with no Firebase set up, there is no OTP step), choose the ledgers, accept an online order, and watch it become a bill (`bills` in terminal 1).
 
 ## Build the installer
 

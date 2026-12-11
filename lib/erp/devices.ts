@@ -69,8 +69,11 @@ export async function startPairing(input: { deviceName: string; os?: string; age
   }
 }
 
-/** Waiting for the owner: "pending" until the signed-in owner opens the approval page, then "opened". */
-const WAITING = ["pending", "opened"]
+/**
+ * Waiting for the owner: "pending" until the signed-in owner opens the approval page, then "opened" (their browser is on the
+ * computer's network) or "opened_remote" (it is not: the computer shows its code for the owner to type).
+ */
+const WAITING = ["pending", "opened", "opened_remote"]
 const waiting = (status: string) => WAITING.includes(status)
 
 export type PairingView = { userCode: string; deviceName: string; os: string; agentVersion: string; sameNetwork: boolean; status: string; expired: boolean }
@@ -149,13 +152,17 @@ export async function denyPairing(code: string): Promise<void> {
  * The signed-in owner has the approval page open. Tany Connect waits for this before it shows its code, so the owner sees
  * the code only once there is a page to check it against. Changes nothing else: the code still needs Approve.
  */
-export async function markPairingOpened(code: string): Promise<void> {
+export async function markPairingOpened(code: string, ownerIp: string): Promise<void> {
   const userCode = normalizeUserCode(code)
   if (!userCode) return
-  await unscopedDb.update(erpDevicePairings).set({ status: "opened" }).where(and(eq(erpDevicePairings.userCode, userCode), eq(erpDevicePairings.status, "pending"), gt(erpDevicePairings.expiresAt, new Date())))
+  const row = await pairingByCode(userCode)
+  if (!row || row.status !== "pending") return
+  const mine = ipHash(ownerIp)
+  const status = mine && mine === row.ipHash ? "opened" : "opened_remote"
+  await unscopedDb.update(erpDevicePairings).set({ status }).where(and(eq(erpDevicePairings.id, row.id), eq(erpDevicePairings.status, "pending"), gt(erpDevicePairings.expiresAt, new Date())))
 }
 
-export type PollResult = { status: "pending"; opened: boolean } | { status: "denied" } | { status: "expired" } | { status: "approved"; token: string }
+export type PollResult = { status: "pending"; opened: boolean; typeCode: boolean } | { status: "denied" } | { status: "expired" } | { status: "approved"; token: string }
 
 /**
  * The computer asks whether it was approved. The first poll after approval claims the request (once: the update only matches
@@ -167,7 +174,7 @@ export async function pollPairing(deviceCode: string): Promise<PollResult> {
   const [row] = await unscopedDb.select().from(erpDevicePairings).where(eq(erpDevicePairings.deviceCodeHash, hash)).limit(1)
   if (!row || row.status === "claimed") return { status: "expired" }
   if (row.status === "denied") return { status: "denied" }
-  if (waiting(row.status)) return row.expiresAt.getTime() < Date.now() ? { status: "expired" } : { status: "pending", opened: row.status === "opened" }
+  if (waiting(row.status)) return row.expiresAt.getTime() < Date.now() ? { status: "expired" } : { status: "pending", opened: row.status !== "pending", typeCode: row.status === "opened_remote" }
 
   const [claimed] = await unscopedDb
     .update(erpDevicePairings)

@@ -151,6 +151,9 @@ type PairPoll struct {
 	// Opened: the owner is signed in to Tany and has the approval page open, so the code can be shown now. Missing from
 	// Tany versions that do not report it; then the code is shown at once.
 	Opened *bool `json:"opened"`
+	// TypeCode: the owner's browser is not on this computer's network, so they must type the code this computer shows.
+	// Missing from older Tany versions; then the code is shown whenever the page is open.
+	TypeCode *bool `json:"typeCode"`
 }
 
 func (c *Client) PollPairing(ctx context.Context, deviceCode string) (PairPoll, error) {

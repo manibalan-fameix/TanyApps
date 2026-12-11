@@ -48,24 +48,38 @@ func fastPairPolls(t *testing.T) {
 func TestPairShowsTheCodeOnlyOnceTheOwnerHasThePageOpen(t *testing.T) {
 	fastPairPolls(t)
 	c := pairServer(t, []string{
-		`{"status":"pending","opened":false}`,
-		`{"status":"pending","opened":false}`,
-		`{"status":"pending","opened":true}`,
-		`{"status":"pending","opened":true}`,
+		`{"status":"pending","opened":false,"typeCode":false}`,
+		`{"status":"pending","opened":false,"typeCode":false}`,
+		`{"status":"pending","opened":true,"typeCode":false}`,
+		`{"status":"pending","opened":true,"typeCode":false}`,
 		`{"status":"approved","token":"tany_dev_abc"}`,
 	})
-	var shown []bool
-	token, err := Pair(context.Background(), c, "SHOP-PC", "Windows 11", "0.2.0", func(p tany.PairStart, opened bool) {
+	var shown []PairSeen
+	token, err := Pair(context.Background(), c, "SHOP-PC", "Windows 11", "0.2.0", func(p tany.PairStart, seen PairSeen) {
 		if p.UserCode != "ACDE-2347" {
 			t.Errorf("code %q", p.UserCode)
 		}
-		shown = append(shown, opened)
+		shown = append(shown, seen)
 	})
 	if err != nil || token != "tany_dev_abc" {
 		t.Fatalf("token %q, err %v", token, err)
 	}
-	if len(shown) != 2 || shown[0] || !shown[1] {
-		t.Fatalf("shown %v, want [false true]: sign in first, then the code once", shown)
+	want := []PairSeen{{}, {Opened: true}}
+	if len(shown) != 2 || shown[0] != want[0] || shown[1] != want[1] {
+		t.Fatalf("shown %v, want %v: sign in first, then signed in with no code to type, once", shown, want)
+	}
+}
+
+// The owner approves from another network: the computer shows its code for them to type.
+func TestPairShowsTheCodeWhenTheOwnerIsOnAnotherNetwork(t *testing.T) {
+	fastPairPolls(t)
+	c := pairServer(t, []string{`{"status":"pending","opened":true,"typeCode":true}`, `{"status":"approved","token":"tany_dev_abc"}`})
+	var shown []PairSeen
+	if _, err := Pair(context.Background(), c, "SHOP-PC", "", "0.2.0", func(_ tany.PairStart, seen PairSeen) { shown = append(shown, seen) }); err != nil {
+		t.Fatal(err)
+	}
+	if len(shown) != 2 || shown[1] != (PairSeen{Opened: true, TypeCode: true}) {
+		t.Fatalf("shown %v", shown)
 	}
 }
 
@@ -73,12 +87,12 @@ func TestPairShowsTheCodeOnlyOnceTheOwnerHasThePageOpen(t *testing.T) {
 func TestPairShowsTheCodeAtOnceWhenTanyDoesNotSayOpened(t *testing.T) {
 	fastPairPolls(t)
 	c := pairServer(t, []string{`{"status":"pending"}`, `{"status":"denied"}`})
-	var shown []bool
-	_, err := Pair(context.Background(), c, "SHOP-PC", "", "0.2.0", func(_ tany.PairStart, opened bool) { shown = append(shown, opened) })
+	var shown []PairSeen
+	_, err := Pair(context.Background(), c, "SHOP-PC", "", "0.2.0", func(_ tany.PairStart, seen PairSeen) { shown = append(shown, seen) })
 	if err != ErrDenied {
 		t.Fatalf("err %v, want ErrDenied", err)
 	}
-	if len(shown) != 2 || !shown[1] {
+	if len(shown) != 2 || shown[1] != (PairSeen{Opened: true, TypeCode: true}) {
 		t.Fatalf("shown %v, want the code shown after the first poll", shown)
 	}
 }

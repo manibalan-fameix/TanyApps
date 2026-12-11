@@ -107,7 +107,8 @@ func screenshot(t *testing.T, w *pairWindow, name string) {
 	_ = png.Encode(f, img)
 }
 
-// The Connect window: sign in first with no code, then the code, and it cannot be closed until connected.
+// The Connect window: sign in first with no code, then the OTP step (or a code when the browser is
+// elsewhere), and it cannot be closed until connected.
 func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 	retried := make(chan struct{}, 1)
 	w := &pairWindow{onOpen: func(string) {}, onRetry: func() { retried <- struct{}{} }}
@@ -130,12 +131,19 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 		t.Fatal("the window closed before the computer was connected")
 	}
 
+	w.Show(PairState{Step: PairSignedIn, URL: "https://tany.example/settings/erp/pair?code=ACDE-2347"})
+	waitFor(t, "step 2", func() bool { return windowText(w.heading) == "Step 2 of 2: Enter the OTP" })
+	if visible(w.code) {
+		t.Fatal("the code is shown when the owner is on this computer")
+	}
+	screenshot(t, w, "2-enter-otp")
+
 	w.Show(PairState{Step: PairCheckCode, Code: "ACDE-2347", URL: "https://tany.example/settings/erp/pair?code=ACDE-2347"})
-	waitFor(t, "step 2", func() bool { return windowText(w.code) == "ACDE-2347" && visible(w.code) })
-	if got := windowText(w.heading); got != "Step 2 of 2: Check the code" {
+	waitFor(t, "the code", func() bool { return windowText(w.code) == "ACDE-2347" && visible(w.code) })
+	if got := windowText(w.heading); got != "Step 2 of 2: Type this code in the browser" {
 		t.Fatalf("heading %q", got)
 	}
-	screenshot(t, w, "2-check-code")
+	screenshot(t, w, "2b-type-code")
 
 	w.Show(PairState{Step: PairDenied})
 	waitFor(t, "not approved", func() bool { return windowText(w.button) == "Try again" && !visible(w.code) })

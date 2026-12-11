@@ -655,14 +655,21 @@ func (a *Agent) cancel(ctx context.Context, company string, s tany.Settings, o t
 // Pair connects this computer to a shop: asks Tany for a code and calls show with it, opened false (open the browser, ask the
 // owner to sign in). When the signed-in owner has the approval page open, it calls show again with opened true (show the
 // code to check). Then it waits for the owner's approval and returns the computer's key.
-func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version string, show func(p tany.PairStart, opened bool)) (string, error) {
+// PairSeen is what Tany says about the approval page: whether the signed-in owner has it open, and whether they must type
+// the code this computer shows (their browser is on another network).
+type PairSeen struct {
+	Opened   bool
+	TypeCode bool
+}
+
+func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version string, show func(p tany.PairStart, seen PairSeen)) (string, error) {
 	start, err := c.StartPairing(ctx, deviceName, osName, version)
 	if err != nil {
 		return "", err
 	}
 	// First "sign in to Tany"; the code itself once the signed-in owner has the approval page open.
-	show(start, false)
-	opened := false
+	show(start, PairSeen{})
+	var seen PairSeen
 	interval := time.Duration(start.Interval) * time.Second
 	if interval < pairPollMin {
 		interval = pairPollDefault
@@ -680,9 +687,12 @@ func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version strin
 		}
 		switch res.Status {
 		case "pending":
-			if (res.Opened == nil || *res.Opened) && !opened {
-				opened = true
-				show(start, true)
+			now := PairSeen{Opened: res.Opened == nil || *res.Opened}
+			// An older Tany does not say whether the code must be typed: show it, as before.
+			now.TypeCode = now.Opened && (res.TypeCode == nil || *res.TypeCode)
+			if now != seen && now.Opened {
+				seen = now
+				show(start, seen)
 			}
 		case "approved":
 			return res.Token, nil

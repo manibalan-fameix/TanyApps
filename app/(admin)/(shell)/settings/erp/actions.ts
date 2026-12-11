@@ -10,6 +10,8 @@ import { scopedDb } from "@/lib/db/scoped"
 import { adminUrl } from "@/lib/env"
 import { testAndSave } from "@/lib/erp/connect"
 import { approvePairing, denyPairing, removeDevice } from "@/lib/erp/devices"
+import { checkPairOtp } from "@/lib/erp/pair-otp"
+import { ownerPairOtp } from "@/lib/erp/pair-otp-owner"
 import { AGENT_PROVIDERS, isAgentProvider, parseErpInput } from "@/lib/erp/profiles"
 import { createApiKey, disconnectErp, getConnectionRow, requestSync, retryOrderExport, revokeApiKey, rotateWebhookToken, setItemLink, updateErpSettings } from "@/lib/erp/store"
 import { syncConnection } from "@/lib/erp/sync"
@@ -233,7 +235,11 @@ export async function revokeErpApiKey(id: unknown): Promise<Result> {
  * The owner approves a shop computer waiting with this code. The computer collects its own key on its next poll; the owner
  * never sees it. A shop has one computer, so an older one stops working when the new one connects.
  */
-export async function approveErpDevice(code: unknown, software: unknown = "tally"): Promise<Result<{ deviceName: string }>> {
+/**
+ * Connects a shop computer to the owner's shop. `otpProof` is the Firebase ID token the browser got when the owner typed the
+ * code sent to their own mobile; it is checked here against the number on their login.
+ */
+export async function approveErpDevice(code: unknown, software: unknown = "tally", otpProof?: unknown): Promise<Result<{ deviceName: string }>> {
   const who = await owner()
   if (!who.ctx) return { ok: false, error: who.error }
   const parsed = z.string().max(20).safeParse(code)
@@ -242,9 +248,11 @@ export async function approveErpDevice(code: unknown, software: unknown = "tally
   if (!chosen.success) return { ok: false, error: "Choose the software on that computer." }
   if (!(await rateLimit(`erp-approve:${who.ctx.user.id}`, 10, 10 * 60_000))) return { ok: false, error: "Too many tries. Wait a few minutes." }
   try {
+    const otpError = await checkPairOtp(await ownerPairOtp(who.ctx), otpProof)
+    if (otpError) return { ok: false, error: otpError }
     const result = await approvePairing(who.ctx.dealer.id, who.ctx.user.id, parsed.data, chosen.data)
     if (!result.ok) return result
-    await audit(scopedDb(who.ctx.dealer.id), { actorType: "user", actorId: who.ctx.user.id, action: "erp.device_approved", entity: "erp_device", entityId: who.ctx.dealer.id, diff: { device: result.deviceName, software: chosen.data } })
+    await audit(scopedDb(who.ctx.dealer.id), { actorType: "user", actorId: who.ctx.user.id, action: "erp.device_approved", entity: "erp_device", entityId: who.ctx.dealer.id, diff: { device: result.deviceName, software: chosen.data, otp: typeof otpProof === "string" } })
     revalidatePath(PATH)
     return { ok: true, deviceName: result.deviceName }
   } catch (error) {
