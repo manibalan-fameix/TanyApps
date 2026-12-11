@@ -10,7 +10,7 @@ export default async function BusinessesPage() {
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Businesses"
-        description="Every dealership and restaurant on Tany. Open one for the full picture."
+        description="Every dealership and restaurant on Tanyverse. Open one for the full picture."
       />
       {rows.length === 0 ? (
         <EmptyState

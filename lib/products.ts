@@ -80,5 +80,5 @@ export const PRODUCT_EXAMPLES: Record<ProductKey, { lead: string; focus: string 
 /** Product name (TanyMotos, TanyEats, ...) and brand key for the product behind an industry. */
 export function productForIndustry(industry: IndustryKey) {
   const key = INDUSTRY_PRODUCT[industry]
-  return { key, name: PRODUCTS.find((p) => p.key === key)?.name ?? "Tany" }
+  return { key, name: PRODUCTS.find((p) => p.key === key)?.name ?? "Tanyverse" }
 }

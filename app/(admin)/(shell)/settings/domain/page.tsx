@@ -69,7 +69,7 @@ export default async function DomainSettingsPage() {
         {included ? null : (
           <div className="grid justify-items-start gap-3">
             <p className="text-sm">
-              {domain ? "Your plan no longer includes a custom domain, so visitors use your Tany address." : "A custom domain is part of the Pro plan."}
+              {domain ? "Your plan no longer includes a custom domain, so visitors use your Tanyverse address." : "A custom domain is part of the Pro plan."}
             </p>
             <Link href="/settings/billing" className={buttonVariants()}>
               See plans

@@ -12,7 +12,7 @@ import { liveIndustry, useEnabledIndustries } from "@/components/onboarding/enab
 /** Side panel for products that do not have an animated how-it-works page yet. */
 export function ProductStory({ product }: { product: ProductKey }) {
   const lines = PRODUCT_STORY[product]
-  const name = PRODUCTS.find((p) => p.key === product)?.name ?? "Tany"
+  const name = PRODUCTS.find((p) => p.key === product)?.name ?? "Tanyverse"
   const live = liveIndustry(PRODUCTS.find((p) => p.key === product)!, useEnabledIndustries()) !== undefined
   const [state, setState] = useState({ product, index: 0 })
   // Restart from the first caption when the product changes.

@@ -10,7 +10,7 @@ export default async function Page() {
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Users"
-        description="Everyone with a Tany login, and the business they belong to."
+        description="Everyone with a Tanyverse login, and the business they belong to."
       />
       {rows.length === 0 ? (
         <EmptyState

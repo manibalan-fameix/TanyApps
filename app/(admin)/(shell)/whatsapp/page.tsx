@@ -57,7 +57,7 @@ export default async function WhatsAppSettingsPage() {
           {!whatsappSendingEnabled() ? (
             <Alert>
               <AlertTitle>Sending is switched off</AlertTitle>
-              <AlertDescription>Tany has not turned on automatic messages yet. Nothing is sent to customers.</AlertDescription>
+              <AlertDescription>Tanyverse has not turned on automatic messages yet. Nothing is sent to customers.</AlertDescription>
             </Alert>
           ) : null}
           {connected ? (
@@ -85,7 +85,7 @@ export default async function WhatsAppSettingsPage() {
           ) : config ? (
             <ConnectCard config={config} disabled={!owner} />
           ) : (
-            <p className="text-sm text-muted-foreground">WhatsApp sign-up is not set up on Tany yet.</p>
+            <p className="text-sm text-muted-foreground">WhatsApp sign-up is not set up on Tanyverse yet.</p>
           )}
         </div>
       </SettingsPage>
@@ -113,7 +113,7 @@ export default async function WhatsAppSettingsPage() {
                     <span key="body" className="text-muted-foreground">{TEMPLATES[key].body}</span>,
                     <div key="review" className="grid justify-items-start gap-1">
                       <Badge variant={review.tone}>{review.label}</Badge>
-                      {template && template.category !== "utility" ? <span className="text-xs text-destructive">Meta classed this as {template.category}, so Tany will not send it.</span> : null}
+                      {template && template.category !== "utility" ? <span className="text-xs text-destructive">Meta classed this as {template.category}, so Tanyverse will not send it.</span> : null}
                       {template?.rejectionReason ? <span className="text-xs text-muted-foreground">{template.rejectionReason}</span> : null}
                     </div>,
                     !on ? "Off" : usable ? "On" : template?.status === "pending" ? "When approved" : "Not sending",

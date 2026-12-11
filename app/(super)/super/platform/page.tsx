@@ -56,7 +56,7 @@ export default async function PlatformPage() {
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Platform"
-        description="The Tany team and the services this deployment is connected to."
+        description="The Tanyverse team and the services this deployment is connected to."
       />
       <ListCard
         title="Scheduled jobs"
@@ -75,7 +75,7 @@ export default async function PlatformPage() {
             <CardDescription>
               Set SUPER_ADMIN_EMAILS to change this list
             </CardDescription>
-            <CardTitle>Tany team access</CardTitle>
+            <CardTitle>Tanyverse team access</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y text-sm">
             {team.map((e) => (

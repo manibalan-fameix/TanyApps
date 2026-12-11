@@ -13,7 +13,7 @@ export default async function SecurityTrailPage({ searchParams }: { searchParams
   const events = await loadSecurityEvents({ action: q.action, outcome: q.outcome, businessId: q.business, actor: q.actor, limit: 200 })
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title="Security trail" description="Who did what that matters: Tany team sign-ins and exports, payment exception resolutions, staff invitations and removals, new businesses. Newest first." />
+      <PageHeader title="Security trail" description="Who did what that matters: Tanyverse team sign-ins and exports, payment exception resolutions, staff invitations and removals, new businesses. Newest first." />
       <ListCard
         title={`Latest ${events.length} event${events.length === 1 ? "" : "s"}`}
         hint="Filter with ?action=, ?outcome=denied, ?business= and ?actor="

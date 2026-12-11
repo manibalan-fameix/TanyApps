@@ -59,7 +59,7 @@ export function ConnectCard({ config, disabled }: { config: SignupConfig; disabl
       <Alert>
         <AlertTitle>Before you connect</AlertTitle>
         <AlertDescription>
-          <p>The number you connect may stop working in the WhatsApp Business app on your phone. Tany only sends order updates: it has no inbox, so you will not see what customers reply.</p>
+          <p>The number you connect may stop working in the WhatsApp Business app on your phone. Tanyverse only sends order updates: it has no inbox, so you will not see what customers reply.</p>
           <p>Use a number you do not need for chatting. A customer who replies is told once a day to call your business number.</p>
           <p>Meta may charge your WhatsApp account for messages.</p>
         </AlertDescription>

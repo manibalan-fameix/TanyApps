@@ -21,7 +21,7 @@ export class ConnectError extends Error {}
 const REQUIRED_SCOPES = ["whatsapp_business_management", "whatsapp_business_messaging"]
 const numericId = (value: unknown): string => (typeof value === "string" && /^\d{1,40}$/.test(value) ? value : "")
 const isUniqueViolation = (e: unknown) => ((e as { cause?: { code?: string } })?.cause?.code ?? (e as { code?: string })?.code) === "23505"
-const IN_USE = "This WhatsApp number is already connected to another business on Tany."
+const IN_USE = "This WhatsApp number is already connected to another business on Tanyverse."
 
 export const getAccount = async (dealerId: string) => (await scopedDb(dealerId).whatsappAccounts.select(undefined, { limit: 1 }))[0] ?? null
 
@@ -39,7 +39,7 @@ export async function connectWhatsApp(dealerId: string, input: { code: string; w
     if (!REQUIRED_SCOPES.every((s) => info.scopes.includes(s))) throw new ConnectError("Meta did not grant all the WhatsApp permissions. Start again and approve each one.")
 
     const wanted = numericId(input.wabaId)
-    if (wanted && !info.wabaIds.includes(wanted)) throw new ConnectError("The chosen WhatsApp account was not shared with Tany. Please start again.")
+    if (wanted && !info.wabaIds.includes(wanted)) throw new ConnectError("The chosen WhatsApp account was not shared with Tanyverse. Please start again.")
     const hintedPhone = numericId(input.phoneNumberId)
     const found: { wabaId: string; phone: MetaPhone }[] = []
     for (const wabaId of wanted ? [wanted] : info.wabaIds.slice(0, 5))

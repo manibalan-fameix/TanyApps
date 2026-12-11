@@ -113,7 +113,7 @@ export function DomainHelp({ guide, helpPhone }: { guide: SetupGuide; helpPhone:
       <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuItem onClick={() => copy(message, "Instructions copied.")}>Copy instructions</DropdownMenuItem>
         <DropdownMenuItem onClick={() => open("", message)}>Send on WhatsApp</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => open(helpPhone, `I need help connecting my domain.\n\n${message}`)}>Ask Tany for help</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => open(helpPhone, `I need help connecting my domain.\n\n${message}`)}>Ask Tanyverse for help</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

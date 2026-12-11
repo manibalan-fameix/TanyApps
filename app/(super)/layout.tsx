@@ -33,7 +33,7 @@ export default async function SuperLayout({
   const { email } = await requireSuperAdmin()
   // The menu stays collapsed or open between visits (the cookie is written by SidebarProvider).
   const menuOpen = (await cookies()).get("sidebar_state")?.value !== "false"
-  const user = { name: "Tany team", email }
+  const user = { name: "Tanyverse team", email }
   return (
     <ThemeProvider>
       <TooltipProvider>

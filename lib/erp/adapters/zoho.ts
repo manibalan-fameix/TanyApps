@@ -55,7 +55,7 @@ async function accessToken(ctx: AdapterContext): Promise<{ token: string; api: s
   const accounts = c.accountsServer && isZohoAccountsServer(c.accountsServer) ? c.accountsServer : "https://accounts.zoho.in"
   const params = new URLSearchParams({ refresh_token: c.refreshToken ?? "", client_id: keys.id ?? "", client_secret: keys.secret ?? "", grant_type: "refresh_token" })
   const answer = await erpJson<TokenAnswer>(`${accounts}/oauth/v2/token?${params}`, { method: "POST", label: "Zoho" })
-  if (!answer.access_token) throw new ErpError(answer.error === "invalid_code" || answer.error === "invalid_client" ? "Zoho did not accept the keys. Connect again." : "Zoho did not give Tany access. Connect again.", "auth")
+  if (!answer.access_token) throw new ErpError(answer.error === "invalid_code" || answer.error === "invalid_client" ? "Zoho did not accept the keys. Connect again." : "Zoho did not give Tanyverse access. Connect again.", "auth")
   const nextApi = answer.api_domain && isZohoApiDomain(answer.api_domain) ? answer.api_domain : api
   await ctx.saveCredentials({ ...c, accessToken: answer.access_token, accessTokenExpiresAt: String(Date.now() + (answer.expires_in ?? 3600) * 1000), apiDomain: nextApi })
   return { token: answer.access_token, api: nextApi }
@@ -134,7 +134,7 @@ export function zohoAdapter(flavour: Flavour): ErpAdapter {
     },
 
     async pushOrder(ctx, order): Promise<PostedOrder> {
-      if (!ctx.settings.customerId) throw new ErpError(`Reconnect ${LABEL[flavour]} so Tany can make the "${ZOHO_ONLINE_CUSTOMER}" customer.`, "auth")
+      if (!ctx.settings.customerId) throw new ErpError(`Reconnect ${LABEL[flavour]} so Tanyverse can make the "${ZOHO_ONLINE_CUSTOMER}" customer.`, "auth")
       const body = {
         customer_id: ctx.settings.customerId,
         date: day(order.createdAt),

@@ -19,7 +19,7 @@ import { superAdminEmails, superAdminUids } from "./emails"
 
 export type SuperSignInResult = { ok: true } | { ok: false; error: string }
 
-const NOT_ALLOWED = "This Google account is not on the Tany team list."
+const NOT_ALLOWED = "This Google account is not on the Tanyverse team list."
 
 /**
  * Google sign-in for the Tany team. The Firebase token is verified here and the email must be on the team

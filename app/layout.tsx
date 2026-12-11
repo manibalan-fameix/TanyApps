@@ -14,7 +14,7 @@ const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--
 const fontVariables = [spaceGrotesk, tamil, malayalam, telugu, kannada, devanagari].map((f) => f.variable)
 
 // The dashboard manifest is a static file (public/manifest.webmanifest), served without running the Worker.
-export const metadata: Metadata = { title: "Tany", manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: "Tany", statusBarStyle: "default" }, formatDetection: { telephone: false } }
+export const metadata: Metadata = { title: "Tanyverse", manifest: "/manifest.webmanifest", appleWebApp: { capable: true, title: "Tanyverse", statusBarStyle: "default" }, formatDetection: { telephone: false } }
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" }
 
 // Root layout is theme-neutral. The admin layout adds next-themes; tenant pages get the

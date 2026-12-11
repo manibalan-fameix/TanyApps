@@ -159,7 +159,7 @@ export function BannerForm({ onDone, destinations, banner, storeTheme, look }: {
           <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>{toneItems.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
         </Select>
-        <FieldDescription>Your home page uses the Tany product colours in turn, so this does not change it.</FieldDescription>
+        <FieldDescription>Your home page uses the Tanyverse product colours in turn, so this does not change it.</FieldDescription>
       </Field>
       <Field>
         <FieldLabel>Picture behind the offer text (optional)</FieldLabel>

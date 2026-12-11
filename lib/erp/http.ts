@@ -92,7 +92,7 @@ export async function erpFetch(raw: string, opts: FetchOptions = {}): Promise<{ 
 export async function erpJson<T>(url: string, opts: FetchOptions & { label: string }): Promise<T> {
   const res = await erpFetch(url, { ...opts, headers: { Accept: "application/json", ...(opts.body ? { "Content-Type": "application/json" } : {}), ...opts.headers } })
   if (res.status === 401 || res.status === 403) throw new ErpError(`${opts.label} did not accept the keys. Check them, or connect again.`, "auth")
-  if (res.status === 429) throw new ErpError(`${opts.label} asked Tany to slow down. It will try again shortly.`, "temporary")
+  if (res.status === 429) throw new ErpError(`${opts.label} asked Tanyverse to slow down. It will try again shortly.`, "temporary")
   let body: unknown
   try {
     body = res.text ? JSON.parse(res.text) : {}

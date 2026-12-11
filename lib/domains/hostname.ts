@@ -86,7 +86,7 @@ export type SetupGuide = { host: string; domain: string; name: string; value: st
 /** The whole job in plain text, for the owner to send to whoever looks after their domain. */
 export function setupInstructions(guide: SetupGuide): string {
   return [
-    `Please connect ${guide.host} to our Tany website.`,
+    `Please connect ${guide.host} to our Tanyverse website.`,
     "",
     `In the DNS settings of ${guide.domain}, add this record. If a record named "${guide.name}" already exists, edit it instead.`,
     "Type: CNAME",

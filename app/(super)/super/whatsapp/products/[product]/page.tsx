@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props) {
 }
 
 const STEPS = [
-  ["Tany provides", "The technology, sources and starter templates."],
+  ["Tanyverse provides", "The technology, sources and starter templates."],
   ["Brand connects", "Its own Meta account."],
   ["Brand recharges", "Its own account."],
   ["Brand sends", "It manages its templates and runs its own messages."],

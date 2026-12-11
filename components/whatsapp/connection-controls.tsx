@@ -56,7 +56,7 @@ export function DisconnectButton({ disabled }: { disabled: boolean }) {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Disconnect WhatsApp?</AlertDialogTitle>
-          <AlertDialogDescription>Order updates stop and waiting messages are not sent. Tany deletes its access to your WhatsApp account. Your message history stays.</AlertDialogDescription>
+          <AlertDialogDescription>Order updates stop and waiting messages are not sent. Tanyverse deletes its access to your WhatsApp account. Your message history stays.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep connected</AlertDialogCancel>

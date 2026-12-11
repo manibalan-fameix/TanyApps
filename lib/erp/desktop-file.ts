@@ -41,7 +41,7 @@ export function desktopRowsToItems(rows: string[][], chosen?: ErpConnectionSetti
   const at = findHeadingRow(rows, chosen)
   if (at < 0) {
     throw new ErpError(
-      "Tany could not find the headings in this file. Save a stock report with a heading row that has the item name or code, and the stock or price, like: Item name, Closing stock, Rate.",
+      "Tanyverse could not find the headings in this file. Save a stock report with a heading row that has the item name or code, and the stock or price, like: Item name, Closing stock, Rate.",
       "data",
     )
   }

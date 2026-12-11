@@ -51,7 +51,7 @@ export async function syncTemplates(db: ScopedDb, wabaId: string, token: string)
       }
       await save(db, { ...base, ...fromMeta(await createUtilityTemplate(wabaId, token, { ...definition, language: TEMPLATE_LANGUAGE })) })
     } catch (error) {
-      const why = error instanceof MetaError ? error.message : "Tany could not reach Meta. Try again."
+      const why = error instanceof MetaError ? error.message : "Tanyverse could not reach Meta. Try again."
       if (!(error instanceof MetaError)) console.error(`whatsapp template sync failed: ${safeErrorMessage(error)}`)
       // A refresh that fails keeps what Meta last said.
       if (!row?.metaTemplateId) await save(db, { ...base, metaTemplateId: null, status: "not_submitted", category: "utility", rejectionReason: why })

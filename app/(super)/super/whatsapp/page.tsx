@@ -22,7 +22,7 @@ export default async function WhatsAppOverviewPage({ searchParams }: { searchPar
   return (
     <TeamPage
       title={product ? `${productName(product)} on WhatsApp` : "WhatsApp overview"}
-      description="Messaging and operations across Tany, added up by product."
+      description="Messaging and operations across Tanyverse, added up by product."
       result={await loadWhatsAppTotals(product)}
       actions={<ProductFilter base="/super/whatsapp" active={product} />}
     >

@@ -80,7 +80,7 @@ export function WelcomeDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Welcome to Tany, {name}!</DialogTitle>
+          <DialogTitle>Welcome to Tanyverse, {name}!</DialogTitle>
           <DialogDescription>
             Your {vertical.pageNoun} is live on the {planLabel} plan
             {free

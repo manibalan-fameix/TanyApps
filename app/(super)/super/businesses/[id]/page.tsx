@@ -377,7 +377,7 @@ export default async function BusinessPage({
             <div className="flex flex-col divide-y text-sm">
               {(
                 [
-                  [r.createdAt, "Joined Tany"],
+                  [r.createdAt, "Joined Tanyverse"],
                   [r.trialEndsAt, "Free trial ends"],
                   [b.cancelRequestedAt, "Cancellation requested"],
                   [
@@ -522,7 +522,7 @@ async function Overview({
             />
             <Metric
               icon={Wallet01Icon}
-              label="Monthly revenue to Tany"
+              label="Monthly revenue to Tanyverse"
               value={r.mrr ? rupees(r.mrr) : "—"}
               note={r.phase === "free" ? r.planLabel : `${r.planLabel} · ${PHASE_LABEL[r.phase]}`}
             />
@@ -572,7 +572,7 @@ async function Overview({
             />
             <Metric
               icon={Wallet01Icon}
-              label="Monthly revenue to Tany"
+              label="Monthly revenue to Tanyverse"
               value={r.mrr ? rupees(r.mrr) : "—"}
               note={r.phase === "free" ? r.planLabel : `${r.planLabel} · ${PHASE_LABEL[r.phase]}`}
             />
