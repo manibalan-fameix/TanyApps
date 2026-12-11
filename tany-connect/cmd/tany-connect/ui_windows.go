@@ -91,9 +91,10 @@ func (t *trayUI) Run(app *App) {
 		messageBox("Tany Connect", "Tany Connect is already running. Look for its icon by the clock (you may need to click the ^ arrow).", windows.MB_ICONINFORMATION)
 		os.Exit(0)
 	}
-	// Installed copies start with Windows unless the owner turned it off from the menu.
+	// Installed copies start with Windows unless the owner turned it off from the menu. A Store copy starts through its
+	// package instead (turned off in Task Manager, Startup apps), so it never writes the Run key.
 	firstRun := app.State.Token(app.Base) == ""
-	if firstRun && !startsWithWindows(app.Exe) {
+	if firstRun && !fromStore() && !startsWithWindows(app.Exe) {
 		_ = setStartsWithWindows(app.Exe, true)
 	}
 
@@ -118,6 +119,9 @@ func (t *trayUI) onReady(app *App, cancel context.CancelFunc) {
 	syncNow := systray.AddMenuItem("Sync now", "Send all stock and check orders now")
 	logs := systray.AddMenuItem("Show activity log", "")
 	startup := systray.AddMenuItemCheckbox("Start with Windows", "", startsWithWindows(app.Exe))
+	if fromStore() {
+		startup.Hide()
+	}
 	systray.AddSeparator()
 	quit := systray.AddMenuItem("Quit Tany Connect", "Stock and orders stop syncing until it is opened again")
 	t.ready = true

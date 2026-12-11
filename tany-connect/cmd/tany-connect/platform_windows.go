@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
@@ -17,7 +18,37 @@ const runValue = "Tany Connect"
 
 var instance windows.Handle
 
+var getPackageFamily = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetCurrentPackageFamilyName")
+
+// storePackage is the Microsoft Store package family name when this copy was installed from the Store, else "". Windows 7
+// and 8 have no such function, and copies from the installer run outside any package.
+func storePackage() string {
+	if getPackageFamily.Find() != nil {
+		return ""
+	}
+	var n uint32
+	const insufficientBuffer = 122
+	if r, _, _ := getPackageFamily.Call(uintptr(unsafe.Pointer(&n)), 0); r != insufficientBuffer || n == 0 {
+		return "" // APPMODEL_ERROR_NO_PACKAGE: not installed from the Store
+	}
+	buf := make([]uint16, n)
+	if r, _, _ := getPackageFamily.Call(uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&buf[0]))); r != 0 {
+		return ""
+	}
+	return windows.UTF16ToString(buf)
+}
+
+// fromStore says whether this copy came from the Microsoft Store: the Store then updates it and starts it with Windows.
+func fromStore() bool { return storePackage() != "" }
+
 func dataDir() string {
+	// A Store copy keeps its data in its package's own LocalState folder: a real folder that Notepad and Explorer can open too
+	// (writes to %APPDATA% from a Store app are redirected out of their sight).
+	if pkg := storePackage(); pkg != "" {
+		if local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0); err == nil {
+			return filepath.Join(local, "Packages", pkg, "LocalState")
+		}
+	}
 	dir, err := os.UserConfigDir() // %APPDATA%
 	if err != nil {
 		dir = os.TempDir()

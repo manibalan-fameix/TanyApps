@@ -212,6 +212,10 @@ func (a *App) RequestSync() {
 
 // updates checks for a signed update at start and every six hours, installs it, and restarts.
 func (a *App) updates(ctx context.Context) {
+	if fromStore() {
+		a.Logger.Printf("installed from the Microsoft Store: the Store keeps it up to date")
+		return
+	}
 	key, _ := base64.StdEncoding.DecodeString(releaseKey)
 	u := &update.Updater{ManifestURL: updateURL, PublicKey: ed25519.PublicKey(key), Channel: defaultBase, Arch: runtime.GOOS + "-" + runtime.GOARCH, Current: version,
 		FallbackRoots: filepath.Join(filepath.Dir(a.Exe), "cacert.pem")}

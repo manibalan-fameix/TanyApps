@@ -1,3 +1,5 @@
 dist/
 *.key
 *.syso
+dist-store/
+testdata/*.zip

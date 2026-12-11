@@ -15,6 +15,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Switch } from "@/components/ui/switch"
 import type { ErpConnectionSettings } from "@/lib/db/schema/erp"
 import type { DeviceView } from "@/lib/erp/devices"
+import type { ConnectDownloads } from "@/lib/erp/downloads"
 import { ERP_PROFILES, ERP_PROVIDERS, agentReader, isAgentProvider, type AgentProvider, type ErpProvider } from "@/lib/erp/profiles"
 import { toast } from "@/lib/toast"
 
@@ -38,7 +39,7 @@ export type ConnectionProps = {
 const ROUTE_LABEL = { cloud: "Online", desktop: "On your PC", link: "Any software" } as const
 
 /** Every software, as cards: the ones that connect now first, then the ones coming next. */
-export function ErpCatalogue({ connected, oauthReady, downloadUrl }: { connected: ConnectionProps | null; oauthReady: boolean; downloadUrl: string | null }) {
+export function ErpCatalogue({ connected, oauthReady, download }: { connected: ConnectionProps | null; oauthReady: boolean; download: ConnectDownloads }) {
   const [open, setOpen] = useState<ErpProvider | null>(null)
   const live = ERP_PROVIDERS.filter((p) => ERP_PROFILES[p].availability === "live")
   const soon = ERP_PROVIDERS.filter((p) => ERP_PROFILES[p].availability === "soon")
@@ -83,12 +84,12 @@ export function ErpCatalogue({ connected, oauthReady, downloadUrl }: { connected
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{soon.map(card)}</div>
       </section>
-      <ConnectSheet provider={open} connected={connected} oauthReady={oauthReady} downloadUrl={downloadUrl} onClose={() => setOpen(null)} onSwitch={setOpen} />
+      <ConnectSheet provider={open} connected={connected} oauthReady={oauthReady} download={download} onClose={() => setOpen(null)} onSwitch={setOpen} />
     </div>
   )
 }
 
-function ConnectSheet({ provider, connected, oauthReady, downloadUrl, onClose, onSwitch }: { provider: ErpProvider | null; connected: ConnectionProps | null; oauthReady: boolean; downloadUrl: string | null; onClose: () => void; onSwitch: (p: ErpProvider) => void }) {
+function ConnectSheet({ provider, connected, oauthReady, download, onClose, onSwitch }: { provider: ErpProvider | null; connected: ConnectionProps | null; oauthReady: boolean; download: ConnectDownloads; onClose: () => void; onSwitch: (p: ErpProvider) => void }) {
   const router = useRouter()
   const [values, setValues] = useState<Record<string, string>>({})
   const [error, setError] = useState("")
@@ -140,15 +141,7 @@ function ConnectSheet({ provider, connected, oauthReady, downloadUrl, onClose, o
               {isAgentProvider(provider) ? (
                 <div className="grid gap-4">
                   {replacing ? <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Connecting a shop computer replaces your {replacing} connection. Its item links and history are removed; your products stay.</p> : null}
-                  <div className="grid gap-2 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Tany Connect for Windows</p>
-                    <p className="text-xs text-muted-foreground">Windows 7 or later. Download it on the computer where {profile.label} runs. It installs in one click and needs no settings.</p>
-                    {downloadUrl ? (
-                      <Button className="w-fit" render={<a href={downloadUrl} download />} nativeButton={false}>Download Tany Connect</Button>
-                    ) : (
-                      <Button className="w-fit" disabled>Download coming soon</Button>
-                    )}
-                  </div>
+                  <ConnectDownload download={download} software={profile.label} />
                   <div className="grid gap-2">
                     <p className="text-sm text-muted-foreground">Already installed, or approving from your phone?</p>
                     <EnterCodeForm />
@@ -366,6 +359,37 @@ function SafetyStock({ value, disabled, onSave }: { value: number; disabled?: bo
         <Input id="erp-safety" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} className="w-20 text-right" />
         <Button type="button" variant="outline" disabled={disabled || !valid || n === value} onClick={() => onSave(n)}>Save</Button>
       </div>
+    </div>
+  )
+}
+
+/** The Tany Connect download: the Microsoft Store for Windows 10 and 11, the installer for Windows 7 and 8. */
+function ConnectDownload({ download, software }: { download: ConnectDownloads; software: string }) {
+  const { installer, store, windows } = download
+  const storeFirst = !!store && windows !== "old"
+  const storeButton = store ? (
+    <Button key="store" variant={storeFirst ? "default" : "outline"} className="w-fit" render={<a href={store} target="_blank" rel="noopener noreferrer" />} nativeButton={false}>
+      Get it from Microsoft Store
+    </Button>
+  ) : null
+  const installerButton = installer ? (
+    <Button key="installer" variant={storeFirst ? "outline" : "default"} className="w-fit" render={<a href={installer} download />} nativeButton={false}>
+      {store ? "Download for Windows 7 or 8" : "Download Tany Connect"}
+    </Button>
+  ) : null
+  return (
+    <div className="grid gap-2 rounded-lg border p-3">
+      <p className="text-sm font-medium">Tany Connect for Windows</p>
+      <p className="text-xs text-muted-foreground">
+        {store
+          ? `Get it on the computer where ${software} runs. Windows 10 and 11: from the Microsoft Store, which installs it without security warnings and keeps it up to date. Windows 7 and 8: download the installer.`
+          : `Windows 7 or later. Download it on the computer where ${software} runs. It installs in one click and needs no settings.`}
+      </p>
+      {storeButton || installerButton ? (
+        <div className="flex flex-wrap gap-2">{storeFirst ? [storeButton, installerButton] : [installerButton, storeButton]}</div>
+      ) : (
+        <Button className="w-fit" disabled>Download coming soon</Button>
+      )}
     </div>
   )
 }

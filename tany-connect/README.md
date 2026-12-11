@@ -78,6 +78,36 @@ DRY_RUN=1 CHANNEL=staging VERSION=0.1.6 ./publish.sh   # build and sign only
 - **The release key.** The private key is `~/.tany-release/tany-connect-release.key`, on the release computer only. Keep a backup offline, such as in a password manager. If it is lost, every shop needs a new installer by hand. The public key is in `release.pub`, which `build.sh` builds into the program. Make a key only once: `go run ./cmd/release-tool keygen <file>`.
 - **Checking a manifest by hand:** `go run ./cmd/release-tool verify -pub release.pub -channel https://app.tanystaging.in latest.json`.
 
+## Microsoft Store (Windows 10 and 11)
+
+On Windows 10 and 11, Tany Connect is distributed through the Microsoft Store. The Store signs it, so Smart App Control and SmartScreen let it install without warnings, and the Store keeps it up to date. Windows 7 and 8 have no Store and keep using the direct installer above. It's the same program, and it notices when it was installed from the Store:
+- its data is in its package's `LocalState` folder;
+- its own updater is off, because the Store updates it;
+- it starts with Windows through the package's startup task, not the Run key, so the owner turns that off in Task Manager → Startup apps.
+
+What's in `store/`:
+- `AppxManifest.xml` is the package manifest; `build.ps1` fills in the identity, version and architecture;
+- `Assets/` holds the Store images, made by `make_assets.py` from `public/brand/icon-512.png`;
+- `LISTING.md` has the text, privacy notes and certification notes to paste into Partner Center.
+
+**One-time setup (owner):**
+1. Create a free individual developer account in Partner Center (storedeveloper.microsoft.com).
+2. Reserve the name **Tany Connect** (New product, then MSIX or PWA app).
+3. Under **Product identity**, copy Package/Identity/Name, Package/Identity/Publisher and Package/Properties/PublisherDisplayName into the repository variables `TANY_CONNECT_STORE_IDENTITY`, `TANY_CONNECT_STORE_PUBLISHER` and `TANY_CONNECT_STORE_PUBLISHER_NAME`. Set `TANY_CONNECT_STORE_BASE` to the Tany the Store copy talks to (default `https://app.tany.in`).
+
+**Each release:**
+1. Push a tag `tany-connect-store-v<version>`, such as `tany-connect-store-v0.2.0`. The **Tany Connect Store package** workflow builds `TanyConnect_<version>.msixbundle` on Windows and keeps it as a run artifact. Pull requests that touch Tany Connect run the same build with a placeholder identity, as a check only.
+2. Upload the bundle in a new Partner Center submission (Packages). Each submission needs a higher version.
+3. When the listing is live, set `TANY_CONNECT_STORE_URL` to its `https://apps.microsoft.com/detail/<product id>` link. Tany's download button then sends Windows 10 and 11 to the Store, and Windows 7 and 8 to the installer.
+
+**Trying a build before submitting:** the artifact also holds `layout-x64/`. On a Windows 10 or 11 PC, turn on Developer Mode (Settings → System → For developers), then run in PowerShell:
+
+```
+Add-AppxPackage -Register .\layout-x64\AppxManifest.xml
+```
+
+The PC must not have the installer copy running. To remove it: `Get-AppxPackage *TanyConnect* | Remove-AppxPackage`.
+
 ## Code signing
 
 Without a signature, Windows SmartScreen warns about the download. The plan is to publish this folder as an open-source repository and apply to the **SignPath Foundation**, which signs open-source projects for free. A yearly Certum open-source certificate is the fallback. `build.sh` runs `$SIGN_CMD <file>` on each program and the installer when `SIGN_CMD` is set.
