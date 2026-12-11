@@ -5,7 +5,8 @@ import { and, desc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm"
 import { blindIndex } from "../crypto/blind-index"
 import { unscopedDb } from "../db/client"
 import { scopedDb } from "../db/scoped"
-import { erpDevicePairings, erpDevices, type ErpDeviceDetected } from "../db/schema"
+import { dealers, erpDevicePairings, erpDevices, type ErpDeviceDetected } from "../db/schema"
+import { shareUrl } from "../env"
 import { ERP_PROFILES, agentReader, type AgentProvider } from "./profiles"
 import { saveErpConnection, getConnectionRow, sha256 } from "./store"
 
@@ -162,7 +163,10 @@ export async function markPairingOpened(code: string, ownerIp: string): Promise<
   await unscopedDb.update(erpDevicePairings).set({ status }).where(and(eq(erpDevicePairings.id, row.id), eq(erpDevicePairings.status, "pending"), gt(erpDevicePairings.expiresAt, new Date())))
 }
 
-export type PollResult = { status: "pending"; opened: boolean; typeCode: boolean } | { status: "denied" } | { status: "expired" } | { status: "approved"; token: string }
+export type PollResult = { status: "pending"; opened: boolean; typeCode: boolean } | { status: "denied" } | { status: "expired" } | { status: "approved"; token: string; shop?: ConnectedShop }
+
+/** What Tany Connect shows once it is connected: the shop it now syncs with. Only names the owner already sees in Tany. */
+export type ConnectedShop = { name: string; url: string; software: string }
 
 /**
  * The computer asks whether it was approved. The first poll after approval claims the request (once: the update only matches
@@ -192,7 +196,15 @@ export async function pollPairing(deviceCode: string): Promise<PollResult> {
   const now = new Date()
   await db.erpDevices.update({ revokedAt: now }, and(isNull(erpDevices.revokedAt), ne(erpDevices.id, device.id))!)
   await db.erpDevices.update({ tokenHash: sha256(token), lastSeenAt: now }, eq(erpDevices.id, device.id))
-  return { status: "approved", token }
+  return { status: "approved", token, shop: await connectedShop(device.dealerId) }
+}
+
+async function connectedShop(dealerId: string): Promise<ConnectedShop | undefined> {
+  const [dealer] = await unscopedDb.select({ name: dealers.displayName, slug: dealers.slug }).from(dealers).where(eq(dealers.id, dealerId)).limit(1)
+  if (!dealer) return undefined
+  const connection = await getConnectionRow(dealerId)
+  const profile = connection ? ERP_PROFILES[connection.provider as AgentProvider] : undefined
+  return { name: dealer.name, url: shareUrl(dealer.slug), software: profile?.label ?? "" }
 }
 
 export type DeviceRow = typeof erpDevices.$inferSelect

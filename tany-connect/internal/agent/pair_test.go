@@ -52,17 +52,20 @@ func TestPairShowsTheCodeOnlyOnceTheOwnerHasThePageOpen(t *testing.T) {
 		`{"status":"pending","opened":false,"typeCode":false}`,
 		`{"status":"pending","opened":true,"typeCode":false}`,
 		`{"status":"pending","opened":true,"typeCode":false}`,
-		`{"status":"approved","token":"tany_dev_abc"}`,
+		`{"status":"approved","token":"tany_dev_abc","shop":{"name":"Demo Motors","url":"https://demo-motors.tany.example/","software":"TallyPrime"}}`,
 	})
 	var shown []PairSeen
-	token, err := Pair(context.Background(), c, "SHOP-PC", "Windows 11", "0.2.0", func(p tany.PairStart, seen PairSeen) {
+	paired, err := Pair(context.Background(), c, "SHOP-PC", "Windows 11", "0.2.0", func(p tany.PairStart, seen PairSeen) {
 		if p.UserCode != "ACDE-2347" {
 			t.Errorf("code %q", p.UserCode)
 		}
 		shown = append(shown, seen)
 	})
-	if err != nil || token != "tany_dev_abc" {
-		t.Fatalf("token %q, err %v", token, err)
+	if err != nil || paired.Token != "tany_dev_abc" {
+		t.Fatalf("token %q, err %v", paired.Token, err)
+	}
+	if paired.Shop == nil || paired.Shop.Name != "Demo Motors" || paired.Shop.Software != "TallyPrime" {
+		t.Fatalf("shop %+v", paired.Shop)
 	}
 	want := []PairSeen{{}, {Opened: true}}
 	if len(shown) != 2 || shown[0] != want[0] || shown[1] != want[1] {

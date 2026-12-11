@@ -32,7 +32,7 @@ Live stock and prices from TallyPrime, Busy and Marg
 New items added to your online shop automatically
 Online orders booked as TallyPrime sales bills
 Godown-wise stock
-One-time approval in your browser, no passwords
+One-time sign-in and OTP, then it connects by itself
 Starts with Windows and runs quietly by the clock
 
 ## Privacy policy URL
@@ -51,10 +51,10 @@ A business tool with no user-generated content, chat, purchases, location or ads
 At least one, 1366x768 or larger. Suggested:
 1. The ERP & billing page in Tany showing TallyPrime connected and stock synced.
 2. The Catalogue with stock taken from Tally.
-3. The approval page with the computer's code.
+3. The Connect this computer page with the OTP step.
 
 ## Pricing and availability
 Free. Markets: India (or all markets). Windows 10 version 1809 and later; Windows 7 and 8 use the installer from tany.in.
 
 ## Notes for certification (Submission options, notes for certification)
-Tany Connect needs a Tany shop account to do anything beyond its first step. When it starts, it opens the Tany sign-in page in the browser and shows a "Connect this computer" window asking the owner to sign in. After the owner signs in, the browser page sends a one-time OTP to the shop owner's mobile number and the owner enters it there to connect (if the owner has no mobile number on the account, they press Approve). If the browser is on a different network from this computer, the window also shows a code that must be typed in the browser. For certification testing, a Tany test account can be provided on request. The window stays open until the computer is connected, then runs from the tray by the clock. Without TallyPrime or an export folder on the computer, it shows "Waiting for TallyPrime" in its tray menu. It needs runFullTrust because it is a desktop tray program that reads TallyPrime on this computer (localhost:9000) and an export folder in Documents.
+Tany Connect needs a Tany shop account to do anything beyond its first step. When it starts, it opens the Tany sign-in page in the browser and shows a "Connect this computer" window asking the owner to sign in. After the owner signs in, the browser page sends a one-time OTP to the shop owner's mobile number and the owner enters it there to connect (if the owner has no mobile number on the account, they press Approve). If the browser is on a different network from this computer, the window also shows a code that must be typed in the browser. Test account for certification: sign in at https://app.tanystaging.in/login with the mobile number and OTP given below (a test number: no real SMS is sent, the OTP is fixed). The same number and OTP are used at the Send OTP step. The window stays open until the computer is connected, then runs from the tray by the clock. Without TallyPrime or an export folder on the computer, it shows "Waiting for TallyPrime" in its tray menu. It needs runFullTrust because it is a desktop tray program that reads TallyPrime on this computer (localhost:9000) and an export folder in Documents.

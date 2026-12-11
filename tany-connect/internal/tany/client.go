@@ -154,6 +154,15 @@ type PairPoll struct {
 	// TypeCode: the owner's browser is not on this computer's network, so they must type the code this computer shows.
 	// Missing from older Tany versions; then the code is shown whenever the page is open.
 	TypeCode *bool `json:"typeCode"`
+	// Shop, with approved: the shop this computer joined, to show in the window. Missing from older Tany versions.
+	Shop *ConnectedShop `json:"shop"`
+}
+
+// ConnectedShop is the shop a computer was connected to: its name, its web address and the billing software chosen.
+type ConnectedShop struct {
+	Name     string `json:"name"`
+	URL      string `json:"url"`
+	Software string `json:"software"`
 }
 
 func (c *Client) PollPairing(ctx context.Context, deviceCode string) (PairPoll, error) {

@@ -163,6 +163,9 @@ type PairState struct {
 	// replaces an expired one waits for the owner to press "Open Tany".
 	OpenBrowser bool
 	Renewed     bool // this code replaces one that expired
+	// Shown once connected: the shop this computer joined (nil from older Tany versions) and this computer's name.
+	Shop     *tany.ConnectedShop
+	Computer string
 }
 
 // pair waits for the owner's approval, asking for a new code whenever one expires. False when the program is closing.
@@ -174,7 +177,7 @@ func (a *App) pair(ctx context.Context) bool {
 	a.Agent.OnStatus(agent.Status{Level: agent.Warn, Text: "Waiting for approval in Tany"})
 	openBrowser, renewed := true, false
 	for ctx.Err() == nil {
-		token, err := agent.Pair(ctx, a.Tany, name, osDescription(), version, func(p tany.PairStart, seen agent.PairSeen) {
+		paired, err := agent.Pair(ctx, a.Tany, name, osDescription(), version, func(p tany.PairStart, seen agent.PairSeen) {
 			a.mu.Lock()
 			a.pairing = &p
 			a.mu.Unlock()
@@ -196,12 +199,12 @@ func (a *App) pair(ctx context.Context) bool {
 		a.pairing = nil
 		a.mu.Unlock()
 		if err == nil {
-			if err := a.State.SetToken(a.Base, token); err != nil {
+			if err := a.State.SetToken(a.Base, paired.Token); err != nil {
 				a.Logger.Printf("could not keep the key: %v", err)
 				return false
 			}
 			a.Logger.Printf("connected to the shop")
-			a.UI.Pairing(PairState{Step: PairConnected})
+			a.UI.Pairing(PairState{Step: PairConnected, Shop: paired.Shop, Computer: name})
 			return true
 		}
 		if ctx.Err() != nil {

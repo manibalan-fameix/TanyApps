@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+
+	"tany.in/connect/internal/tany"
 )
 
 var (
@@ -21,7 +23,6 @@ var (
 	pPrintWindow     = user32.NewProc("PrintWindow")
 	pCreateCompatDC  = gdi32.NewProc("CreateCompatibleDC")
 	pCreateCompatBmp = gdi32.NewProc("CreateCompatibleBitmap")
-	pSelectObject    = gdi32.NewProc("SelectObject")
 	pGetDIBits       = gdi32.NewProc("GetDIBits")
 	pDeleteDC        = gdi32.NewProc("DeleteDC")
 )
@@ -155,8 +156,11 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 		t.Fatal("Try again did nothing")
 	}
 
-	w.Show(PairState{Step: PairConnected})
-	waitFor(t, "connected", func() bool { return windowText(w.button) == "Done" })
+	w.Show(PairState{Step: PairConnected, Computer: "SHOP-PC", Shop: &tany.ConnectedShop{Name: "Demo Motors", URL: "https://demo-motors.tanystaging.in/", Software: "TallyPrime"}})
+	waitFor(t, "connected", func() bool { return windowText(w.button) == "Done" && visible(w.shopValues) })
+	if got := windowText(w.shopValues); got != "Demo Motors\r\ndemo-motors.tanystaging.in\r\nTallyPrime\r\nSHOP-PC" && got != "Demo Motors\ndemo-motors.tanystaging.in\nTallyPrime\nSHOP-PC" {
+		t.Fatalf("shop box %q", got)
+	}
 	screenshot(t, w, "4-connected")
 	h := hwndOf()
 	pSendMessage.Call(h, wmCommand, buttonID, 0)
@@ -165,8 +169,9 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 	// It opens again if this computer needs connecting again later.
 	w.Show(PairState{Step: PairSignIn, Renewed: true})
 	waitFor(t, "the window again", func() bool { return hwndOf() != 0 && windowText(w.heading) == "Connect this computer to your shop" })
-	w.Show(PairState{Step: PairConnected})
-	waitFor(t, "connected again", func() bool { return windowText(w.button) == "Done" })
+	w.Show(PairState{Step: PairConnected, Computer: "SHOP-PC"}) // an older Tany sends no shop: only this computer's name
+	waitFor(t, "connected again", func() bool { return windowText(w.button) == "Done" && windowText(w.shopValues) == "SHOP-PC" })
+	screenshot(t, w, "5-connected-older-tany")
 	pSendMessage.Call(hwndOf(), wmClose, 0, 0)
 	waitFor(t, "the close box to work once connected", func() bool { return hwndOf() == 0 })
 }
