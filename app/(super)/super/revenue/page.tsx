@@ -49,7 +49,7 @@ export default async function RevenuePage() {
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Revenue & plans"
-        description="What Tanyverse earns from subscriptions, what is at risk, and where the next revenue will come from."
+        description="What Tany earns from subscriptions, what is at risk, and where the next revenue will come from."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -100,7 +100,7 @@ export default async function RevenuePage() {
           icon={Invoice01Icon}
           label="Booking tokens paid"
           value={money(o.bookings.value)}
-          note={`${num(o.bookings.paid)} bookings · paid to dealers, not Tanyverse`}
+          note={`${num(o.bookings.paid)} bookings · paid to dealers, not Tany`}
           href="/super/bookings"
         />
       </div>

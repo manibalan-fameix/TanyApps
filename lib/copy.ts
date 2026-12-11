@@ -4,7 +4,7 @@
  */
 export const copy = {
   brand: {
-    name: "Tanyverse",
+    name: "Tany",
     tagline: "Your showroom. One smart link.",
     // Public support address: website footer, contact and policy pages, and plan enquiry links.
     contactEmail: "manibalan.raja@fameix.in",
@@ -108,7 +108,7 @@ export const copy = {
       talkToUs: "Talk to us",
       plans: {
         free: {
-          blurb: "Try Tanyverse with your first cars. No card needed",
+          blurb: "Try Tany with your first cars. No card needed",
           features: [
             "Up to 5 cars live at once",
             "Your own showroom link",
@@ -135,7 +135,7 @@ export const copy = {
         },
         pro: {
           blurb: "For dealers who want their own brand, front and centre",
-          features: ["Up to 100 cars live at once", "Everything in Growth", "White label: no Tanyverse badge", "Your own domain name"],
+          features: ["Up to 100 cars live at once", "Everything in Growth", "White label: no Tany badge", "Your own domain name"],
         },
         scale: {
           blurb: "For large showrooms and dealer groups",

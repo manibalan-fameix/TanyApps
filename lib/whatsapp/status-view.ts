@@ -28,7 +28,7 @@ export function metaReason(code: number | null): string {
 export function messageView(m: { status: string; deliveryStatus: string | null; error: string | null; errorCode: number | null }): MessageView {
   switch (m.status) {
     case "pending":
-      return { label: "Waiting to send", tone: "outline", reason: m.error === "rate_limited" ? "Meta asked us to slow down. Tanyverse will try again." : null }
+      return { label: "Waiting to send", tone: "outline", reason: m.error === "rate_limited" ? "Meta asked us to slow down. Tany will try again." : null }
     case "sending":
       return { label: "Sending", tone: "outline", reason: null }
     case "sent":
@@ -36,7 +36,7 @@ export function messageView(m: { status: string; deliveryStatus: string | null; 
       if (m.deliveryStatus === "delivered") return { label: "Delivered", tone: "default", reason: null }
       return { label: "Sent, not yet delivered", tone: "secondary", reason: null }
     case "failed":
-      return { label: "Failed", tone: "destructive", reason: m.error === "rate_limited" ? "Meta's sending limit was reached." : m.error === "internal" ? "Tanyverse could not prepare this message." : metaReason(m.errorCode) }
+      return { label: "Failed", tone: "destructive", reason: m.error === "rate_limited" ? "Meta's sending limit was reached." : m.error === "internal" ? "Tany could not prepare this message." : metaReason(m.errorCode) }
     case "unknown":
       return { label: "May not have been sent", tone: "destructive", reason: "This may already have been sent. Check before sending it yourself." }
     default:

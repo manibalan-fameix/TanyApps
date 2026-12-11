@@ -101,7 +101,7 @@ export function sheetExportUrl(raw: string): string {
 export function rowsToItems(rows: string[][], chosen?: ErpConnectionSettings["columns"]): ErpItem[] {
   if (rows.length < 2) return []
   const cols = mapColumns(rows[0], chosen)
-  if (cols.name === undefined && cols.code === undefined) throw new ErpError("Tanyverse could not find an item name or code column. Add a heading row like: Item code, Name, Price, Stock.", "data")
+  if (cols.name === undefined && cols.code === undefined) throw new ErpError("Tany could not find an item name or code column. Add a heading row like: Item code, Name, Price, Stock.", "data")
   const cell = (r: string[], c: Column) => (cols[c] === undefined ? "" : (r[cols[c]!] ?? "").trim())
   const seen = new Set<string>()
   const items: ErpItem[] = []
@@ -144,7 +144,7 @@ export const fingerprint = (text: string) => createHash("sha256").update(text).d
 
 async function readFeed(url: string, columns?: ErpConnectionSettings["columns"]) {
   const res = await erpFetch(sheetExportUrl(url), { timeoutMs: 20_000 })
-  if (res.status === 401 || res.status === 403 || res.status === 404) throw new ErpError("Tanyverse cannot open that link. For Google Sheets, share it as \"Anyone with the link can view\".", "auth")
+  if (res.status === 401 || res.status === 403 || res.status === 404) throw new ErpError("Tany cannot open that link. For Google Sheets, share it as \"Anyone with the link can view\".", "auth")
   if (res.status >= 400) throw new ErpError(`The link answered with error ${res.status}.`, res.status >= 500 ? "temporary" : "data")
   if (/text\/html/i.test(res.contentType) && /<html/i.test(res.text.slice(0, 500))) throw new ErpError("That link opens a web page, not a file. For Google Sheets, share it as \"Anyone with the link can view\".", "auth")
   const looksJson = /json/i.test(res.contentType) || /^\s*[[{]/.test(res.text)

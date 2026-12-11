@@ -13,7 +13,7 @@ import type { DealerProfile } from "@/lib/tenant/dealer"
 export function ShowroomInfoPage({ dealer, carCount }: { dealer: DealerProfile; carCount: number }) {
   const profile = readProfile(dealer.profile)
   const hours = summariseHours(dealer.businessHours)
-  const whatsapp = dealer.phone ? `https://wa.me/${dealer.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hi ${dealer.displayName}, I found your showroom on Tanyverse.`)}` : null
+  const whatsapp = dealer.phone ? `https://wa.me/${dealer.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hi ${dealer.displayName}, I found your showroom on Tany.`)}` : null
   const rows = [
     { icon: Location01Icon, label: "Address", value: profile.address || dealer.city || null },
     { icon: Clock01Icon, label: "Opening hours", value: hours },

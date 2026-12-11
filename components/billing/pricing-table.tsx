@@ -49,7 +49,7 @@ function cabPlanCopy(key: PlanKey): { blurb: string; features: string[] } {
   const limit = planLimitLabel("cabs", key)
   if (key === "starter") return { blurb: "For a small fleet getting its trips online", features: [limit, ...base] }
   if (key === "growth") return { blurb: "For a growing fleet with more cars and drivers", features: [limit, "Everything in Starter"] }
-  if (key === "pro") return { blurb: "For a larger fleet that wants its own brand", features: [limit, "Everything in Growth", "White label: no Tanyverse badge", "Your own domain name"] }
+  if (key === "pro") return { blurb: "For a larger fleet that wants its own brand", features: [limit, "Everything in Growth", "White label: no Tany badge", "Your own domain name"] }
   return { blurb: "", features: [limit] }
 }
 const TONE: Record<PlanStatus["tone"], string> = {

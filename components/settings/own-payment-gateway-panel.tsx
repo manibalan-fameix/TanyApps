@@ -65,7 +65,7 @@ export function OwnPaymentGatewayPanel({
             <GatewayLogo value={form.provider} />
             <div>
               <p className="font-medium">Use your own payment gateway</p>
-              <p className="mt-1 text-sm text-muted-foreground">Customer payments can use your {selectedOption.label} account instead of Tanyverse&apos;s account.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Customer payments can use your {selectedOption.label} account instead of Tany&apos;s account.</p>
             </div>
           </div>
         </div>
@@ -89,7 +89,7 @@ export function OwnPaymentGatewayPanel({
           <Button type="submit" disabled={pending} className="w-fit">{connected ? "Replace credentials" : "Connect gateway"}</Button>
         </form>
       ) : null}
-      <p className="text-xs text-muted-foreground">{form.provider === "razorpay" ? <>In Razorpay, under Webhooks, add <code className="rounded bg-muted px-1 py-0.5 break-all">{webhookUrl}</code> with your webhook secret and the events payment.captured and order.paid. </> : null}Tanyverse does not receive or store customer card details.</p>
+      <p className="text-xs text-muted-foreground">{form.provider === "razorpay" ? <>In Razorpay, under Webhooks, add <code className="rounded bg-muted px-1 py-0.5 break-all">{webhookUrl}</code> with your webhook secret and the events payment.captured and order.paid. </> : null}Tany does not receive or store customer card details.</p>
     </div>
   )
 }

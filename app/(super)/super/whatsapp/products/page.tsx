@@ -18,7 +18,7 @@ export default async function WhatsAppProductsPage() {
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Products"
-        description="What Tanyverse provides for each product. Brands connect their own Meta account, recharge it and run their own messages."
+        description="What Tany provides for each product. Brands connect their own Meta account, recharge it and run their own messages."
       />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TEAM_PRODUCTS.map((p) => (

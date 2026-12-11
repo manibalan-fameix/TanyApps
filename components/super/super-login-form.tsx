@@ -173,8 +173,8 @@ export function SuperLoginForm({
         <div className="mx-auto mb-2">
           <Logo />
         </div>
-        <CardTitle className="text-xl">Tanyverse super admin</CardTitle>
-        <CardDescription>For the Tanyverse team only.</CardDescription>
+        <CardTitle className="text-xl">Tany super admin</CardTitle>
+        <CardDescription>For the Tany team only.</CardDescription>
       </CardHeader>
       <CardContent>
         <FieldGroup>

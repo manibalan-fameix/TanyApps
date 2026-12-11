@@ -88,7 +88,7 @@ export const erpnextAdapter: ErpAdapter = {
   },
 
   async pushOrder(ctx, order): Promise<PostedOrder> {
-    if (!ctx.settings.customerId) throw new ErpError(`Reconnect ERPNext so Tanyverse can make the "${ERPNEXT_ONLINE_CUSTOMER}" customer.`, "auth")
+    if (!ctx.settings.customerId) throw new ErpError(`Reconnect ERPNext so Tany can make the "${ERPNEXT_ONLINE_CUSTOMER}" customer.`, "auth")
     const date = isoDay(order.createdAt)
     const items = order.lines.map((l) => ({ item_code: l.externalId, qty: l.qty, rate: l.price, delivery_date: date, ...(ctx.settings.warehouseId ? { warehouse: ctx.settings.warehouseId } : {}) }))
     const common = { customer: ctx.settings.customerId, po_no: order.code, items, docstatus: 1, ...(order.discount > 0 ? { apply_discount_on: "Grand Total", discount_amount: order.discount } : {}), ...(ctx.settings.warehouseId ? { set_warehouse: ctx.settings.warehouseId } : {}) }

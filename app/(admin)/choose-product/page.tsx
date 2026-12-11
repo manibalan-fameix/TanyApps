@@ -33,7 +33,7 @@ export default async function ChooseProductPage() {
         <Card>
           <CardHeader className="text-center">
             <CardTitle className="text-xl">Which product do you want to open?</CardTitle>
-            <CardDescription>Your account runs more than one Tanyverse product. You can switch any time from the menu at the top left.</CardDescription>
+            <CardDescription>Your account runs more than one Tany product. You can switch any time from the menu at the top left.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {businesses.map((b) => (

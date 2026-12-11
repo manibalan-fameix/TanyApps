@@ -221,7 +221,7 @@ export function OnboardingWizard({
     } catch {
       return
     }
-    toast.info("You're new to Tanyverse", {
+    toast.info("You're new to Tany", {
       description: "Create your account to get started.",
     })
   }, [])
@@ -978,7 +978,7 @@ export function OnboardingWizard({
                   {gateway.provider === "razorpay"
                     ? "Choose any webhook secret now. After setup, Settings, under Payments, shows the webhook address to add in Razorpay. "
                     : ""}
-                  Tanyverse does not receive or store customer card details.
+                  Tany does not receive or store customer card details.
                 </p>
               </>
             )}
@@ -1061,7 +1061,7 @@ function OnboardShell({
         <div className="flex justify-center gap-2 md:justify-start">
           <Link
             href="/"
-            aria-label="Tanyverse home"
+            aria-label="Tany home"
             className="flex items-center gap-2 font-medium"
           >
             <Logo className="h-7" />

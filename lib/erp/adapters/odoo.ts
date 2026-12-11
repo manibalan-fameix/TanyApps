@@ -140,7 +140,7 @@ export const odooAdapter: ErpAdapter = {
 
   async pushOrder(ctx, order): Promise<PostedOrder> {
     const partner = Number(ctx.settings.customerId)
-    if (!partner) throw new ErpError(`Reconnect Odoo so Tanyverse can make the "${ODOO_ONLINE_CUSTOMER}" customer.`, "auth")
+    if (!partner) throw new ErpError(`Reconnect Odoo so Tany can make the "${ODOO_ONLINE_CUSTOMER}" customer.`, "auth")
     const extras = [order.deliveryFee ? `Delivery ₹${order.deliveryFee}` : "", order.discount ? `Discount ₹${order.discount}` : ""].filter(Boolean).join(" · ")
     const id = await create(ctx, "sale.order", {
       partner_id: partner,

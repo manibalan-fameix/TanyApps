@@ -37,7 +37,7 @@ function useAction() {
   return { pending, run }
 }
 
-const MATCHED: Record<string, string> = { auto: "Matched by Tanyverse", owner: "Linked by you", created: "Added from ERP" }
+const MATCHED: Record<string, string> = { auto: "Matched by Tany", owner: "Linked by you", created: "Added from ERP" }
 
 /** ERP items and the Tany product each one updates. Unmatched first; the owner links or ignores them. */
 export function ItemLinksTable({ rows, products }: { rows: LinkRow[]; products: { id: string; name: string }[] }) {
@@ -48,7 +48,7 @@ export function ItemLinksTable({ rows, products }: { rows: LinkRow[]; products: 
       <SimpleTable
         searchPlaceholder="Search items..."
         empty="No items read yet. Use Sync now."
-        columns={[{ title: "Item code" }, { title: "Item in your software" }, { title: "Price", align: "right" }, { title: "Stock", align: "right" }, { title: "Tanyverse product" }, { title: "" }]}
+        columns={[{ title: "Item code" }, { title: "Item in your software" }, { title: "Price", align: "right" }, { title: "Stock", align: "right" }, { title: "Tany product" }, { title: "" }]}
         rows={rows.map((r) => ({
           id: r.id,
           cells: [
@@ -82,7 +82,7 @@ export function ItemLinksTable({ rows, products }: { rows: LinkRow[]; products: 
         <SheetContent className="overflow-y-auto sm:max-w-md">
           <SheetHeader>
             <SheetTitle>Link “{linking?.externalName}”</SheetTitle>
-            <SheetDescription>Choose the Tanyverse product this item updates. Its price and stock will follow your software.</SheetDescription>
+            <SheetDescription>Choose the Tany product this item updates. Its price and stock will follow your software.</SheetDescription>
           </SheetHeader>
           <div className="px-4 pb-6">
             <Command className="rounded-lg border">
@@ -194,7 +194,7 @@ export function ApiKeysPanel({ rows, baseUrl }: { rows: KeyRow[]; baseUrl: strin
             <Input readOnly value={made} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
             <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(made); toast.success("Key copied.") }}>Copy</Button>
           </div>
-          <p className="text-xs text-muted-foreground">Copy it now and give it to your vendor privately. Tanyverse shows it only once.</p>
+          <p className="text-xs text-muted-foreground">Copy it now and give it to your vendor privately. Tany shows it only once.</p>
         </div>
       ) : null}
       <SimpleTable

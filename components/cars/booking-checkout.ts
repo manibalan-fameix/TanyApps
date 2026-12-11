@@ -58,7 +58,7 @@ export async function authoriseBookingPayment(
       order_id: checkout.orderId,
       amount: checkout.amount * 100,
       currency: "INR",
-      name: "Tanyverse",
+      name: "Tany",
       description: options.description,
       prefill: options.prefill,
       theme: { color: options.color },

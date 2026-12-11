@@ -1,6 +1,6 @@
 import { type IndustryKey, verticalList } from "@/lib/verticals"
 
-/** Every TanyApps product. Brand files live in /public/brand as `<key>-icon.svg` and `<key>-wordmark.svg`. */
+/** Every Tanyverse product. Brand files live in /public/brand as `<key>-icon.svg` and `<key>-wordmark.svg`. */
 export const PRODUCTS = [
   { key: "tanymotos", name: "TanyMotos", blurb: "Used car and bike dealers. List vehicles and take test drive bookings.", industry: "motors" },
   { key: "tanyeats", name: "TanyEats", blurb: "Restaurants, cafes and cloud kitchens. Share your menu and take orders.", industry: "restaurants" },
@@ -80,5 +80,5 @@ export const PRODUCT_EXAMPLES: Record<ProductKey, { lead: string; focus: string 
 /** Product name (TanyMotos, TanyEats, ...) and brand key for the product behind an industry. */
 export function productForIndustry(industry: IndustryKey) {
   const key = INDUSTRY_PRODUCT[industry]
-  return { key, name: PRODUCTS.find((p) => p.key === key)?.name ?? "Tanyverse" }
+  return { key, name: PRODUCTS.find((p) => p.key === key)?.name ?? "Tany" }
 }

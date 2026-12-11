@@ -42,9 +42,9 @@ export async function apiCaller(req: Request, opts: { agentOnly?: boolean; allow
   if (!(await rateLimit(limitKey, 120, 60_000))) return { error: apiJson({ error: "rate_limited", message: "At most 120 requests a minute." }, 429) }
   const row = await getConnectionRow(dealerId)
   if (device) {
-    if (!row || row.id !== device.connectionId || !isAgentProvider(row.provider)) return { error: apiJson({ error: "not_connected", message: "The shop switched to other software in Tanyverse." }, 409) }
+    if (!row || row.id !== device.connectionId || !isAgentProvider(row.provider)) return { error: apiJson({ error: "not_connected", message: "The shop switched to other software in Tany." }, 409) }
     await touchDevice(device)
-  } else if (!row || row.provider !== "tany_api") return { error: apiJson({ error: "not_connected", message: "In Tanyverse, open Settings → ERP & billing software and choose Tany API." }, 409) }
+  } else if (!row || row.provider !== "tany_api") return { error: apiJson({ error: "not_connected", message: "In Tany, open Settings → ERP & billing software and choose Tany API." }, 409) }
   if (row.status === "paused" && !opts.allowPaused) return { error: apiJson({ error: "paused", message: "The shop has paused syncing." }, 409) }
   return { row, device }
 }

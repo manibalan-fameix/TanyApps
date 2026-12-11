@@ -12,10 +12,10 @@ export const zohoOAuthReady = () => Boolean(process.env.ZOHO_CLIENT_ID && proces
 
 /** Swaps the code Zoho sent back for a refresh token, at the data centre Zoho named (checked against Zoho's own hosts). */
 export async function exchangeZohoCode(code: string, accountsServer: string, redirectUri: string) {
-  if (!isZohoAccountsServer(accountsServer)) throw new ErpError("Zoho sent Tanyverse back from an unknown address. Try again.", "auth")
+  if (!isZohoAccountsServer(accountsServer)) throw new ErpError("Zoho sent Tany back from an unknown address. Try again.", "auth")
   const params = new URLSearchParams({ grant_type: "authorization_code", client_id: process.env.ZOHO_CLIENT_ID ?? "", client_secret: process.env.ZOHO_CLIENT_SECRET ?? "", redirect_uri: redirectUri, code })
   const answer = await erpJson<{ refresh_token?: string; access_token?: string; expires_in?: number; api_domain?: string; error?: string }>(`${accountsServer}/oauth/v2/token?${params}`, { method: "POST", label: "Zoho" })
-  if (!answer.refresh_token || !answer.access_token) throw new ErpError("Zoho did not give Tanyverse access. Try again, and allow access when asked.", "auth")
+  if (!answer.refresh_token || !answer.access_token) throw new ErpError("Zoho did not give Tany access. Try again, and allow access when asked.", "auth")
   return {
     mode: "app",
     refreshToken: answer.refresh_token,

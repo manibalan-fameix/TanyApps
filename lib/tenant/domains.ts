@@ -40,7 +40,7 @@ const record = (business: Business, actorId: string, action: string, hostname: s
 
 export async function addDomain(business: Business, hostname: string, actorId: string, now = new Date()): Promise<DomainResult> {
   if (await getDomain(business.id)) return { ok: false, error: "Remove your current domain before adding another." }
-  const taken: DomainResult = { ok: false, error: "That domain is already connected to another business. If it is yours, contact Tanyverse support." }
+  const taken: DomainResult = { ok: false, error: "That domain is already connected to another business. If it is yours, contact Tany support." }
 
   const [held] = await unscopedDb.select().from(dealerDomains).where(eq(dealerDomains.hostname, hostname)).limit(1)
   if (held) {

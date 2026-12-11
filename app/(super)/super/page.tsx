@@ -57,7 +57,7 @@ export default async function SuperOverviewPage({
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader
-        title="Tanyverse overview"
+        title="Tany overview"
         description={`Everything across every business on the platform. Changes compare with the ${days} days before.`}
       >
         <RangeSwitch path="/super" days={days} />

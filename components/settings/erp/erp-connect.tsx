@@ -184,7 +184,7 @@ function ConnectSheet({ provider, connected, oauthReady, download, onClose, onSw
                           {field.help ? <p className="text-xs text-muted-foreground">{field.help}</p> : null}
                         </div>
                       ))}
-                      <p className="text-xs text-muted-foreground">Tanyverse checks these with {profile.label} before saving. Keys are encrypted under your shop&apos;s own key and never shown again.</p>
+                      <p className="text-xs text-muted-foreground">Tany checks these with {profile.label} before saving. Keys are encrypted under your shop&apos;s own key and never shown again.</p>
                       {error ? <p className="text-sm text-destructive">{error}</p> : null}
                       <Button type="submit" disabled={pending} className="w-fit">{pending ? "Checking…" : "Test and connect"}</Button>
                     </form>
@@ -267,8 +267,8 @@ export function ConnectionPanel({ connection, unmatched, device }: { connection:
       <Separator />
 
       <div className="grid gap-4">
-        <OptionRow id="erp-pull" label={`Take prices and stock from ${profile.label}`} hint="Tanyverse keeps your photos, descriptions and categories. Units sold online and not yet in your software are kept aside, so nothing is sold twice." checked={s.pullItems !== false} disabled={pending || connection.provider === "tany_api"} onChange={(v) => option({ pullItems: v })} />
-        {profile.pushesOrders ? <OptionRow id="erp-push" label={`Send online orders to ${profile.label}`} hint="Accepted orders are sent with their Tanyverse order code as the reference. Cancelling in Tanyverse cancels it there too." checked={s.pushOrders !== false} disabled={pending} onChange={(v) => option({ pushOrders: v })} /> : null}
+        <OptionRow id="erp-pull" label={`Take prices and stock from ${profile.label}`} hint="Tany keeps your photos, descriptions and categories. Units sold online and not yet in your software are kept aside, so nothing is sold twice." checked={s.pullItems !== false} disabled={pending || connection.provider === "tany_api"} onChange={(v) => option({ pullItems: v })} />
+        {profile.pushesOrders ? <OptionRow id="erp-push" label={`Send online orders to ${profile.label}`} hint="Accepted orders are sent with their Tany order code as the reference. Cancelling in Tany cancels it there too." checked={s.pushOrders !== false} disabled={pending} onChange={(v) => option({ pushOrders: v })} /> : null}
         <OptionRow id="erp-create" label={`Add new items from ${profile.label} to the shop`} hint={`An item added in ${profile.label} goes live on the next sync, with its price, stock and tax, in the category of its group. Add a photo from Products whenever you like. Items without a selling price stay hidden until they have one.`} checked={s.createMissing !== false} disabled={pending} onChange={(v) => option({ createMissing: v })} />
         <SafetyStock value={s.safetyStock ?? 0} disabled={pending} onSave={(n) => option({ safetyStock: n })} />
         {profile.pushesOrders && connection.provider !== "odoo" && !agent ? (
@@ -295,7 +295,7 @@ export function ConnectionPanel({ connection, unmatched, device }: { connection:
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <Label>Instant updates</Label>
-                <p className="text-xs text-muted-foreground">Without this, Tanyverse checks every 5 minutes. With it, {profile.label} tells Tanyverse the moment an item changes.</p>
+                <p className="text-xs text-muted-foreground">Without this, Tany checks every 5 minutes. With it, {profile.label} tells Tany the moment an item changes.</p>
               </div>
               <Button type="button" variant="outline" disabled={pending} onClick={() => start(async () => {
                 const result = await createWebhookLink()

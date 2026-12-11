@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic"
 
 export default async function WebhookHealthPage() {
   return (
-    <TeamPage title="Webhook health" description="The updates WhatsApp sends to Tanyverse, and any that couldn't be processed or weren't handled, by product." result={await loadWhatsAppTotals()}>
+    <TeamPage title="Webhook health" description="The updates WhatsApp sends to Tany, and any that couldn't be processed or weren't handled, by product." result={await loadWhatsAppTotals()}>
       {(data) => {
         const groups = TEAM_PRODUCTS.map((p) => ({ id: p.id, rows: data.rows.filter((r) => r.product === p.id && r.kind === "live") })).filter((g) => g.rows.length)
         if (!groups.length) return <EmptyState title="No updates yet" body="WhatsApp updates appear here once messages flow." />

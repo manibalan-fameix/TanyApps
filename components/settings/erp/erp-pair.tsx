@@ -178,7 +178,7 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
         ) : (
           <li>It reads items, prices and stock from the stock report {label} saves into a folder on that computer. Online orders are not entered in {label}: bill them there as usual.</li>
         )}
-        <li>It only connects out to Tanyverse. Nothing on the internet can reach your computer.</li>
+        <li>It only connects out to Tany. Nothing on the internet can reach your computer.</li>
         <li>You can remove it any time from Settings → ERP & billing software.</li>
       </ul>
 

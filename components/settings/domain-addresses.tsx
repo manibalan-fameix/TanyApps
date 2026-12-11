@@ -36,7 +36,7 @@ export function DomainAddresses({
     value: chosen,
     disabled: disabled || (!canChooseCustom && chosen === "default"),
     options: [
-      { value: "default", label: "Tanyverse address" },
+      { value: "default", label: "Tany address" },
       ...(canChooseCustom || chosen === "custom" ? [{ value: "custom", label: "Your domain" }] : []),
     ],
     onSelect: (value: string) => onChoose(value === "custom" ? "custom" : "default"),

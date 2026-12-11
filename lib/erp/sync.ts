@@ -234,7 +234,7 @@ async function pushOrders(row: ConnectionRow, ctx: AdapterContext, counts: ErpSy
   }
 }
 
-const friendly = (error: unknown) => (error instanceof ErpError ? error.message : "Something went wrong. Tanyverse will try again.").slice(0, 300)
+const friendly = (error: unknown) => (error instanceof ErpError ? error.message : "Something went wrong. Tany will try again.").slice(0, 300)
 
 export type SyncOutcome = { ok: boolean; counts: ErpSyncCounts; message: string; finished: boolean }
 
@@ -286,7 +286,7 @@ export async function syncConnection(row: ConnectionRow, trigger: SyncTrigger, b
   } catch (error) {
     ok = false
     needsOwner = error instanceof ErpError && error.kind === "auth"
-    message = error instanceof ErpError ? error.message : "Something went wrong. Tanyverse will try again."
+    message = error instanceof ErpError ? error.message : "Something went wrong. Tany will try again."
     if (!(error instanceof ErpError)) console.error(`erp sync ${row.provider} failed: ${safeErrorMessage(error)}`)
   }
 

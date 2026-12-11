@@ -81,8 +81,8 @@ const ZOHO_FIELDS: ErpField[] = [
 function folderSteps(name: string): string[] {
   return [
     "On the computer where " + name + " runs, open this page and download Tany Connect.",
-    "Open the file. Your browser opens Tanyverse: check the code matches and press Approve.",
-    "In " + name + ", save your stock report (item name or code, stock, price) as Excel or CSV into the folder Tanyverse shows. Saving it again, by hand or on a schedule, updates your online shop within a minute.",
+    "Open the file. Your browser opens Tany: check the code matches and press Approve.",
+    "In " + name + ", save your stock report (item name or code, stock, price) as Excel or CSV into the folder Tany shows. Saving it again, by hand or on a schedule, updates your online shop within a minute.",
   ]
 }
 
@@ -99,7 +99,7 @@ export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
     webhooks: false,
     steps: [
       "On the computer where Tally runs, open this page and download Tany Connect.",
-      "Open the file. Your browser opens Tanyverse: check the code matches and press Approve.",
+      "Open the file. Your browser opens Tany: check the code matches and press Approve.",
       "Tany Connect finds Tally and your company by itself. Choose where online sales are booked, and you are done.",
     ],
   },
@@ -117,7 +117,7 @@ export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
     steps: [
       "Use \"Sign in with Zoho\", or open api-console.zoho.in, add a Self Client and paste its keys here.",
       "Scopes for a Self Client: ZohoBooks.settings.READ,ZohoBooks.contacts.ALL,ZohoBooks.salesorders.ALL,ZohoBooks.invoices.ALL",
-      "For instant updates, add Tanyverse's webhook link to a Zoho workflow rule on Items.",
+      "For instant updates, add Tany's webhook link to a Zoho workflow rule on Items.",
     ],
   },
   zoho_inventory: {
@@ -134,7 +134,7 @@ export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
     steps: [
       "Use \"Sign in with Zoho\", or open api-console.zoho.in, add a Self Client and paste its keys here.",
       "Scopes for a Self Client: ZohoInventory.settings.READ,ZohoInventory.items.READ,ZohoInventory.contacts.ALL,ZohoInventory.salesorders.ALL,ZohoInventory.invoices.ALL",
-      "For instant updates, add Tanyverse's webhook link to a Zoho workflow rule on Items.",
+      "For instant updates, add Tany's webhook link to a Zoho workflow rule on Items.",
     ],
   },
   busy: {
@@ -205,7 +205,7 @@ export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
     steps: [
       "In ERPNext, open your user, go to API Access and generate keys.",
       "Paste the site link and keys here.",
-      "For instant updates, add a Webhook in ERPNext for Item and Bin (on update) pointing at Tanyverse's webhook link.",
+      "For instant updates, add a Webhook in ERPNext for Item and Bin (on update) pointing at Tany's webhook link.",
     ],
   },
   odoo: {
@@ -225,7 +225,7 @@ export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
     pullsItems: true,
     pushesOrders: true,
     webhooks: true,
-    steps: ["In Odoo, open My Profile → Account Security and create an API key.", "Paste the link, database, login and key here.", "For instant updates, add an automation rule that sends a webhook to Tanyverse when a product changes."],
+    steps: ["In Odoo, open My Profile → Account Security and create an API key.", "Paste the link, database, login and key here.", "For instant updates, add an automation rule that sends a webhook to Tany when a product changes."],
   },
   sap_b1: {
     label: "SAP Business One",
@@ -237,7 +237,7 @@ export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
     pullsItems: true,
     pushesOrders: true,
     webhooks: false,
-    steps: ["Your SAP partner gives Tanyverse a public https Service Layer link and a user.", "Coming in phase 3."],
+    steps: ["Your SAP partner gives Tany a public https Service Layer link and a user.", "Coming in phase 3."],
   },
   business_central: {
     label: "Dynamics 365 Business Central",
@@ -301,14 +301,14 @@ export const ERP_PROFILES: Record<ErpProvider, ErpProfile> = {
     pushesOrders: false,
     webhooks: true,
     steps: [
-      "Your sheet needs a heading row. Tanyverse understands columns like Item code, Name, Price, MRP, Stock, Barcode, HSN, GST, Unit.",
-      "Tanyverse reads the link every 5 minutes. Orders can be fetched by your ERP with a Tany API key.",
+      "Your sheet needs a heading row. Tany understands columns like Item code, Name, Price, MRP, Stock, Barcode, HSN, GST, Unit.",
+      "Tany reads the link every 5 minutes. Orders can be fetched by your ERP with a Tany API key.",
     ],
   },
   tany_api: {
     label: "Tany API",
     mark: "API",
-    blurb: "For your ERP vendor: push stock and prices to Tanyverse, pull online orders.",
+    blurb: "For your ERP vendor: push stock and prices to Tany, pull online orders.",
     route: "link",
     availability: "live",
     fields: [],

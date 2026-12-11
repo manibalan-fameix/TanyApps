@@ -46,7 +46,7 @@ export default async function PaymentsSettingsPage() {
           city={ctx.dealer.city}
           purpose={what}
         />
-      ) : <p className="text-sm text-muted-foreground">Tanyverse-managed customer payments are currently unavailable. Your own gateway connection can still be managed below.</p>}
+      ) : <p className="text-sm text-muted-foreground">Tany-managed customer payments are currently unavailable. Your own gateway connection can still be managed below.</p>}
       <div className="mt-8 grid gap-3 border-t pt-8">
         <div>
           <h2 className="type-subsection">Customer payment gateway</h2>

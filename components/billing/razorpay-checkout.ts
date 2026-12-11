@@ -53,7 +53,7 @@ export async function authorisePayment(
     const rz = new window.Razorpay!({
       key: checkout.keyId,
       subscription_id: checkout.subscriptionId,
-      name: "Tanyverse",
+      name: "Tany",
       description: options.description,
       prefill: options.prefill,
       theme: { color: options.color },

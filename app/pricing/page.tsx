@@ -4,7 +4,7 @@ import { PricingSection } from "@/components/site/pricing-section"
 import { SiteShell } from "@/components/site/site-shell"
 import { TRIAL_DAYS } from "@/lib/plans"
 
-export const metadata = { title: "Pricing | Tanyverse" }
+export const metadata = { title: "Pricing | Tany" }
 
 export default function Page() {
   return (
