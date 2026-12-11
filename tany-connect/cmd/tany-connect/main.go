@@ -146,8 +146,9 @@ func (a *App) Work(ctx context.Context) {
 type PairStep int
 
 const (
-	PairSignIn    PairStep = iota // the browser is on Tany: sign in there (no code yet)
-	PairCheckCode                 // the signed-in owner has the approval page open: show the code to check
+	PairSignIn    PairStep = iota // the browser is on Tany: sign in there (no code)
+	PairSignedIn                  // the owner is signed in: confirm with the OTP sent to their mobile, in the browser
+	PairCheckCode                 // the owner's browser is on another network: show the code for them to type there
 	PairConnected                 // approved
 	PairDenied                    // the owner pressed "This wasn't me"
 	PairOffline                   // Tany cannot be reached
@@ -156,7 +157,7 @@ const (
 // PairState is what the pairing window shows.
 type PairState struct {
 	Step PairStep
-	Code string // the code to check, for PairCheckCode
+	Code string // the code to type in the browser, for PairCheckCode
 	URL  string // the approval page for this code
 	// OpenBrowser: open the approval page in the browser now. True for the first code and after "Try again"; a code that
 	// replaces an expired one waits for the owner to press "Open Tany".
@@ -173,13 +174,18 @@ func (a *App) pair(ctx context.Context) bool {
 	a.Agent.OnStatus(agent.Status{Level: agent.Warn, Text: "Waiting for approval in Tany"})
 	openBrowser, renewed := true, false
 	for ctx.Err() == nil {
-		token, err := agent.Pair(ctx, a.Tany, name, osDescription(), version, func(p tany.PairStart, opened bool) {
+		token, err := agent.Pair(ctx, a.Tany, name, osDescription(), version, func(p tany.PairStart, seen agent.PairSeen) {
 			a.mu.Lock()
 			a.pairing = &p
 			a.mu.Unlock()
-			if opened {
-				a.Logger.Printf("the owner is signed in and has the approval page open; showing code %s", p.UserCode)
+			if seen.TypeCode {
+				a.Logger.Printf("the owner is signed in on another network; showing code %s to type", p.UserCode)
 				a.UI.Pairing(PairState{Step: PairCheckCode, Code: p.UserCode, URL: p.VerificationURL})
+				return
+			}
+			if seen.Opened {
+				a.Logger.Printf("the owner is signed in; waiting for the OTP in the browser")
+				a.UI.Pairing(PairState{Step: PairSignedIn, URL: p.VerificationURL})
 				return
 			}
 			a.Logger.Printf("waiting for the owner to sign in to Tany, code %s", p.UserCode)

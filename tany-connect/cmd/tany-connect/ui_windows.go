@@ -39,7 +39,7 @@ func (t *trayUI) Pairing(s PairState) {
 		case PairConnected:
 			t.code.Hide()
 		case PairCheckCode:
-			t.code.SetTitle("Approve in Tany, code " + s.Code)
+			t.code.SetTitle("Connect this computer: code " + s.Code)
 			t.code.Show()
 		default:
 			t.code.SetTitle("Connect this computer to Tany")

@@ -272,15 +272,21 @@ func (w *pairWindow) run() {
 // pairText is what the window says at each step: heading, body, the code (empty hides it), a note and the button.
 func pairText(s PairState) (heading, body, code, note, button string) {
 	switch s.Step {
+	case PairSignedIn:
+		return "Step 2 of 2: Enter the OTP",
+			"You are signed in. In your browser, press Send OTP, then enter the code sent to the shop owner's mobile.",
+			"",
+			"One time only. After this Tany Connect connects by itself. This window updates by itself.",
+			"Open Tany in browser"
 	case PairCheckCode:
-		return "Step 2 of 2: Check the code",
-			"You are signed in. Tany in your browser shows a code. Check it is the same as this one, then press Approve there.",
+		return "Step 2 of 2: Type this code in the browser",
+			"Tany is open on another device or network. To keep your shop safe, type this code there, then enter the OTP sent to your mobile.",
 			s.Code,
-			"Approving from your phone? Type this code there.",
+			"One time only. After this Tany Connect connects by itself.",
 			"Open Tany in browser"
 	case PairConnected:
 		return "This computer is connected",
-			"Your billing software and your online shop now stay in step. Tany Connect keeps running by the clock (bottom right of the screen) and starts with Windows.",
+			"That was the only time. From now on Tany Connect starts with Windows and syncs by itself: no codes, no OTP, no sign-in. It keeps running by the clock (bottom right of the screen).",
 			"", "Next, in Tany, choose where online sales are booked.", "Done"
 	case PairDenied:
 		return "Not approved",
@@ -291,12 +297,12 @@ func pairText(s PairState) (heading, body, code, note, button string) {
 			"Check that this computer is connected to the internet. Tany Connect keeps trying by itself.",
 			"", "", "Try again"
 	}
-	body = "Step 1 of 2: Your browser has opened Tany. Sign in there with your shop owner account."
+	body = "Step 1 of 2: Your browser has opened Tany. Sign in there with your shop owner account, then enter the OTP sent to your mobile."
 	if s.Renewed {
 		body = "Step 1 of 2: The last approval page expired, so here is a new one. Press Open Tany in browser and sign in with your shop owner account."
 	}
 	return "Connect this computer to your shop", body, "",
-		"The code appears here as soon as you are signed in. Keep this window open.", "Open Tany in browser"
+		"One time only. After this it connects by itself. This window updates by itself.", "Open Tany in browser"
 }
 
 // apply shows the current state. Runs on the window's thread.
@@ -327,8 +333,8 @@ func (w *pairWindow) apply() {
 		flag = mfEnabled
 	}
 	pEnableMenuItem.Call(menu, scClose, mfByCommand|flag)
-	// New news (the code, connected) brings the window back up.
-	if s.Step == PairCheckCode || s.Step == PairConnected {
+	// New news (signed in, the code, connected) brings the window back up.
+	if s.Step == PairSignedIn || s.Step == PairCheckCode || s.Step == PairConnected {
 		if iconic, _, _ := pIsIconic.Call(hwnd); iconic != 0 {
 			pShowWindow.Call(hwnd, swRestore)
 		}

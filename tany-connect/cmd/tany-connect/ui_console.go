@@ -18,12 +18,14 @@ type consoleUI struct {
 func (c *consoleUI) Pairing(s PairState) {
 	switch s.Step {
 	case PairSignIn:
-		fmt.Printf("\n  Sign in to Tany in your browser to connect this computer:\n  %s\n  The code appears here once you are signed in.\n\n", s.URL)
+		fmt.Printf("\n  Sign in to Tany in your browser to connect this computer, then enter the OTP sent to your mobile:\n  %s\n\n", s.URL)
 		if s.OpenBrowser && !c.noBrowser {
 			openURL(s.URL)
 		}
+	case PairSignedIn:
+		fmt.Println("Signed in. Enter the OTP sent to your mobile in the browser to finish.")
 	case PairCheckCode:
-		fmt.Printf("\n  Check that Tany shows this code, then press Approve there: %s\n\n", s.Code)
+		fmt.Printf("\n  Type this code in the browser: %s\n\n", s.Code)
 	case PairConnected:
 		fmt.Println("Connected to your shop.")
 	case PairDenied:

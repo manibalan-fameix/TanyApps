@@ -20,7 +20,7 @@ Tany Connect links the billing software on your shop computer to your Tany onlin
 - Choose which godowns your online stock comes from.
 - Works with TallyPrime directly. For Busy, Marg and other software, it reads the stock report you save in a folder.
 
-Install it, approve the computer once in your Tany account, and it runs quietly by the clock. There are no keys or passwords to type.
+Install it, sign in to your Tany account once and confirm with an OTP on your mobile, and it runs quietly by the clock. There are no keys or passwords to type.
 
 You need a Tany account (tany.in) to use Tany Connect.
 
@@ -57,4 +57,4 @@ At least one, 1366x768 or larger. Suggested:
 Free. Markets: India (or all markets). Windows 10 version 1809 and later; Windows 7 and 8 use the installer from tany.in.
 
 ## Notes for certification (Submission options, notes for certification)
-Tany Connect needs a Tany shop account to do anything beyond its first step. When it starts, it opens the Tany sign-in page in the browser and shows a "Connect this computer" window asking the owner to sign in. After the owner signs in, the window shows a code to check against the browser, and the owner presses Approve there. The window stays open until the computer is connected, then runs from the tray by the clock. Without TallyPrime or an export folder on the computer, it shows "Waiting for TallyPrime" in its tray menu. It needs runFullTrust because it is a desktop tray program that reads TallyPrime on this computer (localhost:9000) and an export folder in Documents.
+Tany Connect needs a Tany shop account to do anything beyond its first step. When it starts, it opens the Tany sign-in page in the browser and shows a "Connect this computer" window asking the owner to sign in. After the owner signs in, the browser page sends a one-time OTP to the shop owner's mobile number and the owner enters it there to connect (if the owner has no mobile number on the account, they press Approve). If the browser is on a different network from this computer, the window also shows a code that must be typed in the browser. For certification testing, a Tany test account can be provided on request. The window stays open until the computer is connected, then runs from the tray by the clock. Without TallyPrime or an export folder on the computer, it shows "Waiting for TallyPrime" in its tray menu. It needs runFullTrust because it is a desktop tray program that reads TallyPrime on this computer (localhost:9000) and an export folder in Documents.
