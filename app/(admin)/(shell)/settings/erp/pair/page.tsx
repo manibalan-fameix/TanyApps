@@ -5,7 +5,7 @@ import { SettingsPage } from "@/components/settings/settings-page"
 import { PairApproval } from "@/components/settings/erp/erp-pair"
 import { getDealerContext } from "@/lib/auth/context"
 import { clientIp } from "@/lib/core/client-ip"
-import { hasOtherDevice, viewPairing } from "@/lib/erp/devices"
+import { hasOtherDevice, markPairingOpened, viewPairing } from "@/lib/erp/devices"
 import { ERP_PROFILES, isAgentProvider, type AgentProvider } from "@/lib/erp/profiles"
 import { getErpConnection, tableMissing } from "@/lib/erp/store"
 import { ORDER_INDUSTRIES } from "@/lib/verticals"
@@ -21,9 +21,10 @@ const DESCRIPTION = "Tany Connect on your shop computer keeps your billing softw
  * the owner's own network, and approves it for this shop. Owners only.
  */
 export default async function PairPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const ctx = await getDealerContext()
-  if (ctx.status !== "ok") redirect("/login")
   const { code } = await searchParams
+  const ctx = await getDealerContext()
+  // Signed out: sign in, then come straight back to this code.
+  if (ctx.status !== "ok") redirect(`/login?next=${encodeURIComponent(`/settings/erp/pair${code ? `?code=${encodeURIComponent(code)}` : ""}`)}`)
 
   const stop = (text: string) => <SettingsPage title={TITLE} description={DESCRIPTION}><p className="text-sm text-muted-foreground">{text}</p></SettingsPage>
   if (!ctx.dealerInDb) return stop("Not available in the local demo account.")
@@ -35,6 +36,8 @@ export default async function PairPage({ searchParams }: { searchParams: Promise
   let replacesComputer = false
   try {
     pairing = code ? await viewPairing(code, clientIp(await headers())) : null
+    // Tells Tany Connect that the owner is signed in and looking at this page, so it can show its code now.
+    if (pairing && !pairing.expired) await markPairingOpened(pairing.userCode)
     const { connection } = await getErpConnection(ctx.dealer.id)
     current = connection ? { provider: connection.provider, label: ERP_PROFILES[connection.provider].label, agent: isAgentProvider(connection.provider) ? connection.provider : null } : null
     replacesComputer = await hasOtherDevice(ctx.dealer.id)

@@ -13,6 +13,7 @@ import { ACTIVE_BUSINESS_COOKIE } from "./active-business"
 
 import { signIn, signOut } from "./index"
 import { rateLimit } from "../core/rate-limit"
+import { safeNext } from "../core/login/ticket"
 import { verifyFirebaseIdToken } from "./firebase"
 import { findFirebaseUser } from "./firebase-user"
 import { DEV_BYPASS_COOKIE, isDevBypassEnabled } from "./dev-bypass"
@@ -97,7 +98,9 @@ export async function signInWithEmailPassword(
   })
   if (!parsed.success) return { error: "Enter a valid email and password." }
 
-  if (await signInTeammate(parsed.data.email, parsed.data.password)) redirect("/dashboard")
+  const wanted = safeNext(String(formData.get("next") ?? ""))
+  const next = wanted === "/" ? "/dashboard" : wanted
+  if (await signInTeammate(parsed.data.email, parsed.data.password)) redirect(next)
 
   if (parsed.data.password !== localLoginPassword()) return { error: "Incorrect password." }
 
@@ -114,7 +117,7 @@ export async function signInWithEmailPassword(
     sameSite: "lax",
     path: "/",
   })
-  redirect("/dashboard")
+  redirect(next)
 }
 
 export async function signOutAction() {

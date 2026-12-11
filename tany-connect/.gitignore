@@ -3,3 +3,4 @@ dist/
 *.syso
 dist-store/
 testdata/*.zip
+dist-screens/

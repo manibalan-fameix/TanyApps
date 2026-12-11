@@ -54,8 +54,8 @@ type App struct {
 
 // UI is what the app shows: the tray on Windows, plain text elsewhere.
 type UI interface {
-	// ShowCode is called when the computer needs approving: open the browser and show the code.
-	ShowCode(p tany.PairStart)
+	// Pairing shows where connecting this computer has got to (a window on Windows that stays until it is connected).
+	Pairing(s PairState)
 	Status(s agent.Status)
 	Notify(title, text string)
 	Run(app *App) // blocks until the program quits
@@ -142,6 +142,28 @@ func (a *App) Work(ctx context.Context) {
 	}
 }
 
+// PairStep is where connecting this computer has got to.
+type PairStep int
+
+const (
+	PairSignIn    PairStep = iota // the browser is on Tany: sign in there (no code yet)
+	PairCheckCode                 // the signed-in owner has the approval page open: show the code to check
+	PairConnected                 // approved
+	PairDenied                    // the owner pressed "This wasn't me"
+	PairOffline                   // Tany cannot be reached
+)
+
+// PairState is what the pairing window shows.
+type PairState struct {
+	Step PairStep
+	Code string // the code to check, for PairCheckCode
+	URL  string // the approval page for this code
+	// OpenBrowser: open the approval page in the browser now. True for the first code and after "Try again"; a code that
+	// replaces an expired one waits for the owner to press "Open Tany".
+	OpenBrowser bool
+	Renewed     bool // this code replaces one that expired
+}
+
 // pair waits for the owner's approval, asking for a new code whenever one expires. False when the program is closing.
 func (a *App) pair(ctx context.Context) bool {
 	name, _ := os.Hostname()
@@ -149,13 +171,20 @@ func (a *App) pair(ctx context.Context) bool {
 		name = "Shop computer"
 	}
 	a.Agent.OnStatus(agent.Status{Level: agent.Warn, Text: "Waiting for approval in Tany"})
+	openBrowser, renewed := true, false
 	for ctx.Err() == nil {
-		token, err := agent.Pair(ctx, a.Tany, name, osDescription(), version, func(p tany.PairStart) {
+		token, err := agent.Pair(ctx, a.Tany, name, osDescription(), version, func(p tany.PairStart, opened bool) {
 			a.mu.Lock()
 			a.pairing = &p
 			a.mu.Unlock()
-			a.Logger.Printf("waiting for approval, code %s", p.UserCode)
-			a.UI.ShowCode(p)
+			if opened {
+				a.Logger.Printf("the owner is signed in and has the approval page open; showing code %s", p.UserCode)
+				a.UI.Pairing(PairState{Step: PairCheckCode, Code: p.UserCode, URL: p.VerificationURL})
+				return
+			}
+			a.Logger.Printf("waiting for the owner to sign in to Tany, code %s", p.UserCode)
+			a.UI.Pairing(PairState{Step: PairSignIn, URL: p.VerificationURL, OpenBrowser: openBrowser, Renewed: renewed})
+			openBrowser, renewed = false, true
 		})
 		a.mu.Lock()
 		a.pairing = nil
@@ -166,7 +195,7 @@ func (a *App) pair(ctx context.Context) bool {
 				return false
 			}
 			a.Logger.Printf("connected to the shop")
-			a.UI.Notify("Tany Connect is connected", "Tally and your online shop now stay in step. Choose where online sales are booked in Tany.")
+			a.UI.Pairing(PairState{Step: PairConnected})
 			return true
 		}
 		if ctx.Err() != nil {
@@ -174,21 +203,26 @@ func (a *App) pair(ctx context.Context) bool {
 		}
 		a.Logger.Printf("pairing: %v", err)
 		if errors.Is(err, agent.ErrDenied) {
-			a.Agent.OnStatus(agent.Status{Level: agent.Bad, Text: "Not approved. Choose \"Connect again\" to try again."})
+			a.Agent.OnStatus(agent.Status{Level: agent.Bad, Text: "Not approved. Press \"Try again\" in the Tany Connect window."})
+			a.UI.Pairing(PairState{Step: PairDenied})
 			select {
 			case <-ctx.Done():
 				return false
 			case <-a.syncNow:
 			}
+			openBrowser, renewed = true, false
 			continue
 		}
 		var api *tany.APIError
 		if !errors.Is(err, agent.ErrExpired) && !errors.As(err, &api) {
 			a.Agent.OnStatus(agent.Status{Level: agent.Bad, Text: "Cannot reach Tany. Check the internet connection."})
+			a.UI.Pairing(PairState{Step: PairOffline})
 		}
 		select {
 		case <-ctx.Done():
 			return false
+		case <-a.syncNow:
+			openBrowser, renewed = true, false
 		case <-time.After(10 * time.Second):
 		}
 	}

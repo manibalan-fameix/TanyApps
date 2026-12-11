@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"sync"
 
@@ -13,7 +12,6 @@ import (
 
 	"tany.in/connect/assets"
 	"tany.in/connect/internal/agent"
-	"tany.in/connect/internal/tany"
 )
 
 // trayUI is the icon by the clock: red when Tally and the shop are in step, grey when something needs a look. Its menu
@@ -27,20 +25,32 @@ type trayUI struct {
 	dir     string
 	pending *agent.Status
 	codeURL string
+	window  pairWindow
 }
 
-func (t *trayUI) ShowCode(p tany.PairStart) {
+// Pairing shows the "Connect this computer" window, which stays open until the computer is connected.
+func (t *trayUI) Pairing(s PairState) {
 	t.mu.Lock()
-	t.codeURL = p.VerificationURL
+	if s.URL != "" {
+		t.codeURL = s.URL
+	}
 	if t.code != nil {
-		t.code.SetTitle("Approve in Tany, code " + p.UserCode)
-		t.code.Show()
+		switch s.Step {
+		case PairConnected:
+			t.code.Hide()
+		case PairCheckCode:
+			t.code.SetTitle("Approve in Tany, code " + s.Code)
+			t.code.Show()
+		default:
+			t.code.SetTitle("Connect this computer to Tany")
+			t.code.Show()
+		}
 	}
 	t.mu.Unlock()
-	openURL(p.VerificationURL)
-	go messageBox("Tany Connect: approve this computer",
-		fmt.Sprintf("Your browser is opening Tany.\n\nCheck the code there is:\n\n        %s\n\nthen press Approve. (Sign in to Tany first if it asks.)\n\nIf the browser did not open, click the Tany Connect icon by the clock and choose \"Approve in Tany\".", p.UserCode),
-		windows.MB_ICONINFORMATION)
+	if s.OpenBrowser && s.URL != "" {
+		openURL(s.URL)
+	}
+	t.window.Show(s)
 }
 
 func (t *trayUI) Status(s agent.Status) {
@@ -110,7 +120,7 @@ func (t *trayUI) onReady(app *App, cancel context.CancelFunc) {
 	t.mu.Lock()
 	t.status = systray.AddMenuItem("Starting…", "")
 	t.status.Disable()
-	t.code = systray.AddMenuItem("Approve in Tany", "Open the approval page again")
+	t.code = systray.AddMenuItem("Connect this computer to Tany", "Show the Connect window")
 	t.code.Hide()
 	systray.AddSeparator()
 	t.folder = systray.AddMenuItem("Open stock report folder", "Where your billing software saves the stock report")
@@ -131,6 +141,8 @@ func (t *trayUI) onReady(app *App, cancel context.CancelFunc) {
 	}
 	t.mu.Unlock()
 
+	t.window.onOpen = openURL
+	t.window.onRetry = app.RequestSync
 	ctx, stop := context.WithCancel(context.Background())
 	go app.Work(ctx)
 
@@ -138,13 +150,7 @@ func (t *trayUI) onReady(app *App, cancel context.CancelFunc) {
 		for {
 			select {
 			case <-t.code.ClickedCh:
-				t.mu.Lock()
-				url := t.codeURL
-				t.mu.Unlock()
-				if url != "" {
-					openURL(url)
-				}
-				app.RequestSync()
+				t.window.Raise()
 			case <-t.folder.ClickedCh:
 				t.mu.Lock()
 				dir := t.dir

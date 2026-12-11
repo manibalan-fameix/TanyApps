@@ -652,17 +652,20 @@ func (a *Agent) cancel(ctx context.Context, company string, s tany.Settings, o t
 	return a.Tany.Ack(ctx, o.Code, "cancelled", "", "")
 }
 
-// Pair connects this computer to a shop: asks Tany for a code, calls show with it (to open the browser and show the code),
-// then waits for the owner's approval. Returns the computer's key.
-func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version string, show func(tany.PairStart)) (string, error) {
+// Pair connects this computer to a shop: asks Tany for a code and calls show with it, opened false (open the browser, ask the
+// owner to sign in). When the signed-in owner has the approval page open, it calls show again with opened true (show the
+// code to check). Then it waits for the owner's approval and returns the computer's key.
+func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version string, show func(p tany.PairStart, opened bool)) (string, error) {
 	start, err := c.StartPairing(ctx, deviceName, osName, version)
 	if err != nil {
 		return "", err
 	}
-	show(start)
+	// First "sign in to Tany"; the code itself once the signed-in owner has the approval page open.
+	show(start, false)
+	opened := false
 	interval := time.Duration(start.Interval) * time.Second
-	if interval < 2*time.Second {
-		interval = 3 * time.Second
+	if interval < pairPollMin {
+		interval = pairPollDefault
 	}
 	deadline := time.Now().Add(time.Duration(start.ExpiresIn) * time.Second)
 	for time.Now().Before(deadline) {
@@ -676,6 +679,11 @@ func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version strin
 			continue // a network blip while waiting; keep trying until the code expires
 		}
 		switch res.Status {
+		case "pending":
+			if (res.Opened == nil || *res.Opened) && !opened {
+				opened = true
+				show(start, true)
+			}
 		case "approved":
 			return res.Token, nil
 		case "denied":
@@ -688,6 +696,12 @@ func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version strin
 	}
 	return "", ErrExpired
 }
+
+// How often to ask whether the computer was approved, when Tany asks for less than the minimum. Tests shorten them.
+var (
+	pairPollMin     = 2 * time.Second
+	pairPollDefault = 3 * time.Second
+)
 
 var (
 	ErrDenied  = errors.New("the owner pressed \"This wasn't me\" in Tany")

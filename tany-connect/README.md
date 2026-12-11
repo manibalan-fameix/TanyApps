@@ -14,7 +14,9 @@ It sits in the tray, starts with Windows, and only makes outgoing HTTPS calls. N
 
 **For the shop owner:**
 1. Download `TanyConnectSetup.exe` from Tany (Settings → ERP & billing software → TallyPrime) and double-click it.
-2. The browser opens Tany. Check the code matches and press **Approve**.
+2. The browser opens Tany, and the **Connect this computer** window explains each step. Sign in to Tany in the browser.
+   Once you are signed in, the window shows a code: check Tany shows the same one and press **Approve**. The window stays
+   open (it can be minimised, not closed) until the computer is connected.
 3. In Tany, choose the ledgers that online sales are booked to. That's all.
 
 The Tany side, and the API this program uses, are described in `docs/architecture/ERP_INTEGRATIONS_PLAN.md`, section 5a.
