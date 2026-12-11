@@ -7,7 +7,6 @@ import (
 	"os/signal"
 
 	"tany.in/connect/internal/agent"
-	"tany.in/connect/internal/tany"
 )
 
 // consoleUI prints instead of showing a tray icon. Ctrl+C quits.
@@ -16,10 +15,21 @@ type consoleUI struct {
 	noBrowser bool
 }
 
-func (c *consoleUI) ShowCode(p tany.PairStart) {
-	fmt.Printf("\n  Approve this computer in Tany. Code: %s\n  %s\n\n", p.UserCode, p.VerificationURL)
-	if !c.noBrowser {
-		openURL(p.VerificationURL)
+func (c *consoleUI) Pairing(s PairState) {
+	switch s.Step {
+	case PairSignIn:
+		fmt.Printf("\n  Sign in to Tany in your browser to connect this computer:\n  %s\n  The code appears here once you are signed in.\n\n", s.URL)
+		if s.OpenBrowser && !c.noBrowser {
+			openURL(s.URL)
+		}
+	case PairCheckCode:
+		fmt.Printf("\n  Check that Tany shows this code, then press Approve there: %s\n\n", s.Code)
+	case PairConnected:
+		fmt.Println("Connected to your shop.")
+	case PairDenied:
+		fmt.Println("Not approved in Tany. Restart to try again.")
+	case PairOffline:
+		fmt.Println("Cannot reach Tany. Check the internet connection; trying again.")
 	}
 }
 

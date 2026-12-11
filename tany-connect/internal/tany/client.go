@@ -148,6 +148,9 @@ func (c *Client) StartPairing(ctx context.Context, deviceName, osName, version s
 type PairPoll struct {
 	Status string `json:"status"` // pending | denied | expired | approved | slow_down
 	Token  string `json:"token"`
+	// Opened: the owner is signed in to Tany and has the approval page open, so the code can be shown now. Missing from
+	// Tany versions that do not report it; then the code is shown at once.
+	Opened *bool `json:"opened"`
 }
 
 func (c *Client) PollPairing(ctx context.Context, deviceCode string) (PairPoll, error) {

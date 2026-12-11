@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from "node:crypto"
 
-import { and, desc, eq, gt, isNull, lt, ne } from "drizzle-orm"
+import { and, desc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm"
 
 import { blindIndex } from "../crypto/blind-index"
 import { unscopedDb } from "../db/client"
@@ -69,6 +69,10 @@ export async function startPairing(input: { deviceName: string; os?: string; age
   }
 }
 
+/** Waiting for the owner: "pending" until the signed-in owner opens the approval page, then "opened". */
+const WAITING = ["pending", "opened"]
+const waiting = (status: string) => WAITING.includes(status)
+
 export type PairingView = { userCode: string; deviceName: string; os: string; agentVersion: string; sameNetwork: boolean; status: string; expired: boolean }
 
 async function pairingByCode(userCode: string) {
@@ -104,7 +108,7 @@ export async function approvePairing(dealerId: string, userId: string, code: str
   if (!userCode) return { ok: false, error: "Check the code: it has 8 letters and numbers, like ACDE-2347." }
   const gone = { ok: false as const, error: "This code has expired or was already used. Close Tany Connect and open it again for a new one." }
   const row = await pairingByCode(userCode)
-  if (!row || row.status !== "pending" || row.expiresAt.getTime() < Date.now()) return gone
+  if (!row || !waiting(row.status) || row.expiresAt.getTime() < Date.now()) return gone
 
   let connection = await getConnectionRow(dealerId)
   if (!connection || connection.provider !== software) {
@@ -125,7 +129,7 @@ export async function approvePairing(dealerId: string, userId: string, code: str
   const [approved] = await unscopedDb
     .update(erpDevicePairings)
     .set({ status: "approved", deviceId: device.id })
-    .where(and(eq(erpDevicePairings.id, row.id), eq(erpDevicePairings.status, "pending"), gt(erpDevicePairings.expiresAt, new Date())))
+    .where(and(eq(erpDevicePairings.id, row.id), inArray(erpDevicePairings.status, WAITING), gt(erpDevicePairings.expiresAt, new Date())))
     .returning({ id: erpDevicePairings.id })
   if (!approved) {
     // Someone else approved or refused it in the same moment.
@@ -138,10 +142,20 @@ export async function approvePairing(dealerId: string, userId: string, code: str
 export async function denyPairing(code: string): Promise<void> {
   const userCode = normalizeUserCode(code)
   if (!userCode) return
-  await unscopedDb.update(erpDevicePairings).set({ status: "denied" }).where(and(eq(erpDevicePairings.userCode, userCode), eq(erpDevicePairings.status, "pending")))
+  await unscopedDb.update(erpDevicePairings).set({ status: "denied" }).where(and(eq(erpDevicePairings.userCode, userCode), inArray(erpDevicePairings.status, WAITING)))
 }
 
-export type PollResult = { status: "pending" } | { status: "denied" } | { status: "expired" } | { status: "approved"; token: string }
+/**
+ * The signed-in owner has the approval page open. Tany Connect waits for this before it shows its code, so the owner sees
+ * the code only once there is a page to check it against. Changes nothing else: the code still needs Approve.
+ */
+export async function markPairingOpened(code: string): Promise<void> {
+  const userCode = normalizeUserCode(code)
+  if (!userCode) return
+  await unscopedDb.update(erpDevicePairings).set({ status: "opened" }).where(and(eq(erpDevicePairings.userCode, userCode), eq(erpDevicePairings.status, "pending"), gt(erpDevicePairings.expiresAt, new Date())))
+}
+
+export type PollResult = { status: "pending"; opened: boolean } | { status: "denied" } | { status: "expired" } | { status: "approved"; token: string }
 
 /**
  * The computer asks whether it was approved. The first poll after approval claims the request (once: the update only matches
@@ -153,7 +167,7 @@ export async function pollPairing(deviceCode: string): Promise<PollResult> {
   const [row] = await unscopedDb.select().from(erpDevicePairings).where(eq(erpDevicePairings.deviceCodeHash, hash)).limit(1)
   if (!row || row.status === "claimed") return { status: "expired" }
   if (row.status === "denied") return { status: "denied" }
-  if (row.status === "pending") return row.expiresAt.getTime() < Date.now() ? { status: "expired" } : { status: "pending" }
+  if (waiting(row.status)) return row.expiresAt.getTime() < Date.now() ? { status: "expired" } : { status: "pending", opened: row.status === "opened" }
 
   const [claimed] = await unscopedDb
     .update(erpDevicePairings)

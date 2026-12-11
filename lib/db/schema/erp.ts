@@ -250,7 +250,7 @@ export const erpDevicePairings = pgTable("erp_device_pairings", {
   agentVersion: text("agent_version").notNull().default(""),
   /** Keyed hash of the computer's IP, to tell the owner whether they approve from the same network. Never the IP itself. */
   ipHash: text("ip_hash"),
-  /** pending | approved | denied | claimed */
+  /** pending | opened (the signed-in owner has the approval page open) | approved | denied | claimed */
   status: text("status").notNull().default("pending"),
   /** Set on approval: the shop's device row, made then with this request's secret as its (unusable) key until claimed. */
   deviceId: uuid("device_id").references(() => erpDevices.id, { onDelete: "cascade" }),
