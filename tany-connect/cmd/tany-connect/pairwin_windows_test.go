@@ -141,7 +141,7 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 
 	w.Show(PairState{Step: PairCheckCode, Code: "ACDE-2347", URL: "https://tany.example/settings/erp/pair?code=ACDE-2347"})
 	waitFor(t, "the code", func() bool { return windowText(w.code) == "ACDE-2347" && visible(w.code) })
-	if got := windowText(w.heading); got != "Step 2 of 2: Type this code in the browser" {
+	if got := windowText(w.heading); got != "Step 2 of 2: Type this code" {
 		t.Fatalf("heading %q", got)
 	}
 	screenshot(t, w, "2b-type-code")

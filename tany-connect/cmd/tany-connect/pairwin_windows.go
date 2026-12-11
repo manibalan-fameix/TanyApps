@@ -332,7 +332,7 @@ func pairText(s PairState) (heading, body, code, note, button string) {
 			"One time only. After this Tany Connect connects by itself. This window updates by itself.",
 			"Open Tany in browser"
 	case PairCheckCode:
-		return "Step 2 of 2: Type this code in the browser",
+		return "Step 2 of 2: Type this code",
 			"Tany is open on another device or network. To keep your shop safe, type this code there, then enter the OTP sent to your mobile.",
 			s.Code,
 			"One time only. After this Tany Connect connects by itself.",
