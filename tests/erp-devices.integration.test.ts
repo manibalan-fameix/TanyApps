@@ -67,6 +67,8 @@ describe.skipIf(!url)("Tany Connect shop computers (live database)", () => {
     expect(await devices.approvePairing(shopId, "owner-1", started.userCode)).toEqual({ ok: true, deviceName: "SHOP-PC" })
     const polled = await devices.pollPairing(started.deviceCode)
     expect(polled.status).toBe("approved")
+    // The computer is told which shop it joined, to show in its window.
+    expect(polled).toMatchObject({ shop: { name: expect.any(String), url: expect.stringContaining("://"), software: "TallyPrime" } })
     return { ...started, token: (polled as { token: string }).token }
   }
 

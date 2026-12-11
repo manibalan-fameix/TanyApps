@@ -27,7 +27,11 @@ func (c *consoleUI) Pairing(s PairState) {
 	case PairCheckCode:
 		fmt.Printf("\n  Type this code in the browser: %s\n\n", s.Code)
 	case PairConnected:
-		fmt.Println("Connected to your shop.")
+		if s.Shop != nil && s.Shop.Name != "" {
+			fmt.Printf("Connected to %s (%s).\n", s.Shop.Name, s.Shop.URL)
+		} else {
+			fmt.Println("Connected to your shop.")
+		}
 	case PairDenied:
 		fmt.Println("Not approved in Tany. Restart to try again.")
 	case PairOffline:

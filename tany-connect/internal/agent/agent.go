@@ -654,7 +654,7 @@ func (a *Agent) cancel(ctx context.Context, company string, s tany.Settings, o t
 
 // Pair connects this computer to a shop: asks Tany for a code and calls show with it, opened false (open the browser, ask the
 // owner to sign in). When the signed-in owner has the approval page open, it calls show again with opened true (show the
-// code to check). Then it waits for the owner's approval and returns the computer's key.
+// code to check). Then it waits for the owner's approval and returns the computer's key and shop.
 // PairSeen is what Tany says about the approval page: whether the signed-in owner has it open, and whether they must type
 // the code this computer shows (their browser is on another network).
 type PairSeen struct {
@@ -662,10 +662,16 @@ type PairSeen struct {
 	TypeCode bool
 }
 
-func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version string, show func(p tany.PairStart, seen PairSeen)) (string, error) {
+// Paired is what a finished pairing gives: the computer's key and, from newer Tany versions, the shop it joined.
+type Paired struct {
+	Token string
+	Shop  *tany.ConnectedShop
+}
+
+func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version string, show func(p tany.PairStart, seen PairSeen)) (Paired, error) {
 	start, err := c.StartPairing(ctx, deviceName, osName, version)
 	if err != nil {
-		return "", err
+		return Paired{}, err
 	}
 	// First "sign in to Tany"; the code itself once the signed-in owner has the approval page open.
 	show(start, PairSeen{})
@@ -678,7 +684,7 @@ func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version strin
 	for time.Now().Before(deadline) {
 		select {
 		case <-ctx.Done():
-			return "", ctx.Err()
+			return Paired{}, ctx.Err()
 		case <-time.After(interval):
 		}
 		res, err := c.PollPairing(ctx, start.DeviceCode)
@@ -695,16 +701,16 @@ func Pair(ctx context.Context, c *tany.Client, deviceName, osName, version strin
 				show(start, seen)
 			}
 		case "approved":
-			return res.Token, nil
+			return Paired{Token: res.Token, Shop: res.Shop}, nil
 		case "denied":
-			return "", ErrDenied
+			return Paired{}, ErrDenied
 		case "expired":
-			return "", ErrExpired
+			return Paired{}, ErrExpired
 		case "slow_down":
 			interval += 2 * time.Second
 		}
 	}
-	return "", ErrExpired
+	return Paired{}, ErrExpired
 }
 
 // How often to ask whether the computer was approved, when Tany asks for less than the minimum. Tests shorten them.

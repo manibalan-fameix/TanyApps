@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+
+	"tany.in/connect/internal/tany"
 )
 
 var (
@@ -21,7 +23,6 @@ var (
 	pPrintWindow     = user32.NewProc("PrintWindow")
 	pCreateCompatDC  = gdi32.NewProc("CreateCompatibleDC")
 	pCreateCompatBmp = gdi32.NewProc("CreateCompatibleBitmap")
-	pSelectObject    = gdi32.NewProc("SelectObject")
 	pGetDIBits       = gdi32.NewProc("GetDIBits")
 	pDeleteDC        = gdi32.NewProc("DeleteDC")
 )
@@ -116,7 +117,7 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 
 	w.Show(PairState{Step: PairSignIn, URL: "https://tany.example/settings/erp/pair?code=ACDE-2347"})
 	waitFor(t, "the window", func() bool { return hwndOf() != 0 })
-	waitFor(t, "step 1", func() bool { return windowText(w.heading) == "Connect this computer to your shop" })
+	waitFor(t, "step 1", func() bool { return windowText(w.heading) == "Sign in to Tany" })
 	if visible(w.code) {
 		t.Fatal("the code is shown before the owner signed in")
 	}
@@ -132,7 +133,7 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 	}
 
 	w.Show(PairState{Step: PairSignedIn, URL: "https://tany.example/settings/erp/pair?code=ACDE-2347"})
-	waitFor(t, "step 2", func() bool { return windowText(w.heading) == "Step 2 of 2: Enter the OTP" })
+	waitFor(t, "step 2", func() bool { return windowText(w.heading) == "Confirm with the OTP" })
 	if visible(w.code) {
 		t.Fatal("the code is shown when the owner is on this computer")
 	}
@@ -140,13 +141,16 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 
 	w.Show(PairState{Step: PairCheckCode, Code: "ACDE-2347", URL: "https://tany.example/settings/erp/pair?code=ACDE-2347"})
 	waitFor(t, "the code", func() bool { return windowText(w.code) == "ACDE-2347" && visible(w.code) })
-	if got := windowText(w.heading); got != "Step 2 of 2: Type this code in the browser" {
+	if got := windowText(w.heading); got != "Type this code in the browser" {
 		t.Fatalf("heading %q", got)
 	}
 	screenshot(t, w, "2b-type-code")
 
 	w.Show(PairState{Step: PairDenied})
 	waitFor(t, "not approved", func() bool { return windowText(w.button) == "Try again" && !visible(w.code) })
+	if got := windowText(w.kicker); got != "Step 2 of 3" {
+		t.Fatalf("step label %q", got)
+	}
 	screenshot(t, w, "3-not-approved")
 	pSendMessage.Call(hwndOf(), wmCommand, buttonID, 0)
 	select {
@@ -155,8 +159,14 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 		t.Fatal("Try again did nothing")
 	}
 
-	w.Show(PairState{Step: PairConnected})
+	w.Show(PairState{Step: PairConnected, Computer: "SHOP-PC", Shop: &tany.ConnectedShop{Name: "Demo Motors", URL: "https://demo-motors.tanystaging.in/", Software: "TallyPrime"}})
 	waitFor(t, "connected", func() bool { return windowText(w.button) == "Done" })
+	w.mu.Lock()
+	rows := shopRows(w.state)
+	w.mu.Unlock()
+	if len(rows) != 4 || rows[0] != [2]string{"Shop", "Demo Motors"} || rows[1][1] != "demo-motors.tanystaging.in" || rows[3] != [2]string{"This computer", "SHOP-PC"} {
+		t.Fatalf("shop box %q", rows)
+	}
 	screenshot(t, w, "4-connected")
 	h := hwndOf()
 	pSendMessage.Call(h, wmCommand, buttonID, 0)
@@ -164,9 +174,10 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 
 	// It opens again if this computer needs connecting again later.
 	w.Show(PairState{Step: PairSignIn, Renewed: true})
-	waitFor(t, "the window again", func() bool { return hwndOf() != 0 && windowText(w.heading) == "Connect this computer to your shop" })
-	w.Show(PairState{Step: PairConnected})
+	waitFor(t, "the window again", func() bool { return hwndOf() != 0 && windowText(w.heading) == "Sign in to Tany" })
+	w.Show(PairState{Step: PairConnected, Computer: "SHOP-PC"}) // an older Tany sends no shop: only this computer's name
 	waitFor(t, "connected again", func() bool { return windowText(w.button) == "Done" })
+	screenshot(t, w, "5-connected-older-tany")
 	pSendMessage.Call(hwndOf(), wmClose, 0, 0)
 	waitFor(t, "the close box to work once connected", func() bool { return hwndOf() == 0 })
 }
