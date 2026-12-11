@@ -8,7 +8,7 @@ export const metadata = { title: "Privacy Policy | " + copy.brand.name }
 
 export default function Page() {
   return (
-    <TextPage title="Privacy Policy" updated="29 November 2026">
+    <TextPage title="Privacy Policy" updated="11 December 2026">
       <p>{copy.brand.name} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is run by {company.legalName} and lets businesses in India publish a web page and manage enquiries, orders and bookings. This policy explains what we collect and why.</p>
       <h2>What we collect</h2>
       <p><strong>Business owners and staff:</strong> your name, email address or mobile number, and profile picture from sign-in; your business name, city, address and phone number; billing and payout details; and what you list, including photos, videos, prices and vehicle registration details.</p>
@@ -21,6 +21,8 @@ export default function Page() {
       <p>You can also sign in with an email address and password, or with a code sent to your mobile number. We use Google Firebase to run sign-in and send these codes.</p>
       <h2>WhatsApp order updates</h2>
       <p>Some businesses can send order updates from their own WhatsApp number. We send them only if you tick the box for that at checkout. To send one, we give Meta (WhatsApp) your mobile number, your name, the order reference, the business name and, in a confirmation, the order total. We record whether the message was delivered and read, and keep these message records for 90 days. Reply STOP to a message to end updates from that business. We use your reply to record that choice and do not keep its text.</p>
+      <h2>Tany Connect (Windows program)</h2>
+      <p>Tany Connect is an optional program a business installs on its own Windows computer to link its billing software, such as TallyPrime, Busy or Marg, with its {copy.brand.name} shop. It sends {copy.brand.name} the shop&rsquo;s item details: names, codes, stock, prices, MRP, GST and HSN, units and item groups. From Busy, Marg and similar software it reads only the stock reports saved in the folder the business chooses. In the other direction it receives the shop&rsquo;s online orders and books them in TallyPrime as sales bills: each order&rsquo;s number, items, amounts and the customer&rsquo;s name, but not their phone number or address. On the computer it keeps a sign-in key (encrypted by Windows for that user), a record of what it has sent and the bills it has booked, and a log, all in its own data folder. It also reports to {copy.brand.name} the program and billing software versions, the company, ledger and godown names it can see, and whether the connection works. It only makes outgoing secure (HTTPS) connections to {copy.brand.name}, collects nothing else from the computer, and shows no adverts. The business can pause or disconnect it in {copy.brand.name} at any time, and uninstalling it removes the program and its data folder.</p>
       <h2>Cookies and browser storage</h2>
       <p>We use cookies to keep you signed in and remember choices such as the business or language you selected. Your browser also stores items such as your cart, favourites and chosen location so that pages work. We do not use advertising cookies. Sign-in, payment and map providers may set their own cookies.</p>
       <h2>Google sign-in</h2>

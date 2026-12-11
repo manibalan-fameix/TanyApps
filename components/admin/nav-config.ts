@@ -133,7 +133,7 @@ export const navMotorsGroups: NavGroup[] = [
 
 /**
  * Sidebar for restaurants: the same seven sections as the Lala Sweets admin (Main, Catalog, Delivery, Customers,
- * Payments, Insights, System). Only Settings opens a sub-list, because TanyApps's settings are shared with every industry.
+ * Payments, Insights, System). Only Settings opens a sub-list, because Tanyverse's settings are shared with every industry.
  */
 export const navRestaurantGroups: NavGroup[] = [
   {

@@ -31,7 +31,7 @@ export function thin(points: [number, number][], max = MAX_POINTS): [number, num
 
 async function lookup(from: Point, to: Point): Promise<StoredRoute | null> {
   const url = `${BASE}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`
-  const res = await fetch(url, { signal: AbortSignal.timeout(4000), headers: { "User-Agent": "TanyApps-delivery-tracking/1.0" } })
+  const res = await fetch(url, { signal: AbortSignal.timeout(4000), headers: { "User-Agent": "Tanyverse-delivery-tracking/1.0" } })
   if (!res.ok) throw new Error(String(res.status))
   const data = (await res.json()) as { routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[] }
   const r = data.routes?.[0]

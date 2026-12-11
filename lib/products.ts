@@ -1,6 +1,6 @@
 import { type IndustryKey, verticalList } from "@/lib/verticals"
 
-/** Every TanyApps product. Brand files live in /public/brand as `<key>-icon.svg` and `<key>-wordmark.svg`. */
+/** Every Tanyverse product. Brand files live in /public/brand as `<key>-icon.svg` and `<key>-wordmark.svg`. */
 export const PRODUCTS = [
   { key: "tanymotos", name: "TanyMotos", blurb: "Used car and bike dealers. List vehicles and take test drive bookings.", industry: "motors" },
   { key: "tanyeats", name: "TanyEats", blurb: "Restaurants, cafes and cloud kitchens. Share your menu and take orders.", industry: "restaurants" },

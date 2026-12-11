@@ -1,6 +1,6 @@
-# TanyApps
+# Tanyverse
 
-Tany is the brand and TanyApps is the product suite. Each vertical is its own app on the same platform:
+Tany is the brand and Tanyverse (earlier called TanyApps) is the product suite. Each vertical is its own app on the same platform:
 TanyCars (used-car dealers, this repo's `cars` module) and TanyEats (restaurants, the `restaurant` module)
 are built. TanyMarts, TanyGifts, TanyMeds and more follow.
 
