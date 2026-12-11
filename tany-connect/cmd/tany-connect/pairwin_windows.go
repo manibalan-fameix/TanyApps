@@ -465,7 +465,7 @@ const (
 
 var pairSteps = [3]struct{ title, sub string }{
 	{"Sign in to Tany", "In your browser"},
-	{"Confirm with OTP", "Sent to the owner's mobile"},
+	{"Confirm with OTP", "On the owner's mobile"},
 	{"Connected", "Starts with Windows"},
 }
 
@@ -647,8 +647,8 @@ func (w *pairWindow) paint(hwnd uintptr) {
 	if logo != 0 {
 		pDrawIconEx.Call(dc, g.px(22), g.px(24), logo, g.px(logoAt96), g.px(logoAt96), 0, 0, diNormal)
 	}
-	g.text("Connect this computer", fonts[fStepNow], ink, g.rect96(58, 22, menuWidthAt96-8, 40), dtSingleLine)
-	g.text("to your Tany shop", fonts[fSmall], grey, g.rect96(58, 39, menuWidthAt96-8, 56), dtSingleLine)
+	g.text("Tany Connect", fonts[fStepNow], ink, g.rect96(58, 22, menuWidthAt96-8, 40), dtSingleLine)
+	g.text("Connect this computer", fonts[fSmall], grey, g.rect96(58, 39, menuWidthAt96-8, 56), dtSingleLine)
 
 	// The three steps.
 	marks := stepMarks(s)
