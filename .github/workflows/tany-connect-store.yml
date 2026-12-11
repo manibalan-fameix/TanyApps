@@ -39,10 +39,18 @@ jobs:
       - name: Install rsrc (puts the icon and Windows manifest in the program)
         run: go install github.com/akavel/rsrc@v0.10.2
       - name: Go tests
-        # Also opens the Connect window on this Windows machine and saves screenshots of each step.
+        shell: pwsh
+        # Also opens the Connect window on this Windows machine and saves screenshots of each step. The test program gets
+        # the real program's Windows manifest (modern controls, per-monitor DPI), so the window looks as it does for shops.
         env:
           TANY_SCREENSHOT_DIR: ${{ github.workspace }}/tany-connect/dist-screens
-        run: go test ./...
+        run: |
+          & (Join-Path (go env GOPATH) "bin\rsrc.exe") -arch amd64 -ico assets\tany.ico -manifest installer\tany-connect.manifest -o cmd\tany-connect\rsrc_windows_amd64.syso
+          if ($LASTEXITCODE) { throw "rsrc failed" }
+          go test ./...
+          $failed = $LASTEXITCODE
+          Remove-Item cmd\tany-connect\rsrc_windows_amd64.syso
+          if ($failed) { throw "go test failed" }
       - name: Build the Store package
         shell: pwsh
         env:

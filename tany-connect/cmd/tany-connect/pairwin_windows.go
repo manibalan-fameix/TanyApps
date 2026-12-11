@@ -29,7 +29,6 @@ type pairWindow struct {
 	onRetry func()           // "Try again"
 
 	kicker, heading, body, wait, code, button uintptr
-	shopLabels, shopValues                    uintptr // the connected shop, in a box
 	fonts                                     []uintptr
 	logo                                      uintptr // the Tany logo, at the top of the step menu
 	pink                                      uintptr // brush behind the code
@@ -141,6 +140,7 @@ const (
 	dtWordBreak      = 0x0010
 	dtSingleLine     = 0x0020
 	dtNoPrefix       = 0x0800
+	dtEndEllipsis    = 0x8000
 	buttonID         = 101
 	clearTypeQuality = 5
 	defaultCharset   = 1
@@ -176,7 +176,7 @@ const (
 	circleAt96       = 24
 	logoAt96         = 28
 	boxTopAt96       = 156
-	boxHeightAt96    = 100
+	boxRowAt96       = 21
 	boxPadAt96       = 16
 	boxLabelAt96     = 124
 	codeWidthAt96    = 230
@@ -390,8 +390,6 @@ func (w *pairWindow) run() {
 	w.body = child("STATIC", ssLeft|ssNoPrefix, left, px(82), wide, px(64), fonts[fBody], 0)
 	w.wait = child("STATIC", ssLeft|ssNoPrefix, left+px(26), px(158), wide-px(26), px(36), fonts[fSmall], 0)
 	w.code = child("STATIC", ssCenter|ssCenterImage|ssNoPrefix, left+px(6), px(boxTopAt96+4), px(codeWidthAt96-12), px(codeHeightAt96-8), fonts[fCode], 0)
-	w.shopLabels = child("STATIC", ssLeft|ssNoPrefix, left+px(boxPadAt96), px(boxTopAt96+10), px(boxLabelAt96), px(boxHeightAt96-16), fonts[fBody], 0)
-	w.shopValues = child("STATIC", ssLeft|ssNoPrefix, left+px(boxPadAt96+boxLabelAt96), px(boxTopAt96+10), wide-px(2*boxPadAt96+boxLabelAt96), px(boxHeightAt96-16), fonts[fValue], 0)
 	w.button = child("BUTTON", wsTabStop|bsOwnerDraw, uintptr(client.right)-px(contentPadAt96+buttonWidthAt96), uintptr(client.bottom)-px(22+buttonHeightAt96),
 		px(buttonWidthAt96), px(buttonHeightAt96), fonts[fValue], buttonID)
 	w.mu.Unlock()
@@ -483,13 +481,16 @@ func stepMarks(s PairState) [3]stepMark {
 	return [3]stepMark{stepNow, stepTodo, stepTodo}
 }
 
-// shopText is the box shown once connected: labels and values, one per line. Older Tany versions send no shop: then only
-// this computer's name.
-func shopText(s PairState) (labels, values string) {
-	var l, v []string
+// shopRows is the box shown once connected: a label and a value per row. Older Tany versions send no shop: then only
+// this computer's name. The box is painted, not made of controls, so it looks the same with every Windows control style.
+func shopRows(s PairState) [][2]string {
+	if s.Step != PairConnected {
+		return nil
+	}
+	var rows [][2]string
 	add := func(label, value string) {
 		if value != "" {
-			l, v = append(l, label), append(v, value)
+			rows = append(rows, [2]string{label, value})
 		}
 	}
 	if s.Shop != nil {
@@ -498,7 +499,7 @@ func shopText(s PairState) (labels, values string) {
 		add("Billing software", s.Shop.Software)
 	}
 	add("This computer", s.Computer)
-	return strings.Join(l, "\n"), strings.Join(v, "\n")
+	return rows
 }
 
 // apply shows the current state. Runs on the window's thread.
@@ -506,16 +507,11 @@ func (w *pairWindow) apply() {
 	w.mu.Lock()
 	s, hwnd := w.state, w.hwnd
 	kicker, heading, body, wait, code, button := w.kicker, w.heading, w.body, w.wait, w.code, w.button
-	shopLabels, shopValues := w.shopLabels, w.shopValues
 	w.mu.Unlock()
 	if hwnd == 0 {
 		return
 	}
 	p := pairText(s)
-	labels, values := "", ""
-	if s.Step == PairConnected {
-		labels, values = shopText(s)
-	}
 	waitText := ""
 	if p.waiting {
 		waitText = "Waiting for you in the browser. This window updates by itself."
@@ -523,13 +519,11 @@ func (w *pairWindow) apply() {
 	for _, t := range []struct {
 		h    uintptr
 		text string
-	}{{kicker, p.kicker}, {heading, p.heading}, {body, p.body}, {wait, waitText}, {code, p.code}, {button, p.button}, {shopLabels, labels}, {shopValues, values}} {
+	}{{kicker, p.kicker}, {heading, p.heading}, {body, p.body}, {wait, waitText}, {code, p.code}, {button, p.button}} {
 		pSetWindowText.Call(t.h, uintptr(unsafe.Pointer(utf16(t.text))))
 	}
 	showIf(wait, waitText != "")
 	showIf(code, p.code != "")
-	showIf(shopLabels, labels != "")
-	showIf(shopValues, labels != "")
 	pInvalidateRect.Call(hwnd, 0, 1) // the step menu, the code's and the shop's boxes
 	pInvalidateRect.Call(button, 0, 1)
 
@@ -695,7 +689,7 @@ func (w *pairWindow) paint(hwnd uintptr) {
 	// At the foot of the menu.
 	g.text("One time only. After this it connects by itself.", fonts[fSmall], grey, g.rect96(22, bottom-54, menuWidthAt96-14, bottom-14), dtWordBreak)
 
-	// The right side: the code's pink box, the waiting mark, or the shop's box.
+	// The right side: the code's pink box, the waiting mark, or the shop's box with its rows.
 	left := menuWidthAt96 + contentPadAt96
 	page := pairText(s)
 	switch {
@@ -703,9 +697,14 @@ func (w *pairWindow) paint(hwnd uintptr) {
 		g.shape(false, left, boxTopAt96, left+codeWidthAt96, boxTopAt96+codeHeightAt96, pinkBack, 0, 0, 10)
 	case page.waiting:
 		g.spinner(left, 159)
-	case s.Step == PairConnected:
-		if labels, _ := shopText(s); labels != "" {
-			g.shape(false, left, boxTopAt96, right, boxTopAt96+boxHeightAt96, white, boxBorder, 1, 10)
+	default:
+		if rows := shopRows(s); len(rows) > 0 {
+			g.shape(false, left, boxTopAt96, right, boxTopAt96+boxPadAt96+len(rows)*boxRowAt96+boxPadAt96-4, white, boxBorder, 1, 10)
+			for i, row := range rows {
+				y := boxTopAt96 + boxPadAt96 - 4 + i*boxRowAt96
+				g.text(row[0], fonts[fBody], grey, g.rect96(left+boxPadAt96, y, left+boxPadAt96+boxLabelAt96, y+boxRowAt96), dtSingleLine|dtVCenter)
+				g.text(row[1], fonts[fValue], ink, g.rect96(left+boxPadAt96+boxLabelAt96, y, right-boxPadAt96, y+boxRowAt96), dtSingleLine|dtVCenter|dtEndEllipsis)
+			}
 		}
 	}
 }
@@ -840,7 +839,7 @@ func pairWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 			return w.pink
 		case w.body:
 			pSetTextColor.Call(wParam, inkSoft)
-		case w.wait, w.shopLabels:
+		case w.wait:
 			pSetTextColor.Call(wParam, grey)
 		default:
 			pSetTextColor.Call(wParam, ink)
