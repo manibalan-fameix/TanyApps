@@ -16,6 +16,9 @@ type consoleUI struct {
 }
 
 func (c *consoleUI) Pairing(s PairState) {
+	if s.CheckOnly {
+		return // the same news is printed as the status
+	}
 	switch s.Step {
 	case PairSignIn:
 		fmt.Printf("\n  Sign in to Tany in your browser to connect this computer, then enter the OTP sent to your mobile:\n  %s\n\n", s.URL)

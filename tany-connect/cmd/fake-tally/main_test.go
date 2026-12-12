@@ -32,15 +32,15 @@ func TestClientAgainstPretendTally(t *testing.T) {
 	}
 
 	// Godown-wise stock: Rice is 6 in Main Location and 30 in Back Store; Sugar is all in Back Store.
-	main, err := c.GodownStock(ctx, company, "Main Location", today)
+	main, err := c.GodownStock(ctx, company, "Main Location", m.Godowns, today)
 	if err != nil || main["Sona Masoori Rice 5kg"] != 6 || main["Toor Dal 1kg"] != 24 || main["Sugar 1kg"] != 0 {
 		t.Fatalf("main godown: %v %v", main, err)
 	}
-	back, err := c.GodownStock(ctx, company, "Back Store", today)
+	back, err := c.GodownStock(ctx, company, "Back Store", m.Godowns, today)
 	if err != nil || back["Sona Masoori Rice 5kg"] != 30 || back["Sugar 1kg"] != 60 {
 		t.Fatalf("back godown: %v %v", back, err)
 	}
-	if none, err := c.GodownStock(ctx, company, "Nowhere", today); err != nil || len(none) != 0 {
+	if none, err := c.GodownStock(ctx, company, "Nowhere", m.Godowns, today); err != nil || len(none) != 0 {
 		t.Fatalf("unknown godown: %v %v", none, err)
 	}
 	fromBack := tally.Sale{VoucherType: "Sales", Number: "TNY-G1", Date: today, Reference: "G1", PartyLedger: "Tany Online Customers", SalesLedger: "Sales Account", Godown: "Back Store",
@@ -48,7 +48,7 @@ func TestClientAgainstPretendTally(t *testing.T) {
 	if err := c.PostSale(ctx, company, fromBack); err != nil {
 		t.Fatal(err)
 	}
-	if back, _ = c.GodownStock(ctx, company, "Back Store", today); back["Sugar 1kg"] != 57 {
+	if back, _ = c.GodownStock(ctx, company, "Back Store", m.Godowns, today); back["Sugar 1kg"] != 57 {
 		t.Fatalf("back store after a bill from it: %v", back)
 	}
 
@@ -60,14 +60,15 @@ func TestClientAgainstPretendTally(t *testing.T) {
 	if list, _ = c.Items(ctx, company, today); list[0].Stock != 34 {
 		t.Fatalf("stock after the bill: %v", list[0].Stock)
 	}
-	ref, err := c.FindVoucher(ctx, company, "TNY-Z1", today)
-	if err != nil || ref == nil || ref.Date != "20261210" || ref.Cancelled {
+	// Tally numbered the bill itself: it is found by the order code in its Reference, under Tally's number.
+	ref, err := c.FindVoucher(ctx, company, "TNY-Z1", "Z1", today)
+	if err != nil || ref == nil || ref.Number != "2" || ref.Date != "20261210" || ref.Cancelled {
 		t.Fatalf("find: %+v %v", ref, err)
 	}
-	if ref, _ := c.FindVoucher(ctx, company, "TNY-NONE", today); ref != nil {
+	if ref, _ := c.FindVoucher(ctx, company, "TNY-NONE", "NONE", today); ref != nil {
 		t.Fatal("found a bill that does not exist")
 	}
-	if err := c.CancelSale(ctx, company, "Sales", "TNY-Z1", "20261210", "Cancelled in Tany"); err != nil {
+	if err := c.CancelSale(ctx, company, "Sales", ref.Number, "20261210", "Cancelled in Tany"); err != nil {
 		t.Fatal(err)
 	}
 	if list, _ = c.Items(ctx, company, today); list[0].Stock != 36 {

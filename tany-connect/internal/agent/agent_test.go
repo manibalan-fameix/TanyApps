@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +18,8 @@ type fakeTally struct {
 	companies []string
 	items     []tally.Item
 	vouchers  map[string]*tally.VoucherRef
+	refs      map[string]string // bill number → its Reference (the order code)
+	autoNum   bool              // number bills 1, 2, 3… as Tally's automatic numbering does
 	posted    []tally.Sale
 	cancelled []string
 	refuse    string
@@ -39,22 +42,38 @@ func (f *fakeTally) Masters(context.Context, string) (tally.Masters, error) {
 func (f *fakeTally) Items(context.Context, string, time.Time) ([]tally.Item, error) {
 	return f.items, nil
 }
-func (f *fakeTally) GodownStock(_ context.Context, _, godown string, _ time.Time) (map[string]float64, error) {
+func (f *fakeTally) GodownStock(_ context.Context, _, godown string, _ []string, _ time.Time) (map[string]float64, error) {
 	f.asked = append(f.asked, godown)
 	if m, ok := f.byGodown[godown]; ok {
 		return m, nil
 	}
 	return f.godown, f.godownErr
 }
-func (f *fakeTally) FindVoucher(_ context.Context, _, number string, _ time.Time) (*tally.VoucherRef, error) {
-	return f.vouchers[number], nil
+func (f *fakeTally) FindVoucher(_ context.Context, _, number, reference string, _ time.Time) (*tally.VoucherRef, error) {
+	if v := f.vouchers[number]; v != nil {
+		return v, nil
+	}
+	for n, r := range f.refs {
+		if r == reference && f.vouchers[n] != nil {
+			return f.vouchers[n], nil
+		}
+	}
+	return nil, nil
 }
 func (f *fakeTally) PostSale(_ context.Context, _ string, s tally.Sale) error {
 	if f.refuse != "" {
 		return &tally.RefusedError{Reason: f.refuse}
 	}
 	f.posted = append(f.posted, s)
-	f.vouchers[s.Number] = &tally.VoucherRef{Number: s.Number, Date: s.Date.Format("20060102")}
+	n := s.Number
+	if f.autoNum {
+		n = strconv.Itoa(len(f.vouchers) + 1)
+	}
+	f.vouchers[n] = &tally.VoucherRef{Number: n, Date: s.Date.Format("20060102")}
+	if f.refs == nil {
+		f.refs = map[string]string{}
+	}
+	f.refs[n] = s.Reference
 	return nil
 }
 func (f *fakeTally) CancelSale(_ context.Context, _, _, number, date, _ string) error {
@@ -219,6 +238,56 @@ func TestFindsABillAlreadyInTallyAfterLosingItsJournal(t *testing.T) {
 	_, _ = a.Step(context.Background())
 	if len(ft.posted) != 0 || fy.acks[0] != (ack{"B7", "booked", "TNY-B7", ""}) {
 		t.Fatalf("should find the existing bill: posted %d, acks %+v", len(ft.posted), fy.acks)
+	}
+}
+
+// Tally's automatic numbering (its default for Sales) gives the bill its own number. Tany hears that number, a second
+// look finds the bill by the order code instead of booking it again, and a cancel reaches it.
+func TestKeepsTheNumberTallyGaveTheBill(t *testing.T) {
+	a, ft, fy, _ := setup(t)
+	ctx := context.Background()
+	ft.autoNum = true
+	ft.vouchers["7"] = &tally.VoucherRef{Number: "7", Date: "20261201"} // a counter sale already in the books
+	fy.orders = []tany.Order{order("A9", "book", tany.OrderLine{ItemCode: s("RICE5"), Name: "Rice", Qty: 1, Price: 420})}
+	_, _ = a.Step(ctx)
+	if len(ft.posted) != 1 || ft.posted[0].Number != "TNY-A9" || fy.acks[0] != (ack{"A9", "booked", "2", ""}) {
+		t.Fatalf("posted %+v, acks %+v", ft.posted, fy.acks)
+	}
+	if b, _ := a.State.Booking("A9"); b.Number != "2" {
+		t.Fatalf("journal keeps %q", b.Number)
+	}
+
+	// The journal is lost (a reinstall) and Tany asks again: found by the order code, not booked twice.
+	st, err := state.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.State = st
+	fy.acks = nil
+	_, _ = a.Step(ctx)
+	if len(ft.posted) != 1 || fy.acks[0] != (ack{"A9", "booked", "2", ""}) {
+		t.Fatalf("booked twice: posted %d, acks %+v", len(ft.posted), fy.acks)
+	}
+
+	fy.orders = []tany.Order{order("A9", "cancel", tany.OrderLine{ItemCode: s("RICE5"), Name: "Rice", Qty: 1, Price: 420})}
+	_, _ = a.Step(ctx)
+	if len(ft.cancelled) != 1 || ft.cancelled[0] != "2@20261210" {
+		t.Fatalf("cancel: %v", ft.cancelled)
+	}
+}
+
+// A journal from before Tally's number was kept says TNY-…: the cancel still finds the bill by the order code.
+func TestCancelFindsABillTallyRenumbered(t *testing.T) {
+	a, ft, fy, _ := setup(t)
+	ft.vouchers["1"] = &tally.VoucherRef{Number: "1", Date: "20261201"}
+	ft.refs = map[string]string{"1": "A9TLSG"}
+	if err := a.State.SetBooking("A9TLSG", state.Booking{Number: "TNY-A9TLSG", Date: "20261201"}); err != nil {
+		t.Fatal(err)
+	}
+	fy.orders = []tany.Order{order("A9TLSG", "cancel")}
+	_, _ = a.Step(context.Background())
+	if len(ft.cancelled) != 1 || ft.cancelled[0] != "1@20261201" || fy.acks[0].result != "cancelled" {
+		t.Fatalf("cancel: %v %+v", ft.cancelled, fy.acks)
 	}
 }
 

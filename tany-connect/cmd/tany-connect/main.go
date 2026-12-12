@@ -50,6 +50,9 @@ type App struct {
 	syncNow chan struct{}
 	mu      sync.Mutex
 	pairing *tany.PairStart
+	// connected is the "This computer is connected" page while it may still be open: the first checks for the billing
+	// software are shown on it.
+	connected *PairState
 }
 
 // UI is what the app shows: the tray on Windows, plain text elsewhere.
@@ -100,7 +103,10 @@ func main() {
 	if c, ok := app.UI.(*consoleUI); ok {
 		c.noBrowser = *noBrowser
 	}
-	app.Agent.OnStatus = func(s agent.Status) { app.UI.Status(s) }
+	app.Agent.OnStatus = func(s agent.Status) {
+		app.UI.Status(s)
+		app.showCheck(s)
+	}
 	logger.Printf("Tany Connect %s starting (%s), Tany at %s", version, osName, b)
 	app.UI.Run(app)
 }
@@ -166,6 +172,11 @@ type PairState struct {
 	// Shown once connected: the shop this computer joined (nil from older Tany versions) and this computer's name.
 	Shop     *tany.ConnectedShop
 	Computer string
+	// Check is what the first look for the billing software found, shown on the connected page. Being connected only
+	// means this computer is linked to the shop: it says nothing about Tally until Check says so.
+	Check *Check
+	// CheckOnly: only Check changed. The window updates if it is still open, without opening again or coming to the front.
+	CheckOnly bool
 }
 
 // pair waits for the owner's approval, asking for a new code whenever one expires. False when the program is closing.
@@ -174,6 +185,9 @@ func (a *App) pair(ctx context.Context) bool {
 	if name == "" {
 		name = "Shop computer"
 	}
+	a.mu.Lock()
+	a.connected = nil
+	a.mu.Unlock()
 	a.Agent.OnStatus(agent.Status{Level: agent.Warn, Text: "Waiting for approval in Tany"})
 	openBrowser, renewed := true, false
 	for ctx.Err() == nil {
@@ -204,7 +218,11 @@ func (a *App) pair(ctx context.Context) bool {
 				return false
 			}
 			a.Logger.Printf("connected to the shop")
-			a.UI.Pairing(PairState{Step: PairConnected, Shop: paired.Shop, Computer: name})
+			s := PairState{Step: PairConnected, Shop: paired.Shop, Computer: name, Check: lookingFor(paired.Shop)}
+			a.mu.Lock()
+			a.connected = &s
+			a.mu.Unlock()
+			a.UI.Pairing(s)
 			return true
 		}
 		if ctx.Err() != nil {

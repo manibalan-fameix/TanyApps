@@ -15,7 +15,7 @@ import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
 import { expireUnpaidOrders } from "@/lib/restaurant/payments"
 import { getPublicDealer } from "@/lib/tenant/dealer"
 import { cn } from "@/lib/utils"
-import { isOrderIndustry } from "@/lib/verticals"
+import { isOrderIndustry, storeTerms } from "@/lib/verticals"
 
 export const metadata = { title: "Your order" }
 export const dynamic = "force-dynamic"
@@ -30,6 +30,9 @@ const STATUS_HEADLINE: Record<OrderStatus, string> = {
   completed: "Delivered. Enjoy!",
   cancelled: "Order cancelled",
 }
+
+/** A shop packs an order where a restaurant cooks it. */
+const SHOP_PREPARING = { headline: "Packing your order", message: "We are packing your order." }
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
 
@@ -46,13 +49,17 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
   const steps = timelineFor(fulfilment)
   const at = steps.indexOf(status)
   const rider = order.partnerId && status === "out_for_delivery" ? (await db.deliveryPartners.select(eq(deliveryPartners.id, order.partnerId), { limit: 1 }))[0] : null
+  const terms = storeTerms(dealer.industry, dealer.businessType)
+  const shop = dealer.industry === "retail"
+  const headline = status === "completed" && fulfilment !== "delivery" ? "Order completed" : shop && status === "preparing" ? SHOP_PREPARING.headline : STATUS_HEADLINE[status]
+  const message = shop && status === "preparing" ? SHOP_PREPARING.message : STATUS_MESSAGE[status]
   const reviewed = status === "completed" ? (await db.reviews.count(eq(reviews.orderId, order.id))) > 0 : true
 
   const progress = (
     <>
       <div>
-        <h1 role="status" className="text-2xl font-semibold tracking-tight">{status === "completed" && fulfilment !== "delivery" ? "Order completed" : STATUS_HEADLINE[status]}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{STATUS_MESSAGE[status]}</p>
+        <h1 role="status" className="text-2xl font-semibold tracking-tight">{headline}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{message}</p>
       </div>
       {status !== "cancelled" ? <StepLine steps={steps} at={at} /> : null}
     </>
@@ -66,7 +73,7 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
       {order.paymentStatus === "refunded" ? (
         <p className="rounded-xl border p-4 text-sm">
           {order.refundStatus === "failed"
-            ? `We could not complete the refund of your payment of ₹${order.total.toLocaleString("en-IN")} automatically. The restaurant and Tany have been told and will sort it out; you do not need to pay again.`
+            ? `We could not complete the refund of your payment of ₹${order.total.toLocaleString("en-IN")} automatically. The ${terms.business} and Tany have been told and will sort it out; you do not need to pay again.`
             : order.refundStatus === "processed"
               ? `Your payment of ₹${order.total.toLocaleString("en-IN")} has been refunded. It can take 5 to 7 working days to show in your account.`
               : `Your payment of ₹${order.total.toLocaleString("en-IN")} is being refunded. It reaches your account in 5 to 7 working days.`}

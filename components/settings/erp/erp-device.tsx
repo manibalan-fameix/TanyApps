@@ -218,7 +218,7 @@ function BookingForm({ detected, current, label }: { detected: DeviceView["detec
     <div className="grid gap-4 rounded-lg border p-4">
       <div>
         <p className="font-medium">Where online sales are booked in {label}</p>
-        <p className="text-xs text-muted-foreground">Each accepted online order becomes a sales bill numbered {values.numberPrefix || ""}&lt;order code&gt;, and {label}&apos;s stock goes down by itself.</p>
+        <p className="text-xs text-muted-foreground">Each accepted online order becomes a sales bill with its Tany order code as the reference, and {label}&apos;s stock goes down by itself.</p>
       </div>
       {missing ? <p className="text-sm text-destructive">Choose the ledgers below. Until then, online orders wait and are not booked.</p> : null}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -228,7 +228,7 @@ function BookingForm({ detected, current, label }: { detected: DeviceView["detec
         <div className="grid gap-1.5">
           <Label htmlFor="erp-prefix">Bill number starts with</Label>
           <Input id="erp-prefix" value={values.numberPrefix ?? ""} onChange={(e) => set("numberPrefix", e.target.value.replace(/[^A-Za-z0-9/_-]/g, "").slice(0, 12))} placeholder="TNY-" className="w-32 font-mono" />
-          <p className="text-xs text-muted-foreground">So online bills are easy to spot.</p>
+          <p className="text-xs text-muted-foreground">Used when the voucher type is numbered by hand. With automatic numbering, {label} gives the bill its own number, and Tany shows that number under Orders.</p>
         </div>
         <StockGodowns
           godowns={[...new Set([...(detected.godowns ?? []), ...(values.stockGodowns ?? [])])]}

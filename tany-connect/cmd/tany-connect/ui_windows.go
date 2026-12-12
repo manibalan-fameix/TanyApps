@@ -30,6 +30,10 @@ type trayUI struct {
 
 // Pairing shows the "Connect this computer" window, which stays open until the computer is connected.
 func (t *trayUI) Pairing(s PairState) {
+	if s.CheckOnly {
+		t.window.Update(s) // only if the connected page is still open
+		return
+	}
 	t.mu.Lock()
 	if s.URL != "" {
 		t.codeURL = s.URL

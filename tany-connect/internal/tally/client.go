@@ -216,8 +216,12 @@ func (c *Client) Items(ctx context.Context, company string, today time.Time) ([]
 // to items. Stock groups appear in the report too; callers look items up by name, so group rows are never used. An empty
 // answer means the read did not work (a godown with no stock at all still lists its items with zero), and callers fall back
 // to each item's total.
-func (c *Client) GodownStock(ctx context.Context, company, godown string, today time.Time) (map[string]float64, error) {
-	vars := `<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><EXPLODEFLAG>Yes</EXPLODEFLAG><GODOWNNAME>` + esc(godown) + `</GODOWNNAME><SVTODATE>` + today.Format("20060102") + `</SVTODATE>`
+//
+// all is every godown Tally has. TallyPrime 7 ignores the godown asked for and lists every godown, each name followed by its
+// groups and items; the godown names in all mark where each godown's rows start. Without any of them in the answer, the
+// whole answer is the godown asked for, as older Tally sends it.
+func (c *Client) GodownStock(ctx context.Context, company, godown string, all []string, today time.Time) (map[string]float64, error) {
+	vars := `<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><EXPLODEFLAG>Yes</EXPLODEFLAG><EXPLODEALLLEVELS>Yes</EXPLODEALLLEVELS><GODOWNNAME>` + esc(godown) + `</GODOWNNAME><SVTODATE>` + today.Format("20060102") + `</SVTODATE>`
 	if company != "" {
 		vars += `<SVCURRENTCOMPANY>` + esc(company) + `</SVCURRENTCOMPANY>`
 	}
@@ -225,26 +229,32 @@ func (c *Client) GodownStock(ctx context.Context, company, godown string, today 
 	if err != nil {
 		return nil, err
 	}
-	return readSummary(root), nil
+	return godownSection(summaryRows(root), godown, all), nil
 }
 
-// readSummary reads a stock report: each row is a DSPDISPNAME (item or group name) followed by its DSPCLQTY (closing
-// quantity, blank when nil).
-func readSummary(root *Node) map[string]float64 {
-	out := map[string]float64{}
-	current := ""
+// summaryRow is one line of a stock report: a godown, group or item name and its closing quantity.
+type summaryRow struct {
+	name string
+	qty  float64
+}
+
+// summaryRows reads a stock report in order: each row is a DSPDISPNAME (godown, item or group name) followed by its
+// DSPCLQTY (closing quantity, blank when nil or when a group mixes units).
+func summaryRows(root *Node) []summaryRow {
+	var out []summaryRow
+	current, named := "", false
 	var walk func(*Node)
 	walk = func(n *Node) {
 		for _, c := range n.Children {
 			switch c.Name {
 			case "DSPDISPNAME":
-				current = strings.TrimSpace(c.Text)
+				current, named = strings.TrimSpace(c.Text), true
 			case "DSPCLQTY":
-				if current != "" {
+				if named && current != "" {
 					v, _ := Number(c.Text)
-					out[current] = v
-					current = ""
+					out = append(out, summaryRow{current, v})
 				}
+				named = false
 			default:
 				walk(c)
 			}
@@ -254,27 +264,85 @@ func readSummary(root *Node) map[string]float64 {
 	return out
 }
 
+// readSummary is a stock report as name → closing quantity.
+func readSummary(root *Node) map[string]float64 {
+	return rowsMap(summaryRows(root))
+}
+
+func rowsMap(rows []summaryRow) map[string]float64 {
+	out := map[string]float64{}
+	for _, r := range rows {
+		out[r.name] = r.qty
+	}
+	return out
+}
+
+// godownSection picks one godown's rows from a Godown Summary. When the answer lists godowns (a row named like one of all),
+// the godown's rows run from its name to the next godown's; a godown not listed has nothing in it. Otherwise the answer is
+// already just that godown.
+func godownSection(rows []summaryRow, godown string, all []string) map[string]float64 {
+	isGodown := map[string]bool{}
+	for _, g := range all {
+		isGodown[strings.ToLower(strings.TrimSpace(g))] = true
+	}
+	listed := false
+	for _, r := range rows {
+		if isGodown[strings.ToLower(r.name)] {
+			listed = true
+			break
+		}
+	}
+	if !listed {
+		return rowsMap(rows)
+	}
+	out := map[string]float64{}
+	in := false
+	want := strings.ToLower(strings.TrimSpace(godown))
+	for _, r := range rows {
+		if key := strings.ToLower(r.name); isGodown[key] {
+			in = key == want
+			continue
+		}
+		if in {
+			out[r.name] = r.qty
+		}
+	}
+	return out
+}
+
 // VoucherRef is a voucher already in Tally.
 type VoucherRef struct {
-	Number    string
+	Number    string // the number Tally keeps it under
 	Date      string // YYYYMMDD
 	Cancelled bool
 }
 
-// FindVoucher looks for a voucher by number around a date, so an order is never booked twice even if Tany Connect was
-// stopped between booking and telling Tany.
-func (c *Client) FindVoucher(ctx context.Context, company, number string, around time.Time) (*VoucherRef, error) {
+// FindVoucher looks for an online order's bill around a date, so an order is never booked twice even if Tany Connect was
+// stopped between booking and telling Tany. It matches the bill number Tany Connect asked for, or the order code in the
+// bill's Reference: with automatic numbering (Tally's default for Sales) Tally gives the bill its own number instead. The
+// answer carries the number Tally keeps. A bill still standing wins over a cancelled one.
+func (c *Client) FindVoucher(ctx context.Context, company, number, reference string, around time.Time) (*VoucherRef, error) {
 	vars := `<SVFROMDATE>` + around.AddDate(0, 0, -45).Format("20060102") + `</SVFROMDATE><SVTODATE>` + around.AddDate(0, 0, 45).Format("20060102") + `</SVTODATE>`
-	root, err := c.post(ctx, collection(company, "Voucher", "VoucherNumber, Date, IsCancelled, VoucherTypeName", `$VoucherNumber = "`+strings.ReplaceAll(number, `"`, ``)+`"`, vars))
+	filter := `$VoucherNumber = "` + strings.ReplaceAll(number, `"`, ``) + `"`
+	if reference != "" {
+		filter += ` OR $Reference = "` + strings.ReplaceAll(reference, `"`, ``) + `"`
+	}
+	root, err := c.post(ctx, collection(company, "Voucher", "VoucherNumber, Reference, Date, IsCancelled, VoucherTypeName", filter, vars))
 	if err != nil {
 		return nil, err
 	}
+	var best *VoucherRef
 	for _, v := range root.Find("VOUCHER") {
-		if strings.EqualFold(v.Str("VOUCHERNUMBER"), number) {
-			return &VoucherRef{Number: number, Date: v.Str("DATE"), Cancelled: strings.EqualFold(v.Str("ISCANCELLED"), "Yes")}, nil
+		n := v.Str("VOUCHERNUMBER")
+		if !strings.EqualFold(n, number) && (reference == "" || v.Str("REFERENCE") != reference) {
+			continue
+		}
+		ref := &VoucherRef{Number: n, Date: v.Str("DATE"), Cancelled: strings.EqualFold(v.Str("ISCANCELLED"), "Yes")}
+		if best == nil || (best.Cancelled && !ref.Cancelled) {
+			best = ref
 		}
 	}
-	return nil, nil
+	return best, nil
 }
 
 // ImportResult is Tally's count of what an import did.
@@ -334,9 +402,14 @@ func (e *RefusedError) Error() string { return e.Reason }
 
 func refused(r ImportResult) error {
 	if r.Message != "" {
-		return &RefusedError{Reason: "Tally: " + r.Message}
+		reason := "Tally: " + r.Message
+		if strings.Contains(strings.ToLower(r.Message), "voucher date is missing") {
+			// TallyPrime's Educational mode says this for any date but the 1st, 2nd and last of a month.
+			reason += " If TallyPrime is in Educational mode, it only takes bills dated the 1st, 2nd or last day of a month."
+		}
+		return &RefusedError{Reason: reason}
 	}
-	return &RefusedError{Reason: "Tally did not accept the bill. Check the ledgers and items chosen in Tany."}
+	return &RefusedError{Reason: "Tally did not accept the bill. TallyPrime says why under Import (Alt+O) → Exceptions. Check that the sales ledger has \"Inventory values are affected\" set to Yes, and the ledgers and items chosen in Tany."}
 }
 
 func importVoucher(company, voucher string) string {
