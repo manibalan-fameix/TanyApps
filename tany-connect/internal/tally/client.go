@@ -312,25 +312,37 @@ func godownSection(rows []summaryRow, godown string, all []string) map[string]fl
 
 // VoucherRef is a voucher already in Tally.
 type VoucherRef struct {
-	Number    string
+	Number    string // the number Tally keeps it under
 	Date      string // YYYYMMDD
 	Cancelled bool
 }
 
-// FindVoucher looks for a voucher by number around a date, so an order is never booked twice even if Tany Connect was
-// stopped between booking and telling Tany.
-func (c *Client) FindVoucher(ctx context.Context, company, number string, around time.Time) (*VoucherRef, error) {
+// FindVoucher looks for an online order's bill around a date, so an order is never booked twice even if Tany Connect was
+// stopped between booking and telling Tany. It matches the bill number Tany Connect asked for, or the order code in the
+// bill's Reference: with automatic numbering (Tally's default for Sales) Tally gives the bill its own number instead. The
+// answer carries the number Tally keeps. A bill still standing wins over a cancelled one.
+func (c *Client) FindVoucher(ctx context.Context, company, number, reference string, around time.Time) (*VoucherRef, error) {
 	vars := `<SVFROMDATE>` + around.AddDate(0, 0, -45).Format("20060102") + `</SVFROMDATE><SVTODATE>` + around.AddDate(0, 0, 45).Format("20060102") + `</SVTODATE>`
-	root, err := c.post(ctx, collection(company, "Voucher", "VoucherNumber, Date, IsCancelled, VoucherTypeName", `$VoucherNumber = "`+strings.ReplaceAll(number, `"`, ``)+`"`, vars))
+	filter := `$VoucherNumber = "` + strings.ReplaceAll(number, `"`, ``) + `"`
+	if reference != "" {
+		filter += ` OR $Reference = "` + strings.ReplaceAll(reference, `"`, ``) + `"`
+	}
+	root, err := c.post(ctx, collection(company, "Voucher", "VoucherNumber, Reference, Date, IsCancelled, VoucherTypeName", filter, vars))
 	if err != nil {
 		return nil, err
 	}
+	var best *VoucherRef
 	for _, v := range root.Find("VOUCHER") {
-		if strings.EqualFold(v.Str("VOUCHERNUMBER"), number) {
-			return &VoucherRef{Number: number, Date: v.Str("DATE"), Cancelled: strings.EqualFold(v.Str("ISCANCELLED"), "Yes")}, nil
+		n := v.Str("VOUCHERNUMBER")
+		if !strings.EqualFold(n, number) && (reference == "" || v.Str("REFERENCE") != reference) {
+			continue
+		}
+		ref := &VoucherRef{Number: n, Date: v.Str("DATE"), Cancelled: strings.EqualFold(v.Str("ISCANCELLED"), "Yes")}
+		if best == nil || (best.Cancelled && !ref.Cancelled) {
+			best = ref
 		}
 	}
-	return nil, nil
+	return best, nil
 }
 
 // ImportResult is Tally's count of what an import did.
@@ -390,9 +402,14 @@ func (e *RefusedError) Error() string { return e.Reason }
 
 func refused(r ImportResult) error {
 	if r.Message != "" {
-		return &RefusedError{Reason: "Tally: " + r.Message}
+		reason := "Tally: " + r.Message
+		if strings.Contains(strings.ToLower(r.Message), "voucher date is missing") {
+			// TallyPrime's Educational mode says this for any date but the 1st, 2nd and last of a month.
+			reason += " If TallyPrime is in Educational mode, it only takes bills dated the 1st, 2nd or last day of a month."
+		}
+		return &RefusedError{Reason: reason}
 	}
-	return &RefusedError{Reason: "Tally did not accept the bill. Check the ledgers and items chosen in Tany."}
+	return &RefusedError{Reason: "Tally did not accept the bill. TallyPrime says why under Import (Alt+O) → Exceptions. Check that the sales ledger has \"Inventory values are affected\" set to Yes, and the ledgers and items chosen in Tany."}
 }
 
 func importVoucher(company, voucher string) string {

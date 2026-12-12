@@ -16,6 +16,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -35,6 +36,7 @@ type item struct {
 
 type bill struct {
 	Number, Date, Party string
+	Reference           string
 	Godown              string
 	Total               float64
 	Lines               map[string]float64
@@ -74,6 +76,7 @@ func xmlEscape(w io.Writer, s string) error {
 
 var typeRe = regexp.MustCompile(`<TYPE>([A-Za-z]+)</TYPE>`)
 var numberRe = regexp.MustCompile(`\$VoucherNumber = (?:&quot;|&#34;|")([^&"]*)(?:&quot;|&#34;|")`)
+var referenceRe = regexp.MustCompile(`\$Reference = (?:&quot;|&#34;|")([^&"]*)(?:&quot;|&#34;|")`)
 
 func collection(body string) string {
 	var out strings.Builder
@@ -110,15 +113,22 @@ func collection(body string) string {
 			fmt.Fprintf(&out, `<GSTDETAILS.LIST><APPLICABLEFROM>20250401</APPLICABLEFROM><HSNCODE>%s</HSNCODE><STATEWISEDETAILS.LIST><RATEDETAILS.LIST><GSTRATEDUTYHEAD>IGST</GSTRATEDUTYHEAD><GSTRATE>%g</GSTRATE></RATEDETAILS.LIST></STATEWISEDETAILS.LIST></GSTDETAILS.LIST></STOCKITEM>`, x(it.HSN), it.GST)
 		}
 	case "Voucher":
+		number, reference := "", ""
 		if m := numberRe.FindStringSubmatch(body); m != nil {
-			number := m[1]
-			if b := bills[number]; b != nil {
-				cancelled := "No"
-				if b.Cancelled {
-					cancelled = "Yes"
-				}
-				fmt.Fprintf(&out, `<VOUCHER><VOUCHERNUMBER>%s</VOUCHERNUMBER><DATE>%s</DATE><ISCANCELLED>%s</ISCANCELLED></VOUCHER>`, x(number), b.Date, cancelled)
+			number = m[1]
+		}
+		if m := referenceRe.FindStringSubmatch(body); m != nil {
+			reference = m[1]
+		}
+		for _, b := range bills {
+			if (number == "" || b.Number != number) && (reference == "" || b.Reference != reference) {
+				continue
 			}
+			cancelled := "No"
+			if b.Cancelled {
+				cancelled = "Yes"
+			}
+			fmt.Fprintf(&out, `<VOUCHER><VOUCHERNUMBER>%s</VOUCHERNUMBER><REFERENCE>%s</REFERENCE><DATE>%s</DATE><ISCANCELLED>%s</ISCANCELLED></VOUCHER>`, x(b.Number), x(b.Reference), b.Date, cancelled)
 		}
 	}
 	out.WriteString("</COLLECTION></DATA></BODY></ENVELOPE>")
@@ -195,12 +205,13 @@ func importData(body string) string {
 	for _, v := range root.Find("VOUCHER") {
 		switch v.Attr("ACTION") {
 		case "Create":
-			number := v.Str("VOUCHERNUMBER")
+			// Like Tally's automatic numbering (its default for Sales): the number asked for is replaced by the next one.
+			number := strconv.Itoa(len(bills) + 1)
 			party := v.Str("PARTYLEDGERNAME")
 			if _, ok := ledgers[party]; !ok {
 				return result(0, 0, fmt.Sprintf("Ledger '%s' does not exist!", party))
 			}
-			b := &bill{Number: number, Date: v.Str("DATE"), Party: party, Lines: map[string]float64{}}
+			b := &bill{Number: number, Reference: v.Str("REFERENCE"), Date: v.Str("DATE"), Party: party, Lines: map[string]float64{}}
 			for _, e := range v.All("ALLINVENTORYENTRIES.LIST") {
 				it := findItem(e.Str("STOCKITEMNAME"))
 				if it == nil {
@@ -244,7 +255,7 @@ func importData(body string) string {
 				}
 			}
 			bills[number] = b
-			log.Printf("bill %s booked: ₹%.2f to %s", number, b.Total, party)
+			log.Printf("bill %s (asked for %s) booked: ₹%.2f to %s", number, v.Str("VOUCHERNUMBER"), b.Total, party)
 			return result(1, 0, "")
 		case "Cancel":
 			b := bills[v.Attr("TAGVALUE")]

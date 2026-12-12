@@ -60,14 +60,15 @@ func TestClientAgainstPretendTally(t *testing.T) {
 	if list, _ = c.Items(ctx, company, today); list[0].Stock != 34 {
 		t.Fatalf("stock after the bill: %v", list[0].Stock)
 	}
-	ref, err := c.FindVoucher(ctx, company, "TNY-Z1", today)
-	if err != nil || ref == nil || ref.Date != "20261210" || ref.Cancelled {
+	// Tally numbered the bill itself: it is found by the order code in its Reference, under Tally's number.
+	ref, err := c.FindVoucher(ctx, company, "TNY-Z1", "Z1", today)
+	if err != nil || ref == nil || ref.Number != "2" || ref.Date != "20261210" || ref.Cancelled {
 		t.Fatalf("find: %+v %v", ref, err)
 	}
-	if ref, _ := c.FindVoucher(ctx, company, "TNY-NONE", today); ref != nil {
+	if ref, _ := c.FindVoucher(ctx, company, "TNY-NONE", "NONE", today); ref != nil {
 		t.Fatal("found a bill that does not exist")
 	}
-	if err := c.CancelSale(ctx, company, "Sales", "TNY-Z1", "20261210", "Cancelled in Tany"); err != nil {
+	if err := c.CancelSale(ctx, company, "Sales", ref.Number, "20261210", "Cancelled in Tany"); err != nil {
 		t.Fatal(err)
 	}
 	if list, _ = c.Items(ctx, company, today); list[0].Stock != 36 {

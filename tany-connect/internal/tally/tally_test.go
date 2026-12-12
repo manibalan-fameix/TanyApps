@@ -107,7 +107,7 @@ func TestSaleVoucherBalancesAndEscapes(t *testing.T) {
 		`<ACTUALQTY>1.5</ACTUALQTY>`, `<AMOUNT>233.00</AMOUNT>`,
 		`<GODOWNNAME>Main Location</GODOWNNAME>`,
 		`<ISPARTYLEDGER>Yes</ISPARTYLEDGER><AMOUNT>-1073.00</AMOUNT>`,
-		`Asha &amp; co`,
+		`Asha &amp; co`, `A12 &#183; Asha`,
 	} {
 		if !strings.Contains(x, want) {
 			t.Errorf("voucher is missing %s\n%s", want, x)
@@ -162,6 +162,51 @@ func TestClientProbeImportAndRefusal(t *testing.T) {
 	}
 	if _, err := New("http://127.0.0.1:1").Probe(ctx); err != ErrNotRunning {
 		t.Fatalf("closed Tally: %v", err)
+	}
+}
+
+// Tally reads requests in its own code page whatever the charset says, so text past ASCII goes as character references.
+func TestEscapesNonASCIIForTally(t *testing.T) {
+	if got := esc("முருகன் · Store <1>"); got != "&#2990;&#3009;&#2992;&#3009;&#2965;&#2985;&#3021; &#183; Store &lt;1&gt;" {
+		t.Fatal(got)
+	}
+	if got := esc("Plain & simple"); got != "Plain &amp; simple" {
+		t.Fatal(got)
+	}
+	root, err := Parse([]byte("<A>" + esc("Asha · ஆஷா") + "</A>"))
+	if err != nil || root.Str("A") != "Asha · ஆஷா" {
+		t.Fatalf("does not read back: %+v %v", root, err)
+	}
+}
+
+// With automatic numbering Tally keeps the bill under its own number: the lookup also asks by the order code in Reference,
+// returns Tally's number, and prefers a standing bill to a cancelled one.
+func TestFindVoucherByReference(t *testing.T) {
+	var asked string
+	c := fakeTally(t, func(body string) string {
+		asked = body
+		return `<ENVELOPE><BODY><DATA><COLLECTION>` +
+			`<VOUCHER><VOUCHERNUMBER>3</VOUCHERNUMBER><REFERENCE>A9</REFERENCE><DATE>20261201</DATE><ISCANCELLED>Yes</ISCANCELLED></VOUCHER>` +
+			`<VOUCHER><VOUCHERNUMBER>5</VOUCHERNUMBER><REFERENCE>A9</REFERENCE><DATE>20261202</DATE><ISCANCELLED>No</ISCANCELLED></VOUCHER>` +
+			`<VOUCHER><VOUCHERNUMBER>6</VOUCHERNUMBER><REFERENCE>B1</REFERENCE><DATE>20261202</DATE><ISCANCELLED>No</ISCANCELLED></VOUCHER>` +
+			`</COLLECTION></DATA></BODY></ENVELOPE>`
+	})
+	ref, err := c.FindVoucher(context.Background(), "Demo", "TNY-A9", "A9", today())
+	if err != nil || ref == nil || ref.Number != "5" || ref.Date != "20261202" || ref.Cancelled {
+		t.Fatalf("find: %+v %v", ref, err)
+	}
+	if !strings.Contains(asked, `$Reference = &#34;A9&#34;`) && !strings.Contains(asked, `$Reference = &quot;A9&quot;`) {
+		t.Fatalf("did not ask by reference:\n%s", asked)
+	}
+}
+
+func TestRefusalsSayWhatToCheck(t *testing.T) {
+	err := refused(ImportResult{Message: "Voucher date is missing for: 'Sales' voucher TNY-A9."})
+	if !strings.Contains(err.Error(), "Educational mode") {
+		t.Fatal(err)
+	}
+	if err := refused(ImportResult{}); !strings.Contains(err.Error(), "Exceptions") || !strings.Contains(err.Error(), "Inventory values are affected") {
+		t.Fatal(err)
 	}
 }
 

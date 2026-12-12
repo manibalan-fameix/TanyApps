@@ -6,8 +6,10 @@ import (
 	"errors"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // Node is a loosely parsed XML element. Tally's answers vary between versions and companies (extra wrappers, lists that are
@@ -139,8 +141,24 @@ func decode16(b []byte, pair func(a, b byte) uint16) []byte {
 }
 
 // esc makes text safe inside an XML element or attribute.
+// esc escapes text for Tally's XML. Tally reads the request as its own code page whatever charset the request names, so
+// anything past ASCII (a "·", a Tamil name) goes as a character reference, which every Tally reads the same way.
 func esc(s string) string {
 	var b strings.Builder
 	_ = xml.EscapeText(&b, []byte(s))
-	return b.String()
+	out := b.String()
+	for i := 0; i < len(out); i++ {
+		if out[i] >= utf8.RuneSelf {
+			var r strings.Builder
+			for _, c := range out {
+				if c < utf8.RuneSelf {
+					r.WriteRune(c)
+				} else {
+					r.WriteString("&#" + strconv.Itoa(int(c)) + ";")
+				}
+			}
+			return r.String()
+		}
+	}
+	return out
 }

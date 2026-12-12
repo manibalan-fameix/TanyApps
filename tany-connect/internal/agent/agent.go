@@ -26,7 +26,7 @@ type Tally interface {
 	Masters(ctx context.Context, company string) (tally.Masters, error)
 	Items(ctx context.Context, company string, today time.Time) ([]tally.Item, error)
 	GodownStock(ctx context.Context, company, godown string, all []string, today time.Time) (map[string]float64, error)
-	FindVoucher(ctx context.Context, company, number string, around time.Time) (*tally.VoucherRef, error)
+	FindVoucher(ctx context.Context, company, number, reference string, around time.Time) (*tally.VoucherRef, error)
 	PostSale(ctx context.Context, company string, sale tally.Sale) error
 	CancelSale(ctx context.Context, company, voucherType, number, date, narration string) error
 }
@@ -516,15 +516,15 @@ func (a *Agent) book(ctx context.Context, company string, s tany.Settings, o tan
 		return a.Tany.Ack(ctx, o.Code, "booked", b.Number, "")
 	}
 	date := orderDate(o, a.now())
-	found, err := a.Tally.FindVoucher(ctx, company, number, date)
+	found, err := a.Tally.FindVoucher(ctx, company, number, o.Code, date)
 	if err != nil {
 		return err
 	}
 	if found != nil && !found.Cancelled {
-		if err := a.State.SetBooking(o.Code, state.Booking{Number: number, Date: found.Date, At: a.now()}); err != nil {
+		if err := a.State.SetBooking(o.Code, state.Booking{Number: found.Number, Date: found.Date, At: a.now()}); err != nil {
 			return err
 		}
-		return a.Tany.Ack(ctx, o.Code, "booked", number, "")
+		return a.Tany.Ack(ctx, o.Code, "booked", found.Number, "")
 	}
 
 	settingsFP := fingerprint(s)
@@ -569,11 +569,17 @@ func (a *Agent) book(ctx context.Context, company string, s tany.Settings, o tan
 		return err
 	}
 	delete(a.failed, o.Code)
-	if err := a.State.SetBooking(o.Code, state.Booking{Number: number, Date: date.Format("20060102"), At: a.now()}); err != nil {
+	// With automatic numbering Tally gives the bill its own number: keep that one, so the owner can find the bill and a
+	// cancel reaches it. If Tally cannot say right now, the number asked for stands; cancelling looks the bill up again.
+	booked, day := number, date.Format("20060102")
+	if got, err := a.Tally.FindVoucher(ctx, company, number, o.Code, date); err == nil && got != nil && !got.Cancelled {
+		booked, day = got.Number, got.Date
+	}
+	if err := a.State.SetBooking(o.Code, state.Booking{Number: booked, Date: day, At: a.now()}); err != nil {
 		return err
 	}
-	a.logf("booked %s %s for order %s", voucherType, number, o.Code)
-	return a.Tany.Ack(ctx, o.Code, "booked", number, "")
+	a.logf("booked %s %s for order %s", voucherType, booked, o.Code)
+	return a.Tany.Ack(ctx, o.Code, "booked", booked, "")
 }
 
 // billCharges are the bill's ledger lines besides the items: GST (CGST and SGST half each, or IGST), delivery, tip and
@@ -631,15 +637,26 @@ func (a *Agent) cancel(ctx context.Context, company string, s tany.Settings, o t
 	number, date := b.Number, b.Date
 	if !ok {
 		number = s.NumberPrefix + o.Code
-		found, err := a.Tally.FindVoucher(ctx, company, number, orderDate(o, a.now()))
-		if err != nil {
+	}
+	// Look the bill up in Tally each time: a bill booked before Tally's own number was kept, or renumbered since, is
+	// still found by the order code in its Reference.
+	found, err := a.Tally.FindVoucher(ctx, company, number, o.Code, orderDate(o, a.now()))
+	switch {
+	case err != nil && !ok:
+		return err
+	case err != nil:
+		// Tally did not answer the lookup: cancel by the number kept when booking.
+	case found != nil && !found.Cancelled:
+		number, date = found.Number, found.Date
+	case !ok:
+		// Not in Tally (booked by hand under another number, or already cancelled there): nothing to undo here.
+		return a.Tany.Ack(ctx, o.Code, "cancelled", "", "")
+	case found != nil:
+		// Already cancelled in Tally, by hand.
+		if err := a.State.SetBooking(o.Code, state.Booking{Number: found.Number, Date: found.Date, Cancelled: true, At: a.now()}); err != nil {
 			return err
 		}
-		if found == nil || found.Cancelled {
-			// Not in Tally (booked by hand under another number, or already cancelled there): nothing to undo here.
-			return a.Tany.Ack(ctx, o.Code, "cancelled", "", "")
-		}
-		date = found.Date
+		return a.Tany.Ack(ctx, o.Code, "cancelled", "", "")
 	}
 	if err := a.Tally.CancelSale(ctx, company, voucherType, number, date, "Cancelled in Tany: order "+o.Code); err != nil {
 		var refused *tally.RefusedError
