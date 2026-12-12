@@ -54,7 +54,7 @@ func runTallyCheck(tallyURL, dir string) {
 			if i == 5 {
 				break
 			}
-			stock, err := c.GodownStock(ctx, company, g, today)
+			stock, err := c.GodownStock(ctx, company, g, m.Godowns, today)
 			matched := 0
 			for _, it := range items {
 				if _, ok := stock[it.Name]; ok {

@@ -216,8 +216,12 @@ func (c *Client) Items(ctx context.Context, company string, today time.Time) ([]
 // to items. Stock groups appear in the report too; callers look items up by name, so group rows are never used. An empty
 // answer means the read did not work (a godown with no stock at all still lists its items with zero), and callers fall back
 // to each item's total.
-func (c *Client) GodownStock(ctx context.Context, company, godown string, today time.Time) (map[string]float64, error) {
-	vars := `<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><EXPLODEFLAG>Yes</EXPLODEFLAG><GODOWNNAME>` + esc(godown) + `</GODOWNNAME><SVTODATE>` + today.Format("20060102") + `</SVTODATE>`
+//
+// all is every godown Tally has. TallyPrime 7 ignores the godown asked for and lists every godown, each name followed by its
+// groups and items; the godown names in all mark where each godown's rows start. Without any of them in the answer, the
+// whole answer is the godown asked for, as older Tally sends it.
+func (c *Client) GodownStock(ctx context.Context, company, godown string, all []string, today time.Time) (map[string]float64, error) {
+	vars := `<SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><EXPLODEFLAG>Yes</EXPLODEFLAG><EXPLODEALLLEVELS>Yes</EXPLODEALLLEVELS><GODOWNNAME>` + esc(godown) + `</GODOWNNAME><SVTODATE>` + today.Format("20060102") + `</SVTODATE>`
 	if company != "" {
 		vars += `<SVCURRENTCOMPANY>` + esc(company) + `</SVCURRENTCOMPANY>`
 	}
@@ -225,32 +229,84 @@ func (c *Client) GodownStock(ctx context.Context, company, godown string, today 
 	if err != nil {
 		return nil, err
 	}
-	return readSummary(root), nil
+	return godownSection(summaryRows(root), godown, all), nil
 }
 
-// readSummary reads a stock report: each row is a DSPDISPNAME (item or group name) followed by its DSPCLQTY (closing
-// quantity, blank when nil).
-func readSummary(root *Node) map[string]float64 {
-	out := map[string]float64{}
-	current := ""
+// summaryRow is one line of a stock report: a godown, group or item name and its closing quantity.
+type summaryRow struct {
+	name string
+	qty  float64
+}
+
+// summaryRows reads a stock report in order: each row is a DSPDISPNAME (godown, item or group name) followed by its
+// DSPCLQTY (closing quantity, blank when nil or when a group mixes units).
+func summaryRows(root *Node) []summaryRow {
+	var out []summaryRow
+	current, named := "", false
 	var walk func(*Node)
 	walk = func(n *Node) {
 		for _, c := range n.Children {
 			switch c.Name {
 			case "DSPDISPNAME":
-				current = strings.TrimSpace(c.Text)
+				current, named = strings.TrimSpace(c.Text), true
 			case "DSPCLQTY":
-				if current != "" {
+				if named && current != "" {
 					v, _ := Number(c.Text)
-					out[current] = v
-					current = ""
+					out = append(out, summaryRow{current, v})
 				}
+				named = false
 			default:
 				walk(c)
 			}
 		}
 	}
 	walk(root)
+	return out
+}
+
+// readSummary is a stock report as name → closing quantity.
+func readSummary(root *Node) map[string]float64 {
+	return rowsMap(summaryRows(root))
+}
+
+func rowsMap(rows []summaryRow) map[string]float64 {
+	out := map[string]float64{}
+	for _, r := range rows {
+		out[r.name] = r.qty
+	}
+	return out
+}
+
+// godownSection picks one godown's rows from a Godown Summary. When the answer lists godowns (a row named like one of all),
+// the godown's rows run from its name to the next godown's; a godown not listed has nothing in it. Otherwise the answer is
+// already just that godown.
+func godownSection(rows []summaryRow, godown string, all []string) map[string]float64 {
+	isGodown := map[string]bool{}
+	for _, g := range all {
+		isGodown[strings.ToLower(strings.TrimSpace(g))] = true
+	}
+	listed := false
+	for _, r := range rows {
+		if isGodown[strings.ToLower(r.name)] {
+			listed = true
+			break
+		}
+	}
+	if !listed {
+		return rowsMap(rows)
+	}
+	out := map[string]float64{}
+	in := false
+	want := strings.ToLower(strings.TrimSpace(godown))
+	for _, r := range rows {
+		if key := strings.ToLower(r.name); isGodown[key] {
+			in = key == want
+			continue
+		}
+		if in {
+			out[r.name] = r.qty
+		}
+	}
 	return out
 }
 

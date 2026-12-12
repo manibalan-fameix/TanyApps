@@ -39,7 +39,7 @@ func (f *fakeTally) Masters(context.Context, string) (tally.Masters, error) {
 func (f *fakeTally) Items(context.Context, string, time.Time) ([]tally.Item, error) {
 	return f.items, nil
 }
-func (f *fakeTally) GodownStock(_ context.Context, _, godown string, _ time.Time) (map[string]float64, error) {
+func (f *fakeTally) GodownStock(_ context.Context, _, godown string, _ []string, _ time.Time) (map[string]float64, error) {
 	f.asked = append(f.asked, godown)
 	if m, ok := f.byGodown[godown]; ok {
 		return m, nil

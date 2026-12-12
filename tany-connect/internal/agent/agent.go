@@ -25,7 +25,7 @@ type Tally interface {
 	Companies(ctx context.Context) ([]string, error)
 	Masters(ctx context.Context, company string) (tally.Masters, error)
 	Items(ctx context.Context, company string, today time.Time) ([]tally.Item, error)
-	GodownStock(ctx context.Context, company, godown string, today time.Time) (map[string]float64, error)
+	GodownStock(ctx context.Context, company, godown string, all []string, today time.Time) (map[string]float64, error)
 	FindVoucher(ctx context.Context, company, number string, around time.Time) (*tally.VoucherRef, error)
 	PostSale(ctx context.Context, company string, sale tally.Sale) error
 	CancelSale(ctx context.Context, company, voucherType, number, date, narration string) error
@@ -406,7 +406,7 @@ func (a *Agent) godownStock(ctx context.Context, company string, items []tally.I
 	sum := map[string]float64{}
 	matched := map[string]bool{}
 	for _, g := range godowns {
-		stock, err := a.Tally.GodownStock(ctx, company, g, a.now().In(IST))
+		stock, err := a.Tally.GodownStock(ctx, company, g, a.masters.Godowns, a.now().In(IST))
 		if err == nil && len(stock) == 0 {
 			err = errors.New("empty answer")
 		}

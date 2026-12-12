@@ -32,15 +32,15 @@ func TestClientAgainstPretendTally(t *testing.T) {
 	}
 
 	// Godown-wise stock: Rice is 6 in Main Location and 30 in Back Store; Sugar is all in Back Store.
-	main, err := c.GodownStock(ctx, company, "Main Location", today)
+	main, err := c.GodownStock(ctx, company, "Main Location", m.Godowns, today)
 	if err != nil || main["Sona Masoori Rice 5kg"] != 6 || main["Toor Dal 1kg"] != 24 || main["Sugar 1kg"] != 0 {
 		t.Fatalf("main godown: %v %v", main, err)
 	}
-	back, err := c.GodownStock(ctx, company, "Back Store", today)
+	back, err := c.GodownStock(ctx, company, "Back Store", m.Godowns, today)
 	if err != nil || back["Sona Masoori Rice 5kg"] != 30 || back["Sugar 1kg"] != 60 {
 		t.Fatalf("back godown: %v %v", back, err)
 	}
-	if none, err := c.GodownStock(ctx, company, "Nowhere", today); err != nil || len(none) != 0 {
+	if none, err := c.GodownStock(ctx, company, "Nowhere", m.Godowns, today); err != nil || len(none) != 0 {
 		t.Fatalf("unknown godown: %v %v", none, err)
 	}
 	fromBack := tally.Sale{VoucherType: "Sales", Number: "TNY-G1", Date: today, Reference: "G1", PartyLedger: "Tany Online Customers", SalesLedger: "Sales Account", Godown: "Back Store",
@@ -48,7 +48,7 @@ func TestClientAgainstPretendTally(t *testing.T) {
 	if err := c.PostSale(ctx, company, fromBack); err != nil {
 		t.Fatal(err)
 	}
-	if back, _ = c.GodownStock(ctx, company, "Back Store", today); back["Sugar 1kg"] != 57 {
+	if back, _ = c.GodownStock(ctx, company, "Back Store", m.Godowns, today); back["Sugar 1kg"] != 57 {
 		t.Fatalf("back store after a bill from it: %v", back)
 	}
 

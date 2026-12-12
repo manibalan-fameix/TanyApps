@@ -201,3 +201,55 @@ func TestReadsGodownSummary(t *testing.T) {
 		t.Fatalf("summary: %v", got)
 	}
 }
+
+// TallyPrime 7 ignores GODOWNNAME and lists every godown: its name with no quantity, then its groups and items. A group that
+// mixes units has no quantity either. (Rows as TallyPrime 7.2 sent them for the Sellers Hypermarket test company.)
+func TestGodownSectionFromTallyPrime7(t *testing.T) {
+	row := func(name, qty string) string {
+		return `<DSPACCNAME><DSPDISPNAME>` + name + `</DSPDISPNAME></DSPACCNAME><DSPSTKINFO><DSPSTKCL><DSPCLQTY>` + qty + `</DSPCLQTY><DSPCLRATE></DSPCLRATE><DSPCLAMTA></DSPCLAMTA></DSPSTKCL></DSPSTKINFO>`
+	}
+	root, err := Parse([]byte(`<ENVELOPE>` +
+		row("Back Store", "") + row("Staples", "36 Pcs") + row("Aashirvaad Atta 5kg", "36 Pcs") +
+		row("Fruits &amp; Vegetables", "") + row("Onion 1kg", "72 Kg") + row("Lemon 250g", "24 Pcs") +
+		row("Shop Floor", "") + row("Staples", "24 Pcs") + row("Aashirvaad Atta 5kg", "24 Pcs") + row("Onion 1kg", "48 Kg") +
+		`</ENVELOPE>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := []string{"Main Location", "Shop Floor", "Back Store"}
+	rows := summaryRows(root)
+	back := godownSection(rows, "Back Store", all)
+	if back["Aashirvaad Atta 5kg"] != 36 || back["Onion 1kg"] != 72 || back["Lemon 250g"] != 24 || back["Shop Floor"] != 0 {
+		t.Fatalf("back store: %v", back)
+	}
+	floor := godownSection(rows, "shop floor", all) // names compare without case, as Tally does
+	if len(floor) != 3 || floor["Aashirvaad Atta 5kg"] != 24 || floor["Onion 1kg"] != 48 {
+		t.Fatalf("shop floor: %v", floor)
+	}
+	if main := godownSection(rows, "Main Location", all); len(main) != 0 {
+		t.Fatalf("a godown TallyPrime did not list holds nothing: %v", main)
+	}
+	// Older Tally answers only the godown asked for, with no godown rows: all of it is that godown.
+	old := godownSection(rows[1:3], "Back Store", all)
+	if len(old) != 2 || old["Aashirvaad Atta 5kg"] != 36 {
+		t.Fatalf("older answer: %v", old)
+	}
+}
+
+func TestGodownSummaryAsksForItems(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
+		_, _ = io.WriteString(w, `<ENVELOPE></ENVELOPE>`)
+	}))
+	defer srv.Close()
+	if _, err := New(srv.URL).GodownStock(context.Background(), "Co", "Shop Floor", []string{"Shop Floor"}, today()); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<REPORTNAME>Godown Summary</REPORTNAME>", "<EXPLODEALLLEVELS>Yes</EXPLODEALLLEVELS>", "<GODOWNNAME>Shop Floor</GODOWNNAME>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("request lacks %s", want)
+		}
+	}
+}
