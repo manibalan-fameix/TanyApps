@@ -14,6 +14,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"tany.in/connect/assets"
+	"tany.in/connect/internal/agent"
 )
 
 // pairWindow is the "Connect this computer" window. A menu on the left lists the three steps (sign in, confirm with the
@@ -168,7 +169,7 @@ const (
 
 	// Layout at 96 dpi.
 	windowWidthAt96  = 660
-	windowHeightAt96 = 440
+	windowHeightAt96 = 470 // room for the billing software check under the shop's box
 	menuWidthAt96    = 210
 	contentPadAt96   = 26
 	stepTopAt96      = 92
@@ -268,6 +269,20 @@ func (w *pairWindow) Show(s PairState) {
 	if hwnd == 0 && !starting {
 		w.starting = true
 		go w.run()
+	}
+	w.mu.Unlock()
+	if hwnd != 0 {
+		pPostMessage.Call(hwnd, wmApp, 0, 0)
+	}
+}
+
+// Update changes what an open window shows, without opening it again or bringing it to the front: the billing software
+// check on the connected page, which keeps coming after the owner may have pressed Done.
+func (w *pairWindow) Update(s PairState) {
+	w.mu.Lock()
+	hwnd, starting := w.hwnd, w.starting
+	if hwnd != 0 || starting {
+		w.state = s
 	}
 	w.mu.Unlock()
 	if hwnd != 0 {
@@ -534,8 +549,8 @@ func (w *pairWindow) apply() {
 		flag = mfEnabled
 	}
 	pEnableMenuItem.Call(menu, scClose, mfByCommand|flag)
-	// New news (signed in, the code, connected) brings the window back up.
-	if s.Step == PairSignedIn || s.Step == PairCheckCode || s.Step == PairConnected {
+	// New news (signed in, the code, connected) brings the window back up. A check update does not.
+	if !s.CheckOnly && (s.Step == PairSignedIn || s.Step == PairCheckCode || s.Step == PairConnected) {
 		if iconic, _, _ := pIsIconic.Call(hwnd); iconic != 0 {
 			pShowWindow.Call(hwnd, swRestore)
 		}
@@ -698,15 +713,39 @@ func (w *pairWindow) paint(hwnd uintptr) {
 	case page.waiting:
 		g.spinner(left, 159)
 	default:
+		under := boxTopAt96
 		if rows := shopRows(s); len(rows) > 0 {
-			g.shape(false, left, boxTopAt96, right, boxTopAt96+boxPadAt96+len(rows)*boxRowAt96+boxPadAt96-4, white, boxBorder, 1, 10)
+			under = boxTopAt96 + boxPadAt96 + len(rows)*boxRowAt96 + boxPadAt96 - 4
+			g.shape(false, left, boxTopAt96, right, under, white, boxBorder, 1, 10)
 			for i, row := range rows {
 				y := boxTopAt96 + boxPadAt96 - 4 + i*boxRowAt96
 				g.text(row[0], fonts[fBody], grey, g.rect96(left+boxPadAt96, y, left+boxPadAt96+boxLabelAt96, y+boxRowAt96), dtSingleLine|dtVCenter)
 				g.text(row[1], fonts[fValue], ink, g.rect96(left+boxPadAt96+boxLabelAt96, y, right-boxPadAt96, y+boxRowAt96), dtSingleLine|dtVCenter|dtEndEllipsis)
 			}
 		}
+		if s.Step == PairConnected && s.Check != nil {
+			g.check(*s.Check, fonts[fBody], left, under+14, right)
+		}
 	}
+}
+
+// check draws the billing software check under the shop's box: a mark, then the words. Red cross: not found. Red tick: in
+// step. Spinner: still looking, or something for the owner to do in Tany.
+func (g painter) check(c Check, font uintptr, left, top, right int) {
+	colour := uintptr(ink)
+	switch c.Level {
+	case agent.OK:
+		g.shape(true, left, top+1, left+16, top+17, tanyRed, 0, 0, 0)
+		g.lines(white, 2, left+4, top+9, left+7, top+12, left+12, top+6)
+	case agent.Bad:
+		g.shape(true, left, top+1, left+16, top+17, tanyRed, 0, 0, 0)
+		g.lines(white, 2, left+5, top+6, left+11, top+12)
+		g.lines(white, 2, left+11, top+6, left+5, top+12)
+		colour = tanyRed
+	default:
+		g.spinner(left, top+1)
+	}
+	g.text(c.Text, font, colour, g.rect96(left+26, top, right, top+80), dtWordBreak)
 }
 
 // spinner is a small still ring with a red arc: the window is waiting for the browser.
