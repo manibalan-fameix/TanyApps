@@ -33,14 +33,16 @@ Choices made without asking, newest first within each phase. Reverse any of them
 - `dealers` and the auth tables are read through the raw client only in `lib/tenant` and `lib/auth`.
 - A test fails when any table gains `dealer_id` or `car_id` without being registered as tenant-scoped.
 - Reserved subdomains: `app`, `www`, `api`, `admin` and others in `lib/tenant/host.ts`. Only one label deep.
-- Custom domains resolve only when `verified_at` is set and the plan allows them. Cached in memory for 60 seconds. Cloudflare for SaaS provisioning is a TODO in `lib/tenant/dealer.ts`.
+- Custom domains resolve only when `verified_at` is set and the plan allows them. Cached in memory for 60 seconds. Setup: docs/custom-domains.md.
+- Offered to every product (`lib/domains/rollout.ts`). Only Motos has been tried on a real domain; the others still need the checks in docs/custom-domains.md before their customers are moved.
+- The owner adds one record: a CNAME to `<claim token>.<CUSTOM_DOMAIN_TARGET>`. The token proves ownership before Cloudflare is told of the name, so a leftover CNAME cannot be claimed by someone else (a TXT record is the fallback where a provider hides CNAMEs). The owner then confirms it as the main address; only then do `<slug>.<root>` pages redirect to it (307, so it stops when the domain breaks or the plan ends). One domain per business. A bare domain typed in becomes `www.` plus a forwarding step. An unverified claim can be taken over after 72 hours.
 - The proxy strips any client-supplied `x-tenant-slug` and sets its own. Tenant hosts can reach `/api/t/*` only; everything else under `/api` is 404 there.
 
 **Plans (no billing)**
 - starter 25 cars (raised from 20), growth 50, pro 100, scale 1000 (the "100+" tier). White label and custom domain on for pro and scale. Adjust in `lib/plans.ts`.
 
 **Other**
-- Brand is Tany, product suite is TanyApps (TanyCars, TanyEats built; TanyMarts, TanyGifts, TanyMeds later). Copy lives in `lib/copy.ts`.
+- Brand is Tany, product suite is Tanyverse (renamed from TanyApps on 2026-12-11; repo, workers and database keep the tanyapps name) (TanyCars, TanyEats built; TanyMarts, TanyGifts, TanyMeds later). Copy lives in `lib/copy.ts`.
 - Existing cloud resources keep their original names (former Firebase project `showmoto-5e1b2`; R2 now `tany` at cdn.tany.in) because they cannot be renamed in place.
 - Theme validation: text colours are auto-adjusted to WCAG AA (4.5:1). A primary colour under 3:1 against white is rejected because buttons and links would vanish. The "near-black" fallback goes to pure black in the mid-tone band where near-black cannot reach 4.5:1.
 - Radius options: none, sm, md (preset default), lg.
@@ -95,3 +97,18 @@ Choices made without asking, newest first within each phase. Reverse any of them
 - The only place outside `lib/db` and `lib/auth` that uses the unscoped database client is `lib/super` (it reads across all dealers by design).
 - Buyer and guest phone numbers show the last four digits only. Registration numbers and RC data are not shown.
 - MRR counts businesses in the paying or payment-grace phase at their plan price (yearly plans at 11/12 of monthly). Trials and the free plan count as zero.
+
+## Share and campaigns
+
+- Posters are drawn on a canvas in the owner's browser (lib/share/poster.ts), not rendered on the server: the device shapes Tamil and other scripts, the preview is the shared file, and nothing is stored. Only qrcode was added.
+- Sharing is tap to share. No social account is connected. Posting automatically or on a schedule needs Meta's APIs and approval, and is not built.
+- A campaign has its own link, /s/<code>. Visits are a per-channel counter in the database, so results do not depend on Analytics Engine. An order placed on the same device within 7 days of opening the link is credited to it. Car leads and cab bookings are not credited yet.
+- Order credit is its own table, so `orders` is unchanged and checkout and order screens work in a database without migration 0051. There, quick share works and campaigns say they need the update.
+
+## A brand's own payment gateway
+
+- Razorpay only. When a brand has its own Razorpay account connected, new food, shop and car booking payments are taken there, whatever CUSTOMER_ONLINE_PAYMENTS says. The other gateways are saved but not used by checkout.
+- No column records which account took a payment. Refunds, status checks and recovery ask Tany's account first, then the brand's, and stop on any error other than "no such id".
+- A brand knows its own secrets, so its signature alone never confirms a payment: Razorpay is asked whether the brand's account holds that payment for that order.
+- Each brand has its own webhook, /api/webhooks/razorpay/<business id>, limited to that business's orders.
+- Disconnecting or replacing the account leaves payments already taken there out of reach: their refunds fail and go to a person.

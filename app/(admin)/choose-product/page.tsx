@@ -49,7 +49,7 @@ export default async function ChooseProductPage() {
               </form>
             ))}
             {addable.map((industry) => (
-              <Button key={industry} variant="ghost" className="justify-start gap-3 text-muted-foreground" render={<Link href={`/onboarding?industry=${industry}`} />}>
+              <Button key={industry} nativeButton={false} variant="ghost" className="justify-start gap-3 text-muted-foreground" render={<Link href={`/onboarding?industry=${industry}`} />}>
                 <HugeiconsIcon icon={AddCircleIcon} strokeWidth={2} className="size-4" />
                 Add {productForIndustry(industry).name}
               </Button>

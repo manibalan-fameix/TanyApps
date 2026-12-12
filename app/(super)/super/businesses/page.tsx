@@ -7,7 +7,7 @@ export const metadata = { title: "Businesses" }
 export default async function BusinessesPage() {
   const rows = await loadBusinesses()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Businesses"
         description="Every dealership and restaurant on Tany. Open one for the full picture."

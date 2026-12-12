@@ -55,7 +55,7 @@ export default async function SuperOverviewPage({
   const link = (id: string) => `/super/businesses/${id}`
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Tany overview"
         description={`Everything across every business on the platform. Changes compare with the ${days} days before.`}
@@ -131,7 +131,7 @@ export default async function SuperOverviewPage({
         <Card>
           <CardHeader>
             <CardDescription>Last {days} days</CardDescription>
-            <CardTitle className="text-base">
+            <CardTitle>
               Sales from restaurant orders
             </CardTitle>
           </CardHeader>
@@ -145,7 +145,7 @@ export default async function SuperOverviewPage({
         <Card>
           <CardHeader>
             <CardDescription>Last {days} days</CardDescription>
-            <CardTitle className="text-base">
+            <CardTitle>
               Leads, orders and new businesses
             </CardTitle>
           </CardHeader>

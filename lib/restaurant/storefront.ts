@@ -1,3 +1,5 @@
+import { msg } from "../i18n/translate.ts"
+
 export type StoreDish = {
   id: string
   name: string
@@ -11,19 +13,20 @@ export type StoreDish = {
   isFeatured: boolean
   categoryId: string | null
   categoryName: string
+  details: { brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string }
 }
 
 export type StoreCategory = { id: string; name: string; slug: string; count: number }
 
 /** URL-safe name for a category page. Two categories that collapse to the same slug get a numeric suffix. */
-export function categorySlugs(names: { id: string; name: string }[]): Map<string, string> {
+export function categorySlugs(names: { id: string; name: string; publicSlug?: string | null }[]): Map<string, string> {
   const used = new Map<string, number>()
   const out = new Map<string, string>()
   for (const c of names) {
     const base = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "category"
     const n = used.get(base) ?? 0
     used.set(base, n + 1)
-    out.set(c.id, n === 0 ? base : `${base}-${n + 1}`)
+    out.set(c.id, c.publicSlug ?? (n === 0 ? base : `${base}-${n + 1}`))
   }
   return out
 }
@@ -39,12 +42,12 @@ export const isOnOffer = (d: Pick<StoreDish, "price" | "compareAt">) => offerPer
 export type DishFilterKey = "inStock" | "veg" | "nonVeg" | "bestseller" | "offer" | "portions"
 
 export const DISH_FILTERS: { key: DishFilterKey; label: string }[] = [
-  { key: "inStock", label: "Available" },
-  { key: "veg", label: "Veg" },
-  { key: "nonVeg", label: "Non-veg" },
-  { key: "bestseller", label: "Bestseller" },
-  { key: "offer", label: "On offer" },
-  { key: "portions", label: "Portions" },
+  { key: "inStock", label: msg("Available") },
+  { key: "veg", label: msg("Veg") },
+  { key: "nonVeg", label: msg("Non-veg") },
+  { key: "bestseller", label: msg("Bestseller") },
+  { key: "offer", label: msg("On offer") },
+  { key: "portions", label: msg("Portions") },
 ]
 
 /** Search by name, description and category, then every active filter must pass. */

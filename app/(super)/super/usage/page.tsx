@@ -19,7 +19,7 @@ const rupees = (micros: number) => `₹${(micros / 1_000_000).toLocaleString("en
 export default async function UsagePage() {
   const o = await loadUsageOverview()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Usage and cost" description={`${o.period}. Estimated cost so far ${rupees(o.estMicros)}${o.projectedMicros !== null ? `, projected ${rupees(o.projectedMicros)} for the month` : ". Set a unit cost on a feature to see rupee estimates."}`} />
       <ListCard
         title="By product and feature"

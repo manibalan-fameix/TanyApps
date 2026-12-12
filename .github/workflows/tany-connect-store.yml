@@ -1,0 +1,89 @@
+name: Tany Connect Store package
+
+# Builds Tany Connect's Microsoft Store package (.msixbundle) on Windows, where makeappx lives. Nothing here signs, uploads or
+# deploys: the bundle is kept as a run artifact, the owner uploads it in Partner Center, and the Store signs it.
+#   - every pull request that touches Tany Connect: checks the package still builds (placeholder identity, not for upload)
+#   - a tag tany-connect-store-v<version> (like tany-connect-store-v0.2.0): the bundle to submit, with the real identity from
+#     the repository variables TANY_CONNECT_STORE_IDENTITY, TANY_CONNECT_STORE_PUBLISHER, TANY_CONNECT_STORE_PUBLISHER_NAME
+#     (Partner Center, Product identity) and TANY_CONNECT_STORE_BASE (the Tany it talks to; default https://app.tany.in)
+
+on:
+  pull_request:
+    paths:
+      - "tany-connect/**"
+      - ".github/workflows/tany-connect-store.yml"
+  push:
+    tags: ["tany-connect-store-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tany-connect-store-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tany-connect
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The last Go whose programs run on Windows 7: the direct installer and the Store package share one program.
+          go-version: "1.20.14"
+          cache-dependency-path: tany-connect/go.sum
+      - name: Install rsrc (puts the icon and Windows manifest in the program)
+        run: go install github.com/akavel/rsrc@v0.10.2
+      - name: Go tests
+        shell: pwsh
+        # Also opens the Connect window on this Windows machine and saves screenshots of each step. The test program gets
+        # the real program's Windows manifest (modern controls, per-monitor DPI), so the window looks as it does for shops.
+        env:
+          TANY_SCREENSHOT_DIR: ${{ github.workspace }}/tany-connect/dist-screens
+        run: |
+          & (Join-Path (go env GOPATH) "bin\rsrc.exe") -arch amd64 -ico assets\tany.ico -manifest installer\tany-connect.manifest -o cmd\tany-connect\rsrc_windows_amd64.syso
+          if ($LASTEXITCODE) { throw "rsrc failed" }
+          go test ./...
+          $failed = $LASTEXITCODE
+          Remove-Item cmd\tany-connect\rsrc_windows_amd64.syso
+          if ($failed) { throw "go test failed" }
+      - name: Build the Store package
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/tany-connect-store-v') }}
+          STORE_IDENTITY: ${{ vars.TANY_CONNECT_STORE_IDENTITY }}
+          STORE_PUBLISHER: ${{ vars.TANY_CONNECT_STORE_PUBLISHER }}
+          STORE_PUBLISHER_NAME: ${{ vars.TANY_CONNECT_STORE_PUBLISHER_NAME }}
+          STORE_BASE: ${{ vars.TANY_CONNECT_STORE_BASE }}
+        run: |
+          if ($env:IS_TAG -eq "true") {
+            $version = $env:REF_NAME -replace '^tany-connect-store-v', ''
+            if (-not $env:STORE_IDENTITY -or -not $env:STORE_PUBLISHER -or -not $env:STORE_PUBLISHER_NAME) {
+              throw "Set the TANY_CONNECT_STORE_* repository variables from Partner Center (Product identity) first."
+            }
+            $identity = $env:STORE_IDENTITY; $publisher = $env:STORE_PUBLISHER; $publisherName = $env:STORE_PUBLISHER_NAME
+          } else {
+            # A check only: a placeholder identity the Store would refuse, so this build can never be uploaded by mistake.
+            $version = "0.0.1"; $identity = "TanyConnect.BuildCheck"; $publisher = "CN=Tany Build Check"; $publisherName = "Tany (build check)"
+          }
+          $base = if ($env:STORE_BASE) { $env:STORE_BASE } else { "https://app.tany.in" }
+          ./store/build.ps1 -Version $version -TanyBase $base -IdentityName $identity -Publisher $publisher -PublisherDisplayName $publisherName
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tany-connect-store-${{ github.event_name == 'pull_request' && 'check' || github.ref_name }}
+          path: |
+            tany-connect/dist-store/*.msixbundle
+            tany-connect/dist-store/layout-x64/
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tany-connect-window-${{ github.event_name == 'pull_request' && 'check' || github.ref_name }}
+          path: tany-connect/dist-screens/
+          if-no-files-found: ignore
+          retention-days: 30

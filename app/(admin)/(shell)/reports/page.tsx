@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { SimpleTable } from "@/components/data-table/simple-table"
 import { getDealerContext } from "@/lib/auth/context"
 import { SOURCES } from "@/lib/analytics/events"
 import { fetchPerformance } from "@/lib/analytics/query"
@@ -12,6 +12,7 @@ import { titleOf } from "@/lib/cars/title"
 import { scopedDb } from "@/lib/db/scoped"
 import { tenantUrl } from "@/lib/env"
 import { cn } from "@/lib/utils"
+import { PageHeader } from "@/components/restaurant/page-header"
 import { getAllVariants } from "@/lib/variants/repo"
 
 export const metadata = { title: "Listing performance" }
@@ -39,20 +40,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   )
 
   return (
-    <div className="flex max-w-6xl flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold">Listing performance</h1>
-          <p className="text-sm text-muted-foreground">How each car is doing once you share it. Counted from real visits to your showroom link.</p>
-        </div>
-        <div className="flex gap-1 rounded-lg border p-1" role="group" aria-label="Time range">
+    <div className="flex w-full flex-col gap-6">
+      <PageHeader title="Listing performance" description="How each car is doing once you share it. Counted from real visits to your showroom link.">
+        <div className="flex gap-1 rounded-lg border bg-card p-1" role="group" aria-label="Time range">
           {RANGES.map((r) => (
             <Link key={r} href={`/reports?days=${r}`} aria-current={r === days} className={cn(buttonVariants({ size: "sm", variant: r === days ? "default" : "ghost" }))}>
               {r} days
             </Link>
           ))}
         </div>
-      </div>
+      </PageHeader>
 
       {!result.ok ? (
         <Alert variant={result.reason === "failed" ? "destructive" : "default"}>
@@ -75,7 +72,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <Card key={label as string}>
                 <CardHeader>
                   <CardDescription>{label}</CardDescription>
-                  <CardTitle className="text-2xl">{n(value as number)}</CardTitle>
+                  <CardTitle>{n(value as number)}</CardTitle>
                 </CardHeader>
               </Card>
             ))}
@@ -94,57 +91,33 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   No visits yet. Share a car from its page and the numbers appear here within a minute or two.
                 </p>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Car</TableHead>
-                      <TableHead className="text-right">Views</TableHead>
-                      <TableHead className="text-right">Link clicks</TableHead>
-                      <TableHead className="text-right">Chats</TableHead>
-                      {SOURCES.map((s) => (
-                        <TableHead key={s} className="text-right">
-                          {SOURCE_LABEL[s]}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {result.data.listings.map((l) => {
-                      const car = carBySlug.get(l.carSlug)
-                      return (
-                        <TableRow key={l.carSlug}>
-                          <TableCell className="max-w-64 truncate font-medium">
-                            <a href={tenantUrl(ctx.dealer.slug, `/${l.carSlug}`)} target="_blank" rel="noreferrer" className="hover:underline">
-                              {car?.title ?? l.carSlug}
-                            </a>
-                            {car && car.status !== "live" ? <span className="ml-2 text-xs text-muted-foreground">{car.status}</span> : null}
-                          </TableCell>
-                          <TableCell className="text-right">{n(l.views)}</TableCell>
-                          <TableCell className="text-right">{n(l.shareClicks)}</TableCell>
-                          <TableCell className="text-right">{n(l.chats)}</TableCell>
-                          {SOURCES.map((s) => (
-                            <TableCell key={s} className={cn("text-right tabular-nums", s === l.topSource && "font-semibold")}>
-                              {pair(l.sources[s])}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                  <TableFooter>
-                    <TableRow>
-                      <TableCell className="font-medium">All listings</TableCell>
-                      <TableCell className="text-right">{n(result.data.totals.views)}</TableCell>
-                      <TableCell className="text-right">{n(result.data.totals.shareClicks)}</TableCell>
-                      <TableCell className="text-right">{n(result.data.totals.chats)}</TableCell>
-                      {SOURCES.map((s) => (
-                        <TableCell key={s} className="text-right tabular-nums">
-                          {pair(result.data.sourceTotals[s])}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  </TableFooter>
-                </Table>
+                <SimpleTable
+                  searchPlaceholder="Search listings..."
+                  columns={[{ title: "Car" }, { title: "Views", align: "right" }, { title: "Link clicks", align: "right" }, { title: "Chats", align: "right" }, ...SOURCES.map((s) => ({ title: SOURCE_LABEL[s], align: "right" as const }))]}
+                  rows={result.data.listings.map((l) => {
+                    const car = carBySlug.get(l.carSlug)
+                    return {
+                      id: l.carSlug,
+                      cells: [
+                        <span key="car" className="block max-w-64 truncate font-medium">
+                          <a href={tenantUrl(ctx.dealer.slug, `/${l.carSlug}`)} target="_blank" rel="noreferrer" className="hover:underline">
+                            {car?.title ?? l.carSlug}
+                          </a>
+                          {car && car.status !== "live" ? <span className="ml-2 text-xs text-muted-foreground">{car.status}</span> : null}
+                        </span>,
+                        n(l.views),
+                        n(l.shareClicks),
+                        n(l.chats),
+                        ...SOURCES.map((s) => (
+                          <span key={s} className={cn("tabular-nums", s === l.topSource && "font-semibold")}>
+                            {pair(l.sources[s])}
+                          </span>
+                        )),
+                      ],
+                    }
+                  })}
+                  footer={[<span key="all" className="font-medium">All listings</span>, n(result.data.totals.views), n(result.data.totals.shareClicks), n(result.data.totals.chats), ...SOURCES.map((s) => pair(result.data.sourceTotals[s]))]}
+                />
               )}
             </CardContent>
           </Card>

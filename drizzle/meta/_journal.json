@@ -274,6 +274,139 @@
       "when": 1794765238416,
       "tag": "0038_table_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795262664469,
+      "tag": "0039_retail_vertical",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795292732992,
+      "tag": "0040_banner_promo_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795370201375,
+      "tag": "0041_product_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795511793851,
+      "tag": "0042_monthly_groceries",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795538496629,
+      "tag": "0043_order_tip",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795539213467,
+      "tag": "0044_order_gst",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795547497781,
+      "tag": "0045_order_phone_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795554097259,
+      "tag": "0046_shop_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795554426112,
+      "tag": "0047_review_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795636078502,
+      "tag": "0048_order_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795679768899,
+      "tag": "0049_enquiry_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795765310399,
+      "tag": "0050_custom_domains",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795969742662,
+      "tag": "0051_campaigns",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796056140000,
+      "tag": "0052_dealer_payment_gateways",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796056141000,
+      "tag": "0053_gateway_provider_credentials",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796412240859,
+      "tag": "0054_retail_seo_pilot",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796746373730,
+      "tag": "0055_whatsapp_order_updates",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796835758156,
+      "tag": "0056_erp_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796843241962,
+      "tag": "0057_erp_devices",
+      "breakpoints": true
     }
   ]
 }

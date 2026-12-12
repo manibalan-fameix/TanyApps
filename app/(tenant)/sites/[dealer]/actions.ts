@@ -1,28 +1,39 @@
 "use server"
 
-import { asc, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull } from "drizzle-orm"
 import { z } from "zod"
 
-import { razorpayCredentials } from "@/lib/billing/razorpay"
 import { billingState } from "@/lib/billing/state"
 import { coupons, deliveryZones, menuItems, orders, reviews } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { rateLimit } from "@/lib/core/rate-limit"
-import { createFoodOrder, verifyBookingPaymentSignature } from "@/lib/route/razorpay"
+import { checkoutKeyFor, verifyPaymentFor } from "@/lib/route/brand-razorpay"
+import { createFoodOrder } from "@/lib/route/razorpay"
+import { rememberConsent as rememberWhatsAppConsent } from "@/lib/whatsapp/queue"
+import { runStockBot } from "@/lib/restaurant/auto-confirm"
 import { applyOrderPayment, expireUnpaidOrders, onlinePaymentsAvailable, payoutAccountFor } from "@/lib/restaurant/payments"
 import { checkoutSchema, coordsToStore, couponDiscount, priceOrder } from "@/lib/restaurant/orders"
 import { paymentOptions, readOrderSettings } from "@/lib/restaurant/settings"
 import { findZone } from "@/lib/restaurant/delivery"
+import { pinAgreement } from "@/lib/core/geo/pin-check"
 import { type Place, pincodeCentre, reverseGeocode, searchPlaces } from "@/lib/restaurant/geocode"
 import { validCoords } from "@/lib/restaurant/location"
 import { checkRadius, formatKm, readServiceArea } from "@/lib/restaurant/service-area"
 import { cancelAndRestock, placeOrderAtomically } from "@/lib/restaurant/stock-server"
+import { MAX_REVIEW_VIDEO_BYTES, REVIEW_VIDEO_TYPES, checkReviewMedia, reviewMediaKey, reviewVideoExt } from "@/lib/restaurant/review-media"
+import { getStorage } from "@/lib/storage"
 import { tenantContext } from "@/lib/core/guards"
+import { currentCustomer } from "@/lib/core/login/customer"
+import { creditCampaign } from "@/lib/share/credit"
+import { isUniqueViolation } from "@/lib/cabs/pg"
 import type { DealerProfile } from "@/lib/tenant/dealer"
+import { getBrandRazorpay, getBrandRazorpayKeyId } from "@/lib/tenant/payment-gateway"
+import { razorpayCredentials } from "@/lib/billing/razorpay"
+import { ORDER_INDUSTRIES } from "@/lib/verticals"
 
 type Fail = { ok: false; error: string; field?: string }
 
-const context = () => tenantContext("restaurants")
+const context = () => tenantContext(ORDER_INDUSTRIES)
 
 const unavailable: Fail = { ok: false, error: "This restaurant is not taking requests right now." }
 
@@ -53,9 +64,8 @@ export async function previewDelivery(pincode: string, lat: number | null = null
 
 export type PaymentCheckout = { orderId: string; keyId: string; amount: number; name: string; description: string }
 
-function checkoutFor(dealerName: string, code: string, orderId: string, amount: number): PaymentCheckout | null {
-  const creds = razorpayCredentials()
-  return creds ? { orderId, keyId: creds.keyId, amount, name: dealerName, description: `Order ${code}` } : null
+function checkoutFor(keyId: string | undefined | null, dealerName: string, code: string, orderId: string, amount: number): PaymentCheckout | null {
+  return keyId ? { orderId, keyId, amount, name: dealerName, description: `Order ${code}` } : null
 }
 
 export async function placeOrder(input: unknown): Promise<{ ok: true; code: string; checkout: PaymentCheckout | null } | Fail> {
@@ -73,7 +83,7 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
   const data = parsed.data
   const db = scopedDb(dealer.id)
   const settings = readOrderSettings(dealer.orderSettings)
-  if (!paymentOptions(settings, onlinePaymentsAvailable(dealer)).includes(data.paymentMethod))
+  if (!paymentOptions(settings, onlinePaymentsAvailable(dealer, await getBrandRazorpayKeyId(dealer.id))).includes(data.paymentMethod))
     return { ok: false, error: "That way of paying is not available. Choose another.", field: "paymentMethod" }
 
   // Unpaid online orders from earlier visitors give their stock back before this one looks for it.
@@ -81,7 +91,7 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
 
   const ids = [...new Set(data.lines.map((l) => l.itemId))]
   const [items, couponRows, zoneRows] = await Promise.all([
-    db.menuItems.select(inArray(menuItems.id, ids)),
+    db.menuItems.select(and(eq(menuItems.published, true), inArray(menuItems.id, ids))),
     data.couponCode ? db.coupons.select(eq(coupons.code, data.couponCode), { limit: 1 }) : Promise.resolve([]),
     db.deliveryZones.select(eq(deliveryZones.isActive, true), { orderBy: [asc(deliveryZones.createdAt)] }),
   ])
@@ -124,6 +134,8 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
         subtotal: priced.subtotal,
         discount: priced.discount,
         deliveryFee: priced.deliveryFee,
+        gst: priced.gst,
+        tip: priced.tip,
         total: priced.total,
         couponCode: priced.discount > 0 ? data.couponCode : null,
         pincode: priced.pincode,
@@ -140,11 +152,17 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
   }
   if (!placed.ok) return { ok: false, error: placed.error }
   const code = placed.code
-  if (!online) return { ok: true, code, checkout: null }
+  if (data.whatsappOptIn) await rememberWhatsAppConsent(dealer.id, data.phone)
+  await creditCampaign(dealer.id, code, data.campaign)
+  if (!online) {
+    await runStockBot(dealer.id, code)
+    return { ok: true, code, checkout: null }
+  }
 
   try {
-    const rz = await createFoodOrder({ amount: priced.total, receipt: code, linkedAccountId: payoutAccountFor(dealer), notes: { dealer_id: dealer.id, order_code: code } })
-    const checkout = rz ? checkoutFor(dealer.displayName, code, rz.orderId, priced.total) : null
+    const brand = await getBrandRazorpay(dealer.id)
+    const rz = await createFoodOrder({ brand, amount: priced.total, receipt: code, linkedAccountId: payoutAccountFor(dealer), notes: { dealer_id: dealer.id, order_code: code } })
+    const checkout = rz ? checkoutFor((brand ?? razorpayCredentials())?.keyId, dealer.displayName, code, rz.orderId, priced.total) : null
     if (!rz || !checkout) throw new Error("payments unavailable")
     await db.orders.update({ razorpayOrderId: rz.orderId }, eq(orders.code, code))
     return { ok: true, code, checkout }
@@ -161,8 +179,8 @@ export async function confirmOrderPayment(input: { orderId: string; paymentId: s
   const ctx = await context()
   if (!ctx) return unavailable
   if (!(await rateLimit(`confirm:${ctx.ip}`, 30, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
-  if (!(await verifyBookingPaymentSignature(input))) return { ok: false, error: "We could not verify that payment." }
   try {
+    if (!(await verifyPaymentFor(ctx.dealer.id, input))) return { ok: false, error: "We could not verify that payment." }
     const r = await applyOrderPayment(input.orderId, input.paymentId, new Date(), ctx.dealer.id)
     if (!r.found || !r.code) return { ok: false, error: "We could not find that order." }
     if (r.refunded) return { ok: false, error: "This order expired before your payment arrived, so your payment is being refunded." }
@@ -182,7 +200,12 @@ export async function getPaymentCheckout(code: string): Promise<{ ok: true; chec
   await expireUnpaidOrders(ctx.dealer.id)
   const [order] = await scopedDb(ctx.dealer.id).orders.select(eq(orders.code, code.toUpperCase()), { limit: 1 })
   if (!order || order.status !== "pending_payment" || !order.razorpayOrderId) return { ok: false, error: "This order is not waiting for payment." }
-  const checkout = checkoutFor(ctx.dealer.displayName, order.code, order.razorpayOrderId, order.total)
+  let checkout: PaymentCheckout | null = null
+  try {
+    checkout = checkoutFor(await checkoutKeyFor(ctx.dealer.id, order.razorpayOrderId), ctx.dealer.displayName, order.code, order.razorpayOrderId, order.total)
+  } catch (error) {
+    console.error(`reopen payment failed: ${error instanceof Error ? error.name : "unknown"}`)
+  }
   return checkout ? { ok: true, checkout } : unavailable
 }
 
@@ -198,11 +221,21 @@ export async function cancelPendingOrder(code: string): Promise<{ ok: true } | F
   return { ok: true }
 }
 
-const enquirySchema = z.object({
+const enquiryContact = {
   name: z.string().trim().min(2, "Enter your name.").max(60),
   phone: z.string().trim().regex(/^[0-9+\s-]{10,15}$/, "Enter a valid phone number."),
-  message: z.string().trim().min(5, "Write a short message.").max(600),
-})
+}
+
+const enquirySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("question"), ...enquiryContact, message: z.string().trim().min(5, "Write a short message.").max(600) }),
+  z.object({
+    kind: z.literal("product"),
+    ...enquiryContact,
+    item: z.string().trim().min(2, "Tell us what you need.").max(80),
+    quantity: z.string().trim().max(40).default(""),
+    message: z.string().trim().max(400).default(""),
+  }),
+])
 
 export async function sendEnquiry(input: unknown): Promise<{ ok: true } | Fail> {
   const ctx = await context()
@@ -213,7 +246,13 @@ export async function sendEnquiry(input: unknown): Promise<{ ok: true } | Fail> 
     const issue = parsed.error.issues[0]
     return { ok: false, error: issue.message, field: String(issue.path[0]) }
   }
-  await scopedDb(ctx.dealer.id).enquiries.insert(parsed.data)
+  const { kind, name, phone } = parsed.data
+  // A product request is kept as readable lines in the message, so it is sealed with the rest of the customer's words.
+  const message =
+    parsed.data.kind === "product"
+      ? [parsed.data.item, parsed.data.quantity && `Quantity: ${parsed.data.quantity}`, parsed.data.message].filter(Boolean).join("\n")
+      : parsed.data.message
+  await scopedDb(ctx.dealer.id).enquiries.insert({ kind, name, phone, message })
   return { ok: true }
 }
 
@@ -250,6 +289,7 @@ const reviewSchema = z.object({
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{6}$/),
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().max(500).default(""),
+  media: z.unknown().optional(),
 })
 
 /** Only the holder of a completed order's code can review, once per order. Reviews wait for the owner's approval. */
@@ -264,12 +304,76 @@ export async function submitReview(input: unknown): Promise<{ ok: true } | Fail>
   if (!order || order.status !== "completed") return { ok: false, error: "You can review once your order is completed." }
   const existing = await db.reviews.count(eq(reviews.orderId, order.id))
   if (existing > 0) return { ok: false, error: "You have already reviewed this order." }
+  // Photos and a video need a signed-in customer (their files live in their own folder); a guest with only the order code cannot attach any.
+  let media: Awaited<ReturnType<typeof checkReviewMedia>> = { ok: true, media: [] }
+  if (Array.isArray(parsed.data.media) && parsed.data.media.length > 0) {
+    const customer = await currentCustomer(ctx.dealer.id)
+    if (!customer) return { ok: false, error: "Please sign in to add photos or a video." }
+    media = await checkReviewMedia(parsed.data.media, { storage: getStorage(), dealerId: ctx.dealer.id, customerId: customer.id })
+  }
+  if (!media.ok) return { ok: false, error: media.error }
   await db.reviews.insert({
     orderId: order.id,
     name: order.customerName.split(" ")[0],
     rating: parsed.data.rating,
     comment: parsed.data.comment,
+    media: media.media,
   })
+  return { ok: true }
+}
+
+const shopReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(500).default(""),
+  media: z.unknown().optional(),
+})
+
+/** Where the browser PUTs a review video (up to the size limit). Only a signed-in customer, only a video type, under their own folder. */
+export async function requestReviewVideoUpload(input: { contentType: string; size: number }): Promise<{ ok: true; url: string; method: string; headers: Record<string, string>; publicUrl: string } | Fail> {
+  const ctx = await context()
+  if (!ctx) return unavailable
+  const customer = await currentCustomer(ctx.dealer.id)
+  if (!customer) return { ok: false, error: "Please sign in to add a video." }
+  const ext = (REVIEW_VIDEO_TYPES as readonly string[]).includes(input?.contentType) ? reviewVideoExt(input.contentType) : undefined
+  if (!ext) return { ok: false, error: "Add an MP4, MOV or WebM video." }
+  if (!Number.isFinite(input.size) || input.size <= 0 || input.size > MAX_REVIEW_VIDEO_BYTES) return { ok: false, error: `The video must be under ${Math.round(MAX_REVIEW_VIDEO_BYTES / 1024 / 1024)} MB.` }
+  if (!(await rateLimit(`review-video:${ctx.dealer.id}:${customer.id}`, 6, 60 * 60_000))) return { ok: false, error: "Too many uploads. Try again later." }
+  const storage = getStorage()
+  const key = reviewMediaKey(ctx.dealer.id, customer.id, crypto.randomUUID(), ext)
+  const target = await storage.presignPut(key, input.contentType)
+  return { ok: true, url: target.url, method: target.method, headers: target.headers, publicUrl: storage.publicUrl(key) }
+}
+
+/**
+ * A signed-in customer's review of the shop itself, from the Reviews tab. One per customer (a second try is refused), and like
+ * every review it waits for the owner's approval before it shows. Signing in proves a real phone number, which is what keeps
+ * this from being a free-for-all.
+ */
+export async function submitShopReview(input: unknown): Promise<{ ok: true } | Fail> {
+  const ctx = await context()
+  if (!ctx) return unavailable
+  const customer = await currentCustomer(ctx.dealer.id)
+  if (!customer) return { ok: false, error: "Please sign in to write a review." }
+  if (!(await rateLimit(`shop-review:${ctx.dealer.id}:${customer.id}`, 5, 60 * 60_000))) return { ok: false, error: "Too many tries. Please try again later." }
+  const parsed = shopReviewSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Choose a rating from 1 to 5." }
+  const db = scopedDb(ctx.dealer.id)
+  if ((await db.reviews.count(and(eq(reviews.customerId, customer.id), isNull(reviews.orderId)))) > 0) return { ok: false, error: "You have already reviewed this shop." }
+  const media = await checkReviewMedia(parsed.data.media, { storage: getStorage(), dealerId: ctx.dealer.id, customerId: customer.id })
+  if (!media.ok) return { ok: false, error: media.error }
+  try {
+    await db.reviews.insert({
+      customerId: customer.id,
+      name: customer.name?.trim().split(/\s+/)[0] || "Customer",
+      rating: parsed.data.rating,
+      comment: parsed.data.comment,
+      media: media.media,
+    })
+  } catch (e) {
+    // Two taps at once: the database's one-per-customer rule caught the second.
+    if (isUniqueViolation(e)) return { ok: false, error: "You have already reviewed this shop." }
+    throw e
+  }
   return { ok: true }
 }
 
@@ -324,15 +428,16 @@ async function areaCheck(dealer: DealerProfile, pincode: string, point: Point | 
 }
 
 /**
- * The guest's live point, but only when it agrees with the pincode they typed (or they typed none). If the pincode
- * cannot be confirmed against the point, the point is ignored and the pincode alone decides.
+ * The guest's map point (live location or a pin), but only when it agrees with the pincode they typed (or they typed
+ * none). If it cannot be confirmed against the pincode, the point is ignored and the pincode alone decides.
  */
 async function trustedPoint(data: { latitude: number | null; longitude: number | null; pincode: string; fulfilment: string }): Promise<Point | null> {
   if (data.fulfilment !== "delivery" || data.latitude === null || data.longitude === null || !validCoords(data.latitude, data.longitude)) return null
   const point = { lat: data.latitude, lng: data.longitude }
   if (!data.pincode) return point
   const found = await reverseGeocode(point.lat, point.lng)
-  return found && found.pincode === data.pincode ? point : null
+  const centre = found?.pincode === data.pincode ? null : await pincodeCentre(data.pincode)
+  return pinAgreement(found?.pincode || null, centre, point, data.pincode) === "match" ? point : null
 }
 
 /** The sentence a guest reads when delivery is not possible. */

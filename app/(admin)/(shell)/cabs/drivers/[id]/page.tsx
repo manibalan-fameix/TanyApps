@@ -21,7 +21,7 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
   if (!detail) notFound()
   const { driver, docs, duty, blocked } = detail
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <div>
         <Link href="/cabs/drivers" className="text-sm text-muted-foreground underline">All drivers</Link>
         <PageHeader title={driver.name} description={`+91 ${driver.phone}`} />

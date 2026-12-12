@@ -66,7 +66,7 @@ jobs:
       - run: pnpm deploy:staging
 
       - name: Smoke test
-        run: bash scripts/staging-smoke.sh tanystaging.in demo-motors
+        run: bash scripts/staging-smoke.sh tanystaging.in demo-motors www.skipline.co.in  # demo-motors uses its own test domain
 
       - name: Remove the secrets file
         if: always()

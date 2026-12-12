@@ -24,7 +24,7 @@ export default async function TableBookingsPage() {
     createdAt: b.createdAt.toISOString(),
   }))
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Table bookings" description="Tables guests ask for from your site. Call them to confirm." />
       {rows.length === 0 ? <EmptyState title="No bookings yet" body="Requests from your Book table page appear here." /> : <TableBookingsGrid rows={rows} />}
     </div>

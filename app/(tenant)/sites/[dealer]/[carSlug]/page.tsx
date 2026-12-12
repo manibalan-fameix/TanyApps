@@ -2,6 +2,8 @@ import { and, asc, eq, inArray } from "drizzle-orm"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { customerPaymentsEnabled } from "@/lib/core/payments/customer-payments"
+import { getBrandRazorpayKeyId } from "@/lib/tenant/payment-gateway"
 import { HERO_ANGLE } from "@/lib/angles"
 import { BuyerBottomBar } from "@/components/cars/buyer-bottom-bar"
 import { BuyerGallery } from "@/components/cars/buyer-gallery"
@@ -11,7 +13,6 @@ import { NewCarComparisonCard } from "@/components/cars/new-car-comparison-card"
 import { TanyScoreCard } from "@/components/cars/tany-score-card"
 import { ChatWidget } from "@/components/chat/chat-widget"
 import { ViewBeacon } from "@/components/tenant/view-beacon"
-import { SiteHeader } from "@/components/tenant/site-header"
 import { isChatEnabled } from "@/lib/ai/chat"
 import { copy } from "@/lib/copy"
 import { computeTanyScore } from "@/lib/cars/score"
@@ -26,13 +27,13 @@ import {
 import { tenantUrl } from "@/lib/env"
 import { formatInr } from "@/lib/share/caption"
 import { getStorage } from "@/lib/storage"
-import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { getPublicDealer } from "@/lib/tenant/dealer"
 import { getVariantById } from "@/lib/variants/repo"
 
 const t = copy.tenant
 
 async function load(dealerSlug: string, carSlug: string) {
-  const dealer = await getDealerBySlug(dealerSlug)
+  const dealer = await getPublicDealer(dealerSlug)
   if (!dealer) return null
   const db = scopedDb(dealer.id)
   const [car] = await db.cars.select(eq(cars.slug, carSlug), { limit: 1 })
@@ -238,9 +239,8 @@ export default async function CarPage({
 
   return (
     <>
-      <SiteHeader dealer={dealer} />
-      <main className="min-h-svh items-start bg-background pt-[4.5rem] pb-24 lg:grid lg:grid-cols-[minmax(0,1fr)_40rem] lg:pt-20">
-        <section className="sticky top-[4.5rem] z-30 flex flex-col overflow-y-auto bg-background pt-6 pb-7 lg:top-20 lg:h-[calc(100svh-5rem)] lg:pb-7">
+      <main className="items-start bg-background pb-24 lg:grid lg:grid-cols-[minmax(0,1fr)_40rem]">
+        <section className="sticky top-(--showroom-top) z-30 flex flex-col overflow-y-auto bg-background pt-6 pb-7 lg:h-[calc(100svh-var(--showroom-top))] lg:pb-7">
           <div className="w-full px-4 lg:px-8">
             <BuyerGallery photos={gallery} title={title} />
           </div>
@@ -265,7 +265,7 @@ export default async function CarPage({
               booking={{
                 dealerSlug: dealer.slug,
                 carSlug,
-                canPayOnline: dealer.razorpayAccountStatus === "activated",
+                canPayOnline: Boolean(await getBrandRazorpayKeyId(dealer.id)) || (customerPaymentsEnabled() && dealer.razorpayAccountStatus === "activated"),
               }}
             />
           </div>

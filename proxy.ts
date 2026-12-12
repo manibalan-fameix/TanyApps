@@ -1,19 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { getRootDomain } from "./lib/env"
+import { customDomainOrigin, getRootDomain } from "./lib/env"
 import { looksLikeShortCode } from "./lib/slug"
-import { TENANT_HEADER, classifyHost } from "./lib/tenant/host"
+import { TENANT_HEADER, type HostTarget, classifyHost, devLanSlug, isLocalNetworkIp, normalizeHost } from "./lib/tenant/host"
 import { classifySource, deviceOf, isBot } from "./lib/analytics/events"
 import { recordEvent } from "./lib/analytics/track"
-import { resolveCustomDomain, resolveShortLink } from "./lib/tenant/lookup"
+import { robotsResponse } from "./lib/tenant/robots"
+import { resolveCustomDomain, resolvePrimaryHost, resolveShortLink } from "./lib/tenant/lookup"
 
 const notFound = () => new NextResponse("Not found", { status: 404 })
 
 /**
  * Tenant resolution (Next 16 "proxy", formerly middleware).
  *   <slug>.<root>      -> /sites/<slug>/...   (app/(tenant)/sites/[dealer])
- *   verified custom    -> /sites/<slug>/...
+ *   verified custom    -> /sites/<slug>/...  (and <slug>.<root> pages redirect to it once the owner makes it the main address)
  *   app.<root>         -> admin routes as-is
+ *   admin.<root>       -> the Tany super admin only
  *   <root>, www.<root> -> marketing page only
  */
 export async function proxy(request: NextRequest) {
@@ -26,9 +28,23 @@ export async function proxy(request: NextRequest) {
   if (!root) return NextResponse.next() // unconfigured (e.g. first run): no tenant routing
 
   const headers = new Headers(request.headers)
+  headers.delete("x-tany-catalogue-path")
   headers.delete(TENANT_HEADER) // never trust a client-supplied tenant
 
-  const target = classifyHost(request.headers.get("host"), root)
+  // Dev only: a phone on the same Wi-Fi reaches the dev server by the Mac's LAN IP, which would otherwise look like a custom domain.
+  // It gets the same view as http://localhost:3000.
+  if (process.env.NODE_ENV === "development" && isLocalNetworkIp(request.headers.get("host"))) {
+    return NextResponse.next({ request: { headers } })
+  }
+
+  const lanSlug = process.env.NODE_ENV === "development" ? devLanSlug(request.headers.get("host")) : null
+  const target: HostTarget = lanSlug ? { kind: "subdomain", slug: lanSlug } : classifyHost(request.headers.get("host"), root)
+
+  // Fixed text per environment and host kind: no rendering, no database. Shop hosts go on to their own robots.txt route
+  // (app/(tenant)/sites/[dealer]/robots.txt), which adds the sitemap for SEO pilot shops and otherwise returns the same text.
+  if (pathname === "/robots.txt" && target.kind !== "invalid" && target.kind !== "subdomain" && target.kind !== "custom") {
+    return robotsResponse(target.kind, normalizeHost(root))
+  }
 
   switch (target.kind) {
     case "invalid":
@@ -41,6 +57,13 @@ export async function proxy(request: NextRequest) {
       if (process.env.NODE_ENV === "development") return NextResponse.next({ request: { headers } })
       return notFound()
 
+    case "super":
+      // The Tany team's address: the super admin and its sign-in, nothing else. Sign-out returns to /login, hence that redirect.
+      if (pathname === "/") return NextResponse.redirect(new URL("/super", request.url))
+      if (pathname === "/login") return NextResponse.redirect(new URL("/super/login", request.url))
+      if (pathname === "/super" || pathname.startsWith("/super/") || pathname.startsWith("/api/auth/")) return NextResponse.next({ request: { headers } })
+      return notFound()
+
     case "admin":
       if (pathname === "/") return NextResponse.redirect(new URL("/dashboard", request.url))
       return NextResponse.next({ request: { headers } })
@@ -49,7 +72,20 @@ export async function proxy(request: NextRequest) {
     case "custom": {
       const slug = target.kind === "subdomain" ? target.slug : await resolveCustomDomain(target.hostname)
       if (!slug) return notFound()
+
+      // Pages only: API calls from tabs already open on the default address keep working. Temporary (307), never permanent,
+      // because browsers must come back if the domain stops working or the plan ends.
+      if (target.kind === "subdomain" && !lanSlug && (request.method === "GET" || request.method === "HEAD") && !pathname.startsWith("/api/")) {
+        const primary = await resolvePrimaryHost(slug)
+        if (primary) return NextResponse.redirect(`${customDomainOrigin(primary)}${pathname}${request.nextUrl.search}`, 307)
+      }
       headers.set(TENANT_HEADER, slug)
+      const browse = new URLSearchParams()
+      for (const key of ["after", "q"]) {
+        const value = request.nextUrl.searchParams.get(key)
+        if (value) browse.set(key, value.slice(0, 100))
+      }
+      headers.set("x-tany-catalogue-path", pathname + "?" + browse.toString())
 
       // Public tenant endpoints (leads, views) resolve the dealer from the header.
       if (pathname.startsWith("/api/t/")) return NextResponse.next({ request: { headers } })
@@ -80,7 +116,12 @@ export async function proxy(request: NextRequest) {
       }
 
       url.pathname = `/sites/${slug}${pathname === "/" ? "" : pathname}`
-      return NextResponse.rewrite(url, { request: { headers } })
+      const response = NextResponse.rewrite(url, { request: { headers } })
+      if (process.env.SEO_RETAIL_PILOT_ID) {
+        response.headers.set("Cache-Control", "private, no-store")
+        if (root !== "tany.in") response.headers.set("X-Robots-Tag", "noindex")
+      }
+      return response
     }
   }
 }
@@ -88,5 +129,5 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Skip Next internals and static files (anything with an extension).
   // /api/upload does its own dealer check and takes request bodies larger than the proxy passes on.
-  matcher: ["/((?!_next/|api/upload/|.*\\.[a-zA-Z0-9]+$).*)"],
+  matcher: ["/robots.txt", "/sitemap.xml", "/sitemaps/:path*", "/sites/:path*", "/((?!_next/|api/upload/|.*\\.[a-zA-Z0-9]+$).*)"],
 }

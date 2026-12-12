@@ -19,7 +19,7 @@ import { billingState, effectivePlanKey } from "@/lib/billing/state"
 import { enquiries, orders, reviews, type dealers } from "@/lib/db/schema"
 import { expireUnpaidOrders } from "@/lib/restaurant/payments"
 import { scopedDb } from "@/lib/db/scoped"
-import { tenantUrl } from "@/lib/env"
+import { siteUrl } from "@/lib/tenant/domains"
 import { type PlanKey, PLANS } from "@/lib/plans"
 import { menuItemLimit } from "@/lib/restaurant/menu"
 import { FULFILMENT_LABEL, type Fulfilment } from "@/lib/restaurant/settings"
@@ -27,6 +27,7 @@ import { STATUS_LABEL, type OrderStatus } from "@/lib/restaurant/orders"
 import { countBy, dailyOrders, startOfDayIst, summariseOrders, topDishes } from "@/lib/restaurant/stats"
 import { summariseCustomers } from "@/lib/restaurant/customers"
 import { cn } from "@/lib/utils"
+import { storeTerms } from "@/lib/verticals/terms"
 
 const DAYS = 30
 const n = (v: number) => v.toLocaleString("en-IN")
@@ -47,11 +48,12 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
   // An online order nobody has paid for yet is not on the list.
   const recent = allRecent.filter((o) => o.status !== "pending_payment")
   const plan = effectivePlanKey(dealer) as PlanKey
-  const limit = menuItemLimit(plan)
+  const limit = menuItemLimit(plan, dealer.industry)
+  const t = storeTerms(dealer.industry, dealer.businessType)
   const billing = billingState(dealer)
   const stats = summariseOrders(recent)
   const customers = summariseCustomers(recent)
-  const publicUrl = tenantUrl(dealer.slug)
+  const publicUrl = await siteUrl(dealer.slug)
   const billingNote =
     billing.phase === "trial"
       ? `Free trial · ${billing.daysLeft} ${billing.daysLeft === 1 ? "day" : "days"} left`
@@ -69,20 +71,20 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
     { icon: Wallet01Icon, label: "Last 7 days", value: money(stats.weekRevenue) },
     {
       icon: Restaurant01Icon,
-      label: "Dishes on menu",
+      label: `${t.Items} listed`,
       value: limit === null ? String(dishes) : `${dishes} / ${limit}`,
       pill: limit === null ? "Unlimited" : undefined,
       progress: limit === null ? undefined : (dishes / limit) * 100,
       href: "/menu",
     },
-    { icon: UserMultiple02Icon, label: `Guests · ${DAYS} days`, value: String(customers.length), pill: `${customers.filter((c) => c.orders > 1).length} returning`, href: "/customers" },
+    { icon: UserMultiple02Icon, label: `${dealer.industry === "retail" ? "Customers" : "Guests"} · ${DAYS} days`, value: String(customers.length), pill: `${customers.filter((c) => c.orders > 1).length} returning`, href: "/customers" },
     { icon: StarIcon, label: "Reviews to approve", value: String(pendingReviews), pill: newEnquiries ? `${newEnquiries} new ${newEnquiries === 1 ? "message" : "messages"}` : undefined, href: "/reviews" },
   ]
 
   const top = topDishes(recent, 6)
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <WelcomeDialog
         dealerId={dealer.id}
         isNew={isRecent(dealer.createdAt)}
@@ -90,20 +92,20 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         planLabel={PLANS[plan].label}
         maxLiveCars={PLANS[plan].maxLiveCars}
         free={billing.phase === "free"}
-        industry="restaurants"
+        industry={dealer.industry}
         menuLimit={limit}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Welcome, {dealer.displayName}</h1>
-          <p className="text-sm text-muted-foreground">Here is how your restaurant is doing.</p>
+          <h1 className="type-welcome">Welcome, {dealer.displayName}</h1>
+          <p className="text-sm text-muted-foreground">Here is how your {t.business} is doing.</p>
         </div>
         <div className="flex gap-2">
           <a href={publicUrl} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }))}>
-            Open my menu page
+            Open my {dealer.industry === "retail" ? "store" : "menu"} page
           </a>
           <Link href="/menu/new" className={cn(buttonVariants())}>
-            Add a dish
+            Add {t.item === "dish" ? "a dish" : `a ${t.item}`}
           </Link>
         </div>
       </div>
@@ -126,11 +128,11 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         <Card>
           <CardHeader>
             <CardDescription>Latest activity</CardDescription>
-            <CardTitle className="text-base">Recent orders</CardTitle>
+            <CardTitle>Recent orders</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y text-sm">
             {recent.length === 0 ? (
-              <p className="text-muted-foreground">No orders yet. Share your menu link to get started.</p>
+              <p className="text-muted-foreground">No orders yet. Share your {dealer.industry === "retail" ? "store" : "menu"} link to get started.</p>
             ) : (
               recent.slice(0, 5).map((o) => (
                 <Link key={o.id} href={`/orders/${o.id}`} className="flex items-center justify-between gap-3 py-2 hover:underline">
@@ -153,7 +155,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         <Card>
           <CardHeader>
             <CardDescription>Needs attention</CardDescription>
-            <CardTitle className="text-base">Open inbox</CardTitle>
+            <CardTitle>Open inbox</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y text-sm">
             {[
@@ -174,7 +176,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         <Card>
           <CardHeader>
             <CardDescription>Plan</CardDescription>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2">
               {PLANS[plan].label}
               <Badge variant="secondary">{role}</Badge>
             </CardTitle>

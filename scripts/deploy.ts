@@ -30,6 +30,9 @@ const envFile = parsed.envFile ?? (target === "staging" ? ".env.staging" : null)
 const findings: Finding[] = []
 if (!envFile) findings.push({ level: "block", message: 'Production needs --secrets-file <path>: its secrets file is never chosen for you (pass .env.local only if that is deliberately the file).' })
 else if (!existsSync(envFile)) findings.push({ level: "block", message: `The secrets file "${envFile}" was not found.` })
+// Since 2026-12-04 .env.local holds DEVELOPMENT values only. OpenNext compiles every .env* file it finds into the Worker bundle,
+// so a production build must happen where no development or local env file exists, and .env.local is never a production secrets file.
+if (target === "production" && envFile && /(^|\/)\.env\.local$/.test(envFile)) findings.push({ level: "block", message: "Production secrets must not come from .env.local: it holds development values. Use the production secrets file kept outside the repository." })
 const env = envFile && existsSync(envFile) ? parseEnvFile(readFileSync(envFile, "utf8")) : {}
 findings.push(...checkTarget(target, env, configs))
 
@@ -46,6 +49,11 @@ console.log(`Cloudflare accounts visible to this login: ${accountIdsFromWhoami(w
 
 const mutating = !parsed.preflightOnly && !parsed.dryRun
 if (target === "production" && mutating) findings.push(...checkProductionConsent(parsed.confirm, parsed.migrationsApplied))
+if (target === "production") {
+  // A real production build here would compile these local files into the Worker bundle: block it; a dry run only notes it.
+  const leaking = [".env", ".env.local", ".env.production", ".env.production.local"].filter((f) => existsSync(f))
+  if (leaking.length) findings.push({ level: mutating ? "block" : "note", message: `Build production from a clean checkout: ${leaking.join(", ")} would be compiled into the Worker bundle.` })
+}
 
 console.log(`Environment: ${target} (${DOMAIN[target]})   secrets file: ${envFile ?? "(none given)"}`)
 for (const x of findings) console.log(`${x.level === "block" ? "BLOCKED" : "ok     "}  ${x.message}`)
@@ -70,7 +78,11 @@ if (parsed.dryRun) {
 for (const s of steps) {
   console.log(`\n$ ${s}`)
   const [cmd, ...args] = s.split(" ")
-  const r = spawnSync(cmd === "bash" ? "bash" : "pnpm", cmd === "bash" ? args : ["exec", cmd, ...args.map((a) => (a === '--env=""' ? "--env=" : a))], { stdio: "inherit" })
+  const r = spawnSync(cmd === "bash" ? "bash" : "pnpm", cmd === "bash" ? args : ["exec", cmd, ...args.map((a) => (a === '--env=""' ? "--env=" : a))], {
+    stdio: "inherit",
+    // Pass only the approved path, never credential values. Keep secrets outside the build directory.
+    env: { ...process.env, TANY_DEPLOY_SECRETS_FILE: envFile!, SECRETS_FILE: envFile! },
+  })
   if (r.status !== 0) {
     console.error(`\nStopped: "${s}" failed. Later steps were not run.`)
     process.exit(r.status ?? 1)

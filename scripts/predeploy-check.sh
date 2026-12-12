@@ -14,6 +14,7 @@ case "$MODE" in
   staging) FILE=.env.staging; ROOT="tanystaging.in" ;;
   *) echo "usage: bash scripts/predeploy-check.sh [production|staging]" >&2; exit 2 ;;
 esac
+FILE="${TANY_DEPLOY_SECRETS_FILE:-$FILE}"
 
 # Value of KEY in a given env file (last assignment, quotes stripped), or empty.
 val() { grep -E "^$1=" "$2" 2>/dev/null | tail -1 | cut -d= -f2- | sed -E "s/^[\"']|[\"']$//g" || true; }

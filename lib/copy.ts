@@ -4,7 +4,7 @@
  */
 export const copy = {
   brand: {
-    name: "TanyApps",
+    name: "Tany",
     tagline: "Your showroom. One smart link.",
     // Public support address: website footer, contact and policy pages, and plan enquiry links.
     contactEmail: "manibalan.raja@fameix.in",
@@ -108,7 +108,7 @@ export const copy = {
       talkToUs: "Talk to us",
       plans: {
         free: {
-          blurb: "Try TanyApps with your first cars. No card needed",
+          blurb: "Try Tany with your first cars. No card needed",
           features: [
             "Up to 5 cars live at once",
             "Your own showroom link",
@@ -603,6 +603,7 @@ export const copy = {
         whatsappDesktop: "WhatsApp opened with your caption. Download the photos below and drag them into the chat — desktop browsers can't attach them automatically.",
         sources: { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook" },
         captionCopiedForPaste: "Caption copied. In Instagram, paste it into the caption box.",
+        captionCopiedForFacebook: "Caption copied. Paste it into your Facebook post.",
         share: "Share photos and caption",
         download: "Download photos",
         carousel: "Carousel photos (4:5)",

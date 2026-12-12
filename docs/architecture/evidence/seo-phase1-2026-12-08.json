@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-08",
+  "scope": "Read-only existing staging verification; no deployment",
+  "checks": [
+    {
+      "testKeyPrefix": true,
+      "providerAuthenticationHttp": 200
+    },
+    {
+      "stagingDatabaseMarker": true
+    },
+    {
+      "webhookSignature": "invalid",
+      "http": 400
+    },
+    {
+      "webhookSignature": "valid",
+      "http": 200
+    },
+    {
+      "zone": "tanystaging.in",
+      "status": "active"
+    },
+    {
+      "routes": [
+        {
+          "pattern": "cdn.tanystaging.in/*",
+          "worker": null
+        },
+        {
+          "pattern": "track.tanystaging.in/*",
+          "worker": "tanyapps-tracker-staging"
+        },
+        {
+          "pattern": "*.tanystaging.in/*",
+          "worker": "tanyapps-staging"
+        },
+        {
+          "pattern": "*/*",
+          "worker": "tanyapps-staging"
+        }
+      ]
+    },
+    {
+      "worker": "tanyapps-staging",
+      "bindingNames": [
+        "ANALYTICS",
+        "ASSETS",
+        "AUTH_SECRET",
+        "AUTH_TRUST_HOST",
+        "BLIND_INDEX_KEY",
+        "CABS_ALLOWED_EMAILS",
+        "CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_ZONE_ID",
+        "CRON_SECRET",
+        "CUSTOM_DOMAIN_API_TOKEN",
+        "CUSTOM_DOMAIN_TARGET",
+        "DATABASE_URL",
+        "ENCRYPTION_KEY",
+        "FIREBASE_API_KEY",
+        "FIREBASE_APPCHECK_SITE_KEY",
+        "FIREBASE_APP_ID",
+        "FIREBASE_AUTH_DOMAIN",
+        "FIREBASE_PROJECT_ID",
+        "GOOGLE_MAPS_SERVER_KEY",
+        "METRICS",
+        "PHONE_OTP_PROVIDER",
+        "PILOT_DEALERS",
+        "R2_ACCESS_KEY_ID",
+        "R2_ACCOUNT_ID",
+        "R2_BUCKET",
+        "R2_PRIVATE_BUCKET",
+        "R2_PUBLIC_URL",
+        "R2_SECRET_ACCESS_KEY",
+        "RATE_LIMITER",
+        "RAZORPAY_KEY_ID",
+        "RAZORPAY_KEY_SECRET",
+        "RAZORPAY_WEBHOOK_SECRET",
+        "RC_PROVIDER",
+        "ROOT_DOMAIN",
+        "SUPER_ADMIN_EMAILS",
+        "TRACKER",
+        "TRACKER_SECRET",
+        "TRACKER_WS_URL",
+        "WORKER_NAME"
+      ],
+      "rootDomain": "tanystaging.in",
+      "seoActivationBindingPresent": false,
+      "seoCohortBindingPresent": false
+    },
+    {
+      "worker": "tanyapps",
+      "bindingNames": [
+        "ANALYTICS",
+        "ASSETS",
+        "AUTH_SECRET",
+        "AUTH_TRUST_HOST",
+        "BLIND_INDEX_KEY",
+        "CLOUDFLARE_ZONE_ID",
+        "DATABASE_URL",
+        "ENCRYPTION_KEY",
+        "FCM_PROJECT_ID",
+        "FIREBASE_API_KEY",
+        "FIREBASE_APP_ID",
+        "FIREBASE_AUTH_DOMAIN",
+        "FIREBASE_PROJECT_ID",
+        "R2_ACCESS_KEY_ID",
+        "R2_ACCOUNT_ID",
+        "R2_BUCKET",
+        "R2_PUBLIC_URL",
+        "R2_SECRET_ACCESS_KEY",
+        "RAZORPAY_KEY_ID",
+        "RAZORPAY_KEY_SECRET",
+        "RAZORPAY_WEBHOOK_SECRET",
+        "RC_PROVIDER",
+        "ROOT_DOMAIN",
+        "SHARE_ROOT_DOMAIN",
+        "SUPER_ADMIN_EMAILS",
+        "TRACKER",
+        "TRACKER_SECRET",
+        "TRACKER_WS_URL",
+        "VISION_API_KEY"
+      ],
+      "rootDomain": "tany.in",
+      "seoActivationBindingPresent": false,
+      "seoCohortBindingPresent": false
+    }
+  ],
+  "stagingCronSchedules": [],
+  "dnsRecordApi": "BLOCKED: API access denied",
+  "providerWebhookSubscriptions": "NOT TESTED",
+  "newDeployment": "NOT PERFORMED"
+}

@@ -72,10 +72,10 @@ export default async function CarPage({
   const booking = carBookings.find((b) => b.status === "paid") ?? carBookings.find((b) => b.status === "refund_pending") ?? carBookings[0]
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold">
+          <h1 className="type-page">
             {[car.year, car.variant?.label].filter(Boolean).join(" ")}
           </h1>
           <p className="text-sm text-muted-foreground">{car.reg}</p>
@@ -93,7 +93,7 @@ export default async function CarPage({
           <CardContent>
             <dl className="divide-y divide-border">
               <Row label="Buyer" value={booking.buyerName} />
-              <Row label="Phone" value={tryDecrypt(booking.buyerPhone)} />
+              <Row label="Phone" value={tryDecrypt(booking.buyerPhone, ctx.dealer.id)} />
               <Row label="Amount" value={`₹${formatInr(booking.amount)}`} />
               <Row label="Status" value={<span className="capitalize">{booking.status === "refund_pending" ? refundLabel(booking.refundStatus) : booking.status}</span>} />
             </dl>

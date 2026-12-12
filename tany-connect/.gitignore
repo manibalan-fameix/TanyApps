@@ -1,0 +1,6 @@
+dist/
+*.key
+*.syso
+dist-store/
+testdata/*.zip
+dist-screens/

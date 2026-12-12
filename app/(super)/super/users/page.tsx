@@ -7,7 +7,7 @@ export const metadata = { title: "Users" }
 export default async function Page() {
   const rows = await loadUsers()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Users"
         description="Everyone with a Tany login, and the business they belong to."

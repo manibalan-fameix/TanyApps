@@ -73,12 +73,15 @@ export function DealerLoginForm({
   config,
   localEmail,
   testPhones = [],
+  next = "/dashboard",
   className,
   ...props
 }: React.ComponentProps<"div"> & {
   config: FirebaseWebConfig | null
   localEmail?: string
   testPhones?: string[]
+  /** Where to go after signing in. The login page checks it is a path on this site. */
+  next?: string
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -108,7 +111,7 @@ export function DealerLoginForm({
     if (!result.ok) return setError(result.error)
     // A full navigation for a new user: the fresh session cookie is picked up.
     if (forMode === "signup") return void window.location.assign("/onboarding")
-    router.replace("/dashboard")
+    router.replace(next)
     router.refresh()
   }
 
@@ -251,7 +254,7 @@ export function DealerLoginForm({
       const auth = getFirebaseAuth(config!)
       // A teammate whose owner set a password signs in here, without Firebase.
       if (mode === "signin" && (await signInTeammate(email, password))) {
-        router.replace("/dashboard")
+        router.replace(next)
         router.refresh()
         return
       }
@@ -351,6 +354,7 @@ export function DealerLoginForm({
           }}
           action={local ? localAction : undefined}
         >
+          <input type="hidden" name="next" value={next} />
           <FieldGroup>
             <Field className="grid grid-cols-3 gap-3">
               <Button
@@ -608,7 +612,7 @@ export function DealerLoginForm({
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <div className="flex flex-col items-center">
-        <Link href="/" aria-label="TanyApps">
+        <Link href="/" aria-label="Tany">
           <Logo className="h-10" />
         </Link>
       </div>
