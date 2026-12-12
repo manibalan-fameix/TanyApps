@@ -12,6 +12,7 @@ import (
 	"time"
 	"unsafe"
 
+	"tany.in/connect/internal/agent"
 	"tany.in/connect/internal/tany"
 )
 
@@ -159,18 +160,40 @@ func TestPairWindowStepsAndStaysOpen(t *testing.T) {
 		t.Fatal("Try again did nothing")
 	}
 
-	w.Show(PairState{Step: PairConnected, Computer: "SHOP-PC", Shop: &tany.ConnectedShop{Name: "Demo Motors", URL: "https://demo-motors.tanystaging.in/", Software: "TallyPrime"}})
+	shop := &tany.ConnectedShop{Name: "Tany Fresh Supermarket", URL: "https://tanyfresh.tany.in/", Software: "TallyPrime"}
+	w.Show(PairState{Step: PairConnected, Computer: "SHOP-PC", Shop: shop, Check: lookingFor(shop)})
 	waitFor(t, "connected", func() bool { return windowText(w.button) == "Done" })
 	w.mu.Lock()
 	rows := shopRows(w.state)
 	w.mu.Unlock()
-	if len(rows) != 4 || rows[0] != [2]string{"Shop", "Demo Motors"} || rows[1][1] != "demo-motors.tanystaging.in" || rows[3] != [2]string{"This computer", "SHOP-PC"} {
+	if len(rows) != 4 || rows[0] != [2]string{"Shop", "Tany Fresh Supermarket"} || rows[1][1] != "tanyfresh.tany.in" || rows[3] != [2]string{"This computer", "SHOP-PC"} {
 		t.Fatalf("shop box %q", rows)
 	}
-	screenshot(t, w, "4-connected")
+	screenshot(t, w, "4-connected-looking")
+
+	// The first look finds no Tally, then Tally is opened: the page updates in place.
+	missing := connectedCheck(agent.Status{Level: agent.Bad, Text: agent.TallyMissing})
+	w.Update(PairState{Step: PairConnected, Computer: "SHOP-PC", Shop: shop, Check: &missing, CheckOnly: true})
+	waitFor(t, "the Tally check", func() bool {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		return w.state.Check != nil && w.state.Check.Level == agent.Bad
+	})
+	screenshot(t, w, "4b-connected-no-tally")
+	found := connectedCheck(agent.Status{Level: agent.OK, Text: "Connected. Tally and your online shop are in step."})
+	w.Update(PairState{Step: PairConnected, Computer: "SHOP-PC", Shop: shop, Check: &found, CheckOnly: true})
+	waitFor(t, "Tally found", func() bool { w.mu.Lock(); defer w.mu.Unlock(); return w.state.Check.Level == agent.OK })
+	screenshot(t, w, "4c-connected-tally-found")
 	h := hwndOf()
 	pSendMessage.Call(h, wmCommand, buttonID, 0)
 	waitFor(t, "Done to close the window", func() bool { r, _, _ := pIsWindow.Call(h); return r == 0 && hwndOf() == 0 })
+
+	// Checks that come after Done do not open the window again.
+	w.Update(PairState{Step: PairConnected, Computer: "SHOP-PC", Shop: shop, Check: &missing, CheckOnly: true})
+	time.Sleep(300 * time.Millisecond)
+	if hwndOf() != 0 {
+		t.Fatal("a check update opened the closed window")
+	}
 
 	// It opens again if this computer needs connecting again later.
 	w.Show(PairState{Step: PairSignIn, Renewed: true})

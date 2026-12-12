@@ -58,6 +58,9 @@ type Status struct {
 	Folder string
 }
 
+// TallyMissing is the status when Tally does not answer: not installed, not open, or its connection is off.
+const TallyMissing = "Tally is not open, or its connection (port 9000) is off"
+
 // IST is the shop's date for bills. A fixed zone: old Windows may have no time zone database.
 var IST = time.FixedZone("IST", 5*3600+30*60)
 
@@ -226,7 +229,7 @@ func (a *Agent) Step(ctx context.Context) (time.Duration, error) {
 		return a.stepFolder(ctx, poll, answer.Settings, force)
 	}
 	if !d.Reachable {
-		a.setStatus(Bad, "Tally is not open, or its connection (port 9000) is off", false)
+		a.setStatus(Bad, TallyMissing, false)
 		return poll, nil
 	}
 	if hard {
