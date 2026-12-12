@@ -23,7 +23,10 @@
     "R2_PUBLIC_URL": "https://cdn.tany.in",
     "RC_PROVIDER": "mock",
     // Where phones open the live-location WebSocket. The ticket is signed with the TRACKER_SECRET secret, shared with the tracker.
-    "TRACKER_WS_URL": "wss://track.tany.in/ws"
+    "TRACKER_WS_URL": "wss://track.tany.in/ws",
+    // Tany Connect in the Microsoft Store (approved 2026-12-12). Windows 10/11 owners get this in ERP settings (lib/erp/downloads.ts).
+    // Production only: the Store build talks to app.tany.in, so staging keeps its own installer.
+    "TANY_CONNECT_STORE_URL": "https://apps.microsoft.com/detail/9pk4kdkfc2j5"
   },
   // Per-listing views, shared-link clicks and chats, read back by the dashboard through the Analytics Engine SQL API.
   "analytics_engine_datasets": [
