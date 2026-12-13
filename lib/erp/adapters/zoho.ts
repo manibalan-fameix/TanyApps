@@ -140,6 +140,8 @@ export function zohoAdapter(flavour: Flavour): ErpAdapter {
         date: day(order.createdAt),
         reference_number: order.code,
         line_items: order.lines.map((l) => ({ item_id: l.externalId, quantity: l.qty, rate: l.price })),
+        // A shop's prices include GST: Zoho takes the tax out of the rate instead of adding it.
+        ...(order.pricesIncludeGst ? { is_inclusive_tax: true } : {}),
         shipping_charge: order.deliveryFee || undefined,
         ...(order.discount > 0 ? { discount: order.discount, discount_type: "entity_level", is_discount_before_tax: true } : {}),
         notes: notes(order),

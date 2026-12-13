@@ -61,13 +61,14 @@ export async function createMonthlyOrders(now = new Date()): Promise<MonthlyRun>
         const items = await db.menuItems.select(and(eq(menuItems.published, true), inArray(menuItems.id, [...new Set(rows.map((r) => r.itemId))])))
         const priced = priceOrder(
           { lines: rows.map((r) => ({ itemId: r.itemId, portion: r.portion, qty: r.qty })), fulfilment: "delivery", address: plan.address, pincode: plan.pincode },
-          items.map((i) => ({ id: i.id, name: i.name, price: i.price, portions: i.portions, isAvailable: i.isAvailable, stock: i.stockQuantity })),
+          items.map((i) => ({ id: i.id, name: i.name, price: i.price, portions: i.portions, isAvailable: i.isAvailable, stock: i.stockQuantity, gstRate: i.details?.gst ?? null })),
           settings,
           null,
           false,
           now,
           zones.map((z) => ({ id: z.id, name: z.name, pincodes: z.pincodes, fee: z.fee, minOrder: z.minOrder, etaMinutes: z.etaMinutes, isActive: z.isActive })),
           !radiusMode,
+          shop.industry === "retail",
         )
         if (!priced.ok) {
           await fail(priced.error)

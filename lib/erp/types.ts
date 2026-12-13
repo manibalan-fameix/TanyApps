@@ -47,6 +47,8 @@ export type ErpOrder = {
   deliveryFee: number
   discount: number
   total: number
+  /** Line prices include GST (a shop's order): the ERP should treat its rates as tax-inclusive. */
+  pricesIncludeGst: boolean
   paymentMethod: string
   paymentStatus: string
 }

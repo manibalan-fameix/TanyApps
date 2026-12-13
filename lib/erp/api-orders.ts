@@ -2,7 +2,15 @@ import { and, asc, eq, gt, gte, inArray } from "drizzle-orm"
 
 import { scopedDb } from "../db/scoped"
 import { erpItemLinks, erpOrderExports, menuItems, orders } from "../db/schema"
+import { gstIncluded } from "../restaurant/orders"
+import type { OrderLine } from "../db/schema/restaurant"
 import type { ConnectionRow } from "./store"
+
+/** A line's unit rate before GST: its price, less its share of the order's GST when the price includes it. */
+export function priceBeforeGst(l: OrderLine): number {
+  if (!l.gstIncluded) return l.price
+  return Math.round(((l.price * l.qty - (l.gst ?? 0)) / l.qty) * 1e6) / 1e6
+}
 
 const LISTED = ["confirmed", "preparing", "ready", "out_for_delivery", "completed", "cancelled"]
 
@@ -31,9 +39,15 @@ export async function ordersForApi(row: ConnectionRow, opts: { since?: Date; pen
       updatedAt: o.updatedAt.toISOString(),
       customer: { name: o.customerName, phone: o.customerPhone, address: o.address, pincode: o.pincode },
       fulfilment: o.fulfilment,
+      /**
+       * True when the line prices the guest saw include GST (a shop). Each line's `price` is then its rate before GST, so
+       * items plus `gst` make the bill, as for a restaurant; `priceInclGst` is what the guest paid per unit.
+       */
+      pricesIncludeGst: gstIncluded(o),
       lines: o.lines.map((l) => {
         const d = products.get(l.itemId)
-        return { itemCode: links.get(l.itemId) ?? d?.sku ?? d?.barcode ?? null, name: l.name, variant: l.portion, qty: l.qty, price: l.price, hsn: d?.hsn ?? null, gstRate: typeof d?.gst === "number" ? d.gst : null }
+        const rate = typeof l.gstRate === "number" ? l.gstRate : typeof d?.gst === "number" ? d.gst : null
+        return { itemCode: links.get(l.itemId) ?? d?.sku ?? d?.barcode ?? null, name: l.name, variant: l.portion, qty: l.qty, price: priceBeforeGst(l), priceInclGst: l.gstIncluded ? l.price : null, hsn: d?.hsn ?? null, gstRate: rate }
       }),
       subtotal: o.subtotal,
       discount: o.discount,

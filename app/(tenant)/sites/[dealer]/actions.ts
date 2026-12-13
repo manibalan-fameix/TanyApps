@@ -97,13 +97,14 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
   ])
   const priced = priceOrder(
     data,
-    items.map((i) => ({ id: i.id, name: i.name, price: i.price, portions: i.portions, isAvailable: i.isAvailable, stock: i.stockQuantity })),
+    items.map((i) => ({ id: i.id, name: i.name, price: i.price, portions: i.portions, isAvailable: i.isAvailable, stock: i.stockQuantity, gstRate: i.details?.gst ?? null })),
     settings,
     couponRows[0] ?? null,
     Boolean(data.couponCode),
     new Date(),
     zoneRows.map((z) => ({ id: z.id, name: z.name, pincodes: z.pincodes, fee: z.fee, minOrder: z.minOrder, etaMinutes: z.etaMinutes, isActive: z.isActive })),
     readServiceArea(dealer.serviceArea)?.radiusKm == null,
+    dealer.industry === "retail",
   )
   if (!priced.ok) return { ok: false, error: priced.error, field: priced.field }
   // The delivery destination is the address the guest typed. Their live location only counts when it is that same

@@ -82,6 +82,7 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
           freeAbove={store.settings.freeDeliveryAbove}
           deliveryFee={store.settings.deliveryFee}
           gstPercent={store.settings.gstPercent}
+          gstIncluded={dealer.industry === "retail"}
           themeVars={themeToCssVars(dealer.theme) as CSSProperties}
         />
         </WebHeaderProvider>

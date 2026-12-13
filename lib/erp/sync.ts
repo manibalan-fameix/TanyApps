@@ -5,6 +5,7 @@ import { scopedDb } from "../db/scoped"
 import { erpConnections, erpItemLinks, erpOrderExports, menuCategories, menuItems, orders, type ErpSyncCounts } from "../db/schema"
 import { catalogueLimit, type PlanKey } from "../plans"
 import { safeErrorMessage } from "../core/safe-error"
+import { gstIncluded } from "../restaurant/orders"
 import { adapterFor } from "./adapters"
 import { buildMatchIndex, categoryNameFor, hasCandidates, matchItem, newShopItem, pendingUnits, planItemUpdate, type ShopItem } from "./apply"
 import { erpProfile, isAgentProvider } from "./profiles"
@@ -174,6 +175,7 @@ async function erpOrder(row: ConnectionRow, order: typeof orders.$inferSelect): 
     deliveryFee: order.deliveryFee,
     discount: order.discount,
     total: order.total,
+    pricesIncludeGst: gstIncluded(order),
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
   }

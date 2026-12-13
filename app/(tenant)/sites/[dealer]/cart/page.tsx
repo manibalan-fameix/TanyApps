@@ -26,6 +26,7 @@ export default async function Cart({ params }: { params: Promise<{ dealer: strin
           freeAbove={store.settings.freeDeliveryAbove}
           deliveryFee={store.settings.deliveryFee}
           gstPercent={store.settings.gstPercent}
+          gstIncluded={dealer.industry === "retail"}
           signedIn={signedIn}
         />
       </div>
