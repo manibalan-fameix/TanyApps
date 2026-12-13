@@ -18,7 +18,7 @@ import {
   setTableBookingStatus,
   setReviewStatus,
 } from "@/lib/restaurant/admin-actions"
-import { ORDER_STATUSES, STATUS_LABEL } from "@/lib/restaurant/orders"
+import { ORDER_STATUSES, STATUS_LABEL, statusLabel } from "@/lib/restaurant/orders"
 
 const inr = new Intl.NumberFormat("en-IN")
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" })
@@ -73,14 +73,15 @@ export type OrderRow = {
   createdAt: string
 }
 
-export function OrdersGrid({ rows }: { rows: OrderRow[] }) {
+/** The business's orders. A shop (retail) says customer and packing where a restaurant says guest and preparing. */
+export function OrdersGrid({ rows, shop = false }: { rows: OrderRow[]; shop?: boolean }) {
   const router = useRouter()
   const columns = useMemo<ColDef<OrderRow>[]>(
     () => [
       { field: "code", headerName: "Order", width: 110, cellRenderer: ({ data }: CustomCellRendererProps<OrderRow>) => (data ? <Link href={`/orders/${data.id}`} scroll={false} className="font-medium underline">{data.code}</Link> : null) },
       {
         field: "customer",
-        headerName: "Guest",
+        headerName: shop ? "Customer" : "Guest",
         minWidth: 170,
         flex: 1,
         cellRenderer: ({ data }: CustomCellRendererProps<OrderRow>) =>
@@ -99,13 +100,13 @@ export function OrdersGrid({ rows }: { rows: OrderRow[] }) {
         headerName: "Status",
         width: 180,
         cellRenderer: ({ data }: CustomCellRendererProps<OrderRow>) =>
-          data ? <OrderStatusBadge status={data.status} /> : null,
-        ...(optionsFilter({ options: [...ORDER_STATUSES], labels: STATUS_LABEL }) as Partial<ColDef<OrderRow>>),
+          data ? <OrderStatusBadge status={data.status} shop={shop} /> : null,
+        ...(optionsFilter({ options: [...ORDER_STATUSES], labels: shop ? { ...STATUS_LABEL, preparing: statusLabel("preparing", true) } : STATUS_LABEL }) as Partial<ColDef<OrderRow>>),
       },
       { field: "createdAt", headerName: "Placed", width: 150, valueFormatter: (p: ValueFormatterParams) => dateTimeFmt.format(new Date(p.value)) },
       rowActionsColumn<OrderRow>((o) => ({ label: `Actions for order ${o.code}`, actions: [{ label: "View", onClick: () => router.push(`/orders/${o.id}`, { scroll: false }) }] })),
     ],
-    [router],
+    [router, shop],
   )
   return (
     <DataGrid<OrderRow>
@@ -115,7 +116,7 @@ export function OrdersGrid({ rows }: { rows: OrderRow[] }) {
         { key: "all", label: "All" },
         { key: "pending_payment", label: "Unpaid" },
         { key: "new", label: "New" },
-        { key: "preparing", label: "Preparing" },
+        { key: "preparing", label: statusLabel("preparing", shop) },
         { key: "completed", label: "Completed" },
         { key: "cancelled", label: "Cancelled" },
       ]}

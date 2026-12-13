@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { checkoutSchema, couponDiscount, itemsPaid, newOrderCode, nextStatuses, orderGst, priceOrder, timelineFor } from "../lib/restaurant/orders"
+import { checkoutSchema, couponDiscount, itemsPaid, newOrderCode, nextStatuses, orderGst, priceOrder, statusLabel, timelineFor } from "../lib/restaurant/orders"
 import { priceBeforeGst } from "../lib/erp/api-orders"
 import { readOrderSettings } from "../lib/restaurant/settings"
 
@@ -113,6 +113,12 @@ describe("restaurant order pricing", () => {
 })
 
 describe("order status flow", () => {
+  it("a shop packs where a restaurant prepares; other steps read the same", () => {
+    expect(statusLabel("preparing")).toBe("Preparing")
+    expect(statusLabel("preparing", true)).toBe("Packing")
+    expect(statusLabel("ready", true)).toBe("Ready")
+  })
+
   it("moves forward one step at a time and can always be cancelled until done", () => {
     expect(nextStatuses("new", "delivery")).toEqual(["confirmed", "cancelled"])
     expect(nextStatuses("preparing", "delivery")).toEqual(["out_for_delivery", "cancelled"])
