@@ -26,14 +26,15 @@ export default async function OrdersPage() {
     status: o.status,
     createdAt: o.createdAt.toISOString(),
   }))
+  const shop = dealer.industry === "retail"
   const fresh = all.filter((o) => o.status === "new").length
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader title="Orders" description={`${fresh} new · latest ${all.length} shown`} />
       {rows.length === 0 ? (
-        <EmptyState title="No orders yet" body="Orders from your menu page show up here as soon as guests place them." />
+        <EmptyState title="No orders yet" body={shop ? "Orders from your shop page show up here as soon as customers place them." : "Orders from your menu page show up here as soon as guests place them."} />
       ) : (
-        <OrdersGrid rows={rows} />
+        <OrdersGrid rows={rows} shop={shop} />
       )}
     </div>
   )

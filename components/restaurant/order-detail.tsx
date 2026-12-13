@@ -8,7 +8,7 @@ import { ActionButton } from "@/components/restaurant/action-button"
 import { AssignPartner } from "@/components/restaurant/assign-partner"
 import { BillDetails, BillRow, BillTotal } from "@/components/restaurant/bill-details"
 import { PopupFooter } from "@/components/restaurant/popup"
-import { STEP_ICON, StepLine } from "@/components/restaurant/store/order-sheet"
+import { StepLine, stepIcon } from "@/components/restaurant/store/order-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { OrderWhatsAppUpdates } from "@/components/whatsapp/order-updates"
@@ -18,7 +18,7 @@ import { setOrderStatus, setPaymentStatus } from "@/lib/restaurant/admin-actions
 import { heldReasons } from "@/lib/restaurant/auto-confirm"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { mapsUrl } from "@/lib/restaurant/location"
-import { STATUS_LABEL, type OrderStatus, gstIncluded, nextStatuses, timelineFor } from "@/lib/restaurant/orders"
+import { type OrderStatus, gstIncluded, nextStatuses, statusLabel, timelineFor } from "@/lib/restaurant/orders"
 import { FULFILMENT_LABEL, type Fulfilment } from "@/lib/restaurant/settings"
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
@@ -50,12 +50,13 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
   const status = o.status as OrderStatus
   const fulfilment = o.fulfilment as Fulfilment
   const closed = status === "completed" || status === "cancelled"
+  const shop = dealer.industry === "retail"
   const next = nextStatuses(status, fulfilment)
   const held = await heldReasons(dealer.id, o)
   const waText = encodeURIComponent(`Hi ${o.customerName}, this is ${dealer.displayName} about your order ${o.code}.`)
   return (
     <div className="grid gap-4">
-      {status !== "cancelled" ? <StepLine steps={timelineFor(fulfilment)} at={timelineFor(fulfilment).indexOf(status)} /> : null}
+      {status !== "cancelled" ? <StepLine steps={timelineFor(fulfilment)} at={timelineFor(fulfilment).indexOf(status)} shop={shop} /> : null}
       {status === "completed" && returnsConfigured(dealer.profile) ? <OrderReturnsBox dealerId={dealer.id} orderId={o.id} total={o.total} /> : null}
       {held.length > 0 ? (
         <Alert variant="destructive">
@@ -129,10 +130,10 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
                 size="lg"
                 className="min-w-44"
                 confirm={s === "cancelled" ? "Cancel this order?" : undefined}
-                success={`Order marked ${STATUS_LABEL[s].toLowerCase()}`}
+                success={`Order marked ${statusLabel(s, shop).toLowerCase()}`}
               >
-                <HugeiconsIcon icon={s === "cancelled" ? Cancel01Icon : STEP_ICON[s]} data-icon="inline-start" />
-                {s === "cancelled" ? "Cancel order" : `Mark ${STATUS_LABEL[s].toLowerCase()}`}
+                <HugeiconsIcon icon={s === "cancelled" ? Cancel01Icon : stepIcon(s, shop)} data-icon="inline-start" />
+                {s === "cancelled" ? "Cancel order" : `Mark ${statusLabel(s, shop).toLowerCase()}`}
               </ActionButton>
             ))}
           </div>

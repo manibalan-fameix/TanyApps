@@ -61,7 +61,7 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
         <h1 role="status" className="text-2xl font-semibold tracking-tight">{headline}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{message}</p>
       </div>
-      {status !== "cancelled" ? <StepLine steps={steps} at={at} /> : null}
+      {status !== "cancelled" ? <StepLine steps={steps} at={at} shop={shop} /> : null}
     </>
   )
 
@@ -112,7 +112,7 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
       {status === "completed" && !reviewed ? <ReviewForm code={order.code} /> : null}
 
       <div className="flex gap-2 pt-5 sm:pt-0">
-        <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>Back to menu</Link>
+        <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>{shop ? "Back to the shop" : "Back to menu"}</Link>
         {dealer.phone ? <a href={`tel:${dealer.phone}`} className={cn(buttonVariants({ variant: "outline" }))}>Call us</a> : null}
       </div>
     </StorePage>

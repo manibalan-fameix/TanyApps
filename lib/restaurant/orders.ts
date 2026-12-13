@@ -21,6 +21,9 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 }
 
+/** A status's name. A shop packs an order where a restaurant prepares it. */
+export const statusLabel = (s: OrderStatus, shop = false): string => (shop && s === "preparing" ? "Packing" : STATUS_LABEL[s])
+
 /** What the guest reads on their tracking page. */
 export const STATUS_MESSAGE: Record<OrderStatus, string> = {
   pending_payment: "Complete your payment to place this order. Unpaid orders are released after 20 minutes.",

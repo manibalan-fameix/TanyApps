@@ -12,7 +12,7 @@ export default async function OrderPopupPage({ params }: { params: Promise<{ id:
     <OrderPopup title={`Order ${data.order.code}`} description={orderSubtitle(data.order)}>
       <div className="grid gap-4">
         <div>
-          <OrderStatusBadge status={data.order.status} />
+          <OrderStatusBadge status={data.order.status} shop={data.dealer.industry === "retail"} />
         </div>
         <OrderDetail {...data} />
       </div>

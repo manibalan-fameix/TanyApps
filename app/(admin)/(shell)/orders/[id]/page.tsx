@@ -15,7 +15,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <Link href="/orders" className="text-sm text-muted-foreground underline">All orders</Link>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">Order {o.code} <OrderStatusBadge status={o.status} /></CardTitle>
+          <CardTitle className="flex items-center gap-2">Order {o.code} <OrderStatusBadge status={o.status} shop={data.dealer.industry === "retail"} /></CardTitle>
           <CardDescription>{orderSubtitle(o)}</CardDescription>
         </CardHeader>
         <CardContent>

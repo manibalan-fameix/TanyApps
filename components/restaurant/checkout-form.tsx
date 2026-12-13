@@ -40,7 +40,7 @@ const TIP_CHOICES = [10, 20, 30] as const
 const POPULAR_TIP = 20
 const LABEL = "text-[13px] md:text-[15px] font-semibold tracking-[0.16em] text-muted-foreground uppercase"
 
-export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean }) {
+export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false, shop = false, customer = null }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean; /** A shop (retail) rather than a restaurant: picks the wording. */ shop?: boolean; /** The signed-in customer's own name and 10-digit mobile number, filled in so they need not type them again. */ customer?: { name: string; phone: string } | null }) {
   const router = useRouter()
   const cart = useCart()
   const options = enabledFulfilments(settings)
@@ -53,8 +53,10 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
     if (saved && options.includes(saved)) setFulfilment(saved)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const [name, setName] = useState("")
-  const [phone, setPhone] = useState("")
+  const [name, setName] = useState(customer?.name ?? "")
+  const [phone, setPhone] = useState(customer?.phone ?? "")
+  // Set once the order exists. The cart is emptied then, so without it the page would say "Your cart is empty" until the order page opens.
+  const [placed, setPlaced] = useState<string | null>(null)
   const [whatsappOptIn, setWhatsappOptIn] = useState(false)
   const [address, setAddress] = useState("")
   const [pincode, setPincode] = useState("")
@@ -140,12 +142,22 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
 
   const selected = useSelectedProducts(dishes, cart.lines.map((line) => line.itemId))
 
+  if (placed)
+    return (
+      <div role="status" className="grid gap-4 rounded-xl border p-6 text-center">
+        <p className="text-sm md:text-base">Order {placed} is placed. Opening it…</p>
+        <Link href={`/o/${placed}`} className={cn(buttonVariants(), "mx-auto")}>
+          View your order
+        </Link>
+      </div>
+    )
+
   if (cart.count === 0)
     return (
       <div className="grid gap-4 rounded-xl border p-6 text-center">
         <p className="text-sm md:text-base text-muted-foreground">Your cart is empty.</p>
         <Link href="/" className={cn(buttonVariants(), "mx-auto")}>
-          Back to the menu
+          {shop ? "Back to the shop" : "Back to the menu"}
         </Link>
       </div>
     )
@@ -216,6 +228,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         if (out.status === "error") toast.error(out.message)
         else if (out.status === "done") toast.success("Payment received. Thank you!")
       }
+      setPlaced(res.code)
       cart.clear()
       // An unpaid order lands on its page, which offers Pay now or Cancel.
       router.push(`/o/${res.code}`)
@@ -301,7 +314,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
               </>
             ) : null}
             <Field>
-              <FieldLabel htmlFor="co-note">Note for the kitchen (optional)</FieldLabel>
+              <FieldLabel htmlFor="co-note">{shop ? "Note for the shop (optional)" : "Note for the kitchen (optional)"}</FieldLabel>
               <Textarea id="co-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
           </FieldGroup>
@@ -446,7 +459,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
               >
                 <span className="grid gap-0.5">
                   <span className="flex items-center gap-2 font-bold">
-                    {m === "online" ? "Pay online" : fulfilment === "delivery" ? "Cash on delivery" : "Pay at the restaurant"}
+                    {m === "online" ? "Pay online" : fulfilment === "delivery" ? "Cash on delivery" : shop ? "Pay at the shop" : "Pay at the restaurant"}
                     {m === "online" ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] md:text-xs font-semibold text-primary">Recommended</span> : null}
                   </span>
                   <span className="text-xs md:text-sm text-muted-foreground">{m === "online" ? "UPI, cards and netbanking, securely through Razorpay." : "Pay with cash or UPI when you receive your order."}</span>
