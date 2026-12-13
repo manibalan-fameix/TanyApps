@@ -24,7 +24,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { StoreDish } from "@/lib/restaurant/storefront"
-import { MAX_TIP, gstOn } from "@/lib/restaurant/orders"
+import { MAX_TIP, lineGstRate, orderGst } from "@/lib/restaurant/orders"
 import { rememberOrder } from "@/lib/restaurant/recent-orders"
 import type { SavedAddress } from "@/lib/restaurant/saved-address"
 import { recallCampaign } from "@/lib/share/attribution"
@@ -40,7 +40,7 @@ const TIP_CHOICES = [10, 20, 30] as const
 const POPULAR_TIP = 20
 const LABEL = "text-[13px] md:text-[15px] font-semibold tracking-[0.16em] text-muted-foreground uppercase"
 
-export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null }) {
+export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean }) {
   const router = useRouter()
   const cart = useCart()
   const options = enabledFulfilments(settings)
@@ -155,8 +155,9 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   const fee = fulfilment === "delivery" && !free ? (quote ? quote.fee : settings.deliveryFee) : 0
   const tipRaw = tipChoice === "other" ? Math.floor(Number(tipOther) || 0) : tipChoice
   const tip = fulfilment === "delivery" ? Math.max(0, Math.min(MAX_TIP, tipRaw)) : 0
-  const gst = gstOn(cart.subtotal - discount, settings.gstPercent)
-  const total = cart.subtotal - discount + fee + gst + tip
+  const gstOf = new Map(selected.map((d) => [d.id, d.details.gst]))
+  const { gst } = orderGst(cart.lines.map((l) => ({ amount: l.price * l.qty, rate: lineGstRate(gstOf.get(l.itemId), settings.gstPercent, gstIncluded) })), discount, gstIncluded)
+  const total = cart.subtotal - discount + fee + (gstIncluded ? 0 : gst) + tip
   // What the guest is saving on this order: the coupon, plus the delivery fee when it is waived.
   const feeWaived = fulfilment === "delivery" && free && settings.deliveryFee > 0
   // What the items were marked down from: for every cart line on offer (a "compare at" price above the selling price), the
@@ -415,7 +416,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         <BillDetails id="co-bill" className={cn(CARD, "order-6")}>
             <BillRow label="Item total" value={<>{offerSaved > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{rupees(cart.subtotal + offerSaved)}</span> : null}{rupees(cart.subtotal)}</>} />
             {discount > 0 ? <BillRow label={`Coupon ${coupon?.code}`} value={`−${rupees(discount)}`} tone="success" /> : null}
-            {gst > 0 ? <BillRow label={`GST (${settings.gstPercent}%)`} value={rupees(gst)} /> : null}
+            {gst > 0 ? <BillRow label={gstIncluded ? "Includes GST" : `GST (${settings.gstPercent}%)`} value={rupees(gst)} /> : null}
             {fulfilment === "delivery" ? (
               <BillRow
                 label="Delivery partner tip"

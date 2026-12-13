@@ -64,13 +64,14 @@ export async function saveMonthlyPlan(input: unknown): Promise<{ ok: true; next:
   ])
   const priced = priceOrder(
     { lines: data.lines, fulfilment: "delivery", address: data.address, pincode: data.pincode },
-    items.map((i) => ({ id: i.id, name: i.name, price: i.price, portions: i.portions, isAvailable: i.isAvailable, stock: null })),
+    items.map((i) => ({ id: i.id, name: i.name, price: i.price, portions: i.portions, isAvailable: i.isAvailable, stock: null, gstRate: i.details?.gst ?? null })),
     settings,
     null,
     false,
     new Date(),
     zones.map((z) => ({ id: z.id, name: z.name, pincodes: z.pincodes, fee: z.fee, minOrder: z.minOrder, etaMinutes: z.etaMinutes, isActive: z.isActive })),
     readServiceArea(dealer.serviceArea)?.radiusKm == null,
+    dealer.industry === "retail",
   )
   if (!priced.ok) return { ok: false, error: priced.error, field: priced.field }
   const bill = monthlyBill(priced.subtotal, priced.deliveryFee, settings.monthly)

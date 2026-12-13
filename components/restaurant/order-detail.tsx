@@ -18,7 +18,7 @@ import { setOrderStatus, setPaymentStatus } from "@/lib/restaurant/admin-actions
 import { heldReasons } from "@/lib/restaurant/auto-confirm"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { mapsUrl } from "@/lib/restaurant/location"
-import { STATUS_LABEL, type OrderStatus, nextStatuses, timelineFor } from "@/lib/restaurant/orders"
+import { STATUS_LABEL, type OrderStatus, gstIncluded, nextStatuses, timelineFor } from "@/lib/restaurant/orders"
 import { FULFILMENT_LABEL, type Fulfilment } from "@/lib/restaurant/settings"
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
@@ -37,7 +37,7 @@ export async function loadOrder(params: Promise<{ id: string }>) {
 
 /** When it was placed and how it is fulfilled, shown under the order's title. */
 export const orderSubtitle = (o: { createdAt: Date; fulfilment: string }) =>
-  `${o.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · ${FULFILMENT_LABEL[o.fulfilment as Fulfilment]}`
+  `${o.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })} · ${FULFILMENT_LABEL[o.fulfilment as Fulfilment]}`
 
 /**
  * Everything staff see and do on one order. The popup over the orders table and the full order page both render this.
@@ -98,7 +98,7 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
       <BillDetails id={`bill-${o.id}`} className="rounded-lg border p-3">
         <BillRow label="Item total" value={rupees(o.subtotal)} />
         {o.discount > 0 ? <BillRow label={`Coupon ${o.couponCode ?? ""}`} value={`−${rupees(o.discount)}`} tone="success" /> : null}
-        {o.gst > 0 ? <BillRow label="GST" value={rupees(o.gst)} /> : null}
+        {o.gst > 0 ? <BillRow label={gstIncluded(o) ? "Includes GST" : "GST"} value={rupees(o.gst)} /> : null}
         {fulfilment === "delivery" ? <BillRow label="Delivery partner tip" value={rupees(o.tip)} /> : null}
         {fulfilment === "delivery" ? <BillRow label="Delivery fee" value={o.deliveryFee === 0 ? <span className="font-semibold text-success">FREE</span> : rupees(o.deliveryFee)} /> : null}
         <BillTotal label={o.paymentStatus === "paid" ? "Paid" : o.paymentStatus === "refunded" ? "Refunded" : "To pay"}>{rupees(o.total)}</BillTotal>

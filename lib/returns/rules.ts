@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { OrderLine } from "../db/schema/restaurant.ts"
+import { itemsPaid } from "../restaurant/orders.ts"
 
 /** The rules of a return (docs/returns/design.md, sections 4 and 5). Pure: everything is worked out from the order and the shop's settings. */
 
@@ -165,12 +166,13 @@ export function refundLimit(order: Pick<ReturnOrder, "total" | "tip">, prior: Pr
 export type RefundEstimate = { amount: number; deliveryFee: number; lines: { position: number; qty: number; paise: number }[] }
 
 /**
- * For each chosen item: its value, less its share of the coupon, plus its share of GST. The sum is rounded down to whole rupees.
+ * For each chosen item: its value, less its share of the coupon, plus its share of GST when GST was added on top. The sum is rounded down to whole rupees.
  * The return that completes a whole-order return takes the rounding left over, and gets the delivery fee back too when every part
  * of the order was the shop's fault.
  */
 export function estimateRefund(order: ReturnOrder, selection: Selection, reason: ReturnReason, prior: PriorReturn[]): RefundEstimate {
-  const paidForItems = Math.max(0, order.subtotal - order.discount + order.gst)
+  // A shop's prices already include GST; a restaurant adds it on top.
+  const paidForItems = itemsPaid(order)
   const lines = selection.map((s) => {
     const value = (order.lines[s.position]?.price ?? 0) * s.qty
     return { position: s.position, qty: s.qty, paise: order.subtotal > 0 ? Math.floor((value * 100 * paidForItems) / order.subtotal) : 0 }

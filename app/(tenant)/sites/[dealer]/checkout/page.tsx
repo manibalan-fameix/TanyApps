@@ -24,7 +24,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ deale
         <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
       </div>
       {settings.acceptingOrders ? (
-        <CheckoutForm whatsappUpdatesFrom={whatsappUpdatesFrom} signedIn={Boolean(customer)} savedAddresses={addresses} themeVars={themeToCssVars(dealer.theme) as CSSProperties} settings={settings} zonesEnabled={store.zonesEnabled || !!dealer.hasDeliveryRadius} paymentMethods={store.paymentMethods} testPayments={store.testPayments} brandColor={dealer.theme.primary} dishes={store.dishes} canOrder={store.canOrder} origin={store.serviceArea ? { lat: store.serviceArea.lat, lng: store.serviceArea.lng } : null} />
+        <CheckoutForm gstIncluded={dealer.industry === "retail"} whatsappUpdatesFrom={whatsappUpdatesFrom} signedIn={Boolean(customer)} savedAddresses={addresses} themeVars={themeToCssVars(dealer.theme) as CSSProperties} settings={settings} zonesEnabled={store.zonesEnabled || !!dealer.hasDeliveryRadius} paymentMethods={store.paymentMethods} testPayments={store.testPayments} brandColor={dealer.theme.primary} dishes={store.dishes} canOrder={store.canOrder} origin={store.serviceArea ? { lat: store.serviceArea.lat, lng: store.serviceArea.lng } : null} />
       ) : (
         <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">We are not taking online orders right now.</p>
       )}

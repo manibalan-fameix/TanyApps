@@ -8,7 +8,17 @@ import { menuItems } from "./menu.ts"
 /** A photo or video a customer attached to a review. The url is a file in the shop's own storage (lib/restaurant/review-media.ts). */
 export type ReviewMediaItem = { type: "image" | "video"; url: string }
 
-export type OrderLine = { itemId: string; name: string; portion: string | null; price: number; qty: number }
+export type OrderLine = {
+  itemId: string
+  name: string
+  portion: string | null
+  price: number
+  qty: number
+  /** Shops only: the price above includes GST, at this rate (percent), and `gst` rupees of the order's GST are this line's. */
+  gstIncluded?: true
+  gstRate?: number
+  gst?: number
+}
 
 export const deliveryPartners = pgTable(
   "delivery_partners",

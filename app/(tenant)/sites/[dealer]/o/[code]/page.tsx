@@ -10,7 +10,7 @@ import { PayNow } from "@/components/restaurant/store/pay-now"
 import { buttonVariants } from "@/components/ui/button"
 import { deliveryPartners, orders, reviews } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
-import { STATUS_MESSAGE, type OrderStatus, timelineFor } from "@/lib/restaurant/orders"
+import { STATUS_MESSAGE, type OrderStatus, gstIncluded, timelineFor } from "@/lib/restaurant/orders"
 import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
 import { expireUnpaidOrders } from "@/lib/restaurant/payments"
 import { getPublicDealer } from "@/lib/tenant/dealer"
@@ -99,7 +99,7 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
         </ul>
         <dl className="grid gap-1 border-t p-3 text-sm">
           {order.discount > 0 ? <div className="flex justify-between"><dt>Discount</dt><dd>−{rupees(order.discount)}</dd></div> : null}
-          {order.gst > 0 ? <div className="flex justify-between"><dt>GST</dt><dd>{rupees(order.gst)}</dd></div> : null}
+          {order.gst > 0 ? <div className="flex justify-between"><dt>{gstIncluded(order) ? "Includes GST" : "GST"}</dt><dd>{rupees(order.gst)}</dd></div> : null}
           {order.deliveryFee > 0 ? <div className="flex justify-between"><dt>Delivery</dt><dd>{rupees(order.deliveryFee)}</dd></div> : null}
           {order.tip > 0 ? <div className="flex justify-between"><dt>Delivery partner tip</dt><dd>{rupees(order.tip)}</dd></div> : null}
           <div className="flex justify-between font-semibold"><dt>Total{order.paymentMethod === "online" ? (order.paymentStatus === "paid" ? " (paid online)" : order.paymentStatus === "refunded" ? " (refunded)" : " (to pay online)") : `, pay on ${fulfilment === "delivery" ? "delivery" : "pickup"}`}</dt><dd>{rupees(order.total)}</dd></div>

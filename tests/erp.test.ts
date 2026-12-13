@@ -299,6 +299,18 @@ describe("Zoho connector", () => {
     await zohoAdapter("inventory").pull(ctx, null, null)
     expect(calls.filter((c) => c.url.pathname === "/oauth/v2/token")).toHaveLength(1)
   })
+  it("tells Zoho a shop's prices include GST, and leaves a restaurant's alone", async () => {
+    const calls = mockFetch(({ url }) => {
+      if (url.pathname === "/oauth/v2/token") return { access_token: "AT", expires_in: 3600, api_domain: "https://www.zohoapis.in" }
+      return { code: 0, salesorder: { salesorder_id: "77", salesorder_number: "SO-77" } }
+    })
+    const ctx = fakeCtx({ clientId: "c", clientSecret: "s", refreshToken: "r", organizationId: "o1" }, { customerId: "C1" })
+    await zohoAdapter("books").pushOrder!(ctx, { ...order(), pricesIncludeGst: true })
+    await zohoAdapter("books").pushOrder!(ctx, order())
+    const posts = calls.filter((c) => c.url.pathname.endsWith("/salesorders") && c.init?.method === "POST").map((c) => JSON.parse(String(c.init?.body)))
+    expect(posts[0].is_inclusive_tax).toBe(true)
+    expect(posts[1].is_inclusive_tax).toBeUndefined()
+  })
   it("ignores an api_domain that is not Zoho's", async () => {
     const calls = mockFetch(({ url }) => (url.pathname === "/oauth/v2/token" ? { access_token: "AT", api_domain: "https://evil.example" } : { code: 0, items: [] }))
     await zohoAdapter("books").pull(fakeCtx({ clientId: "c", clientSecret: "s", refreshToken: "r" }), null, null)
@@ -341,7 +353,7 @@ describe("Odoo connector", () => {
 })
 
 function order() {
-  return { orderId: "o", code: "AB12CD", createdAt: new Date("2026-12-09T10:00:00Z"), customerName: "Asha", customerPhone: "+919800000000", address: "MG Road", fulfilment: "delivery", lines: [{ externalId: "I0", code: "I0", name: "Item 0", qty: 2, price: 50 }], deliveryFee: 30, discount: 0, total: 130, paymentMethod: "cod", paymentStatus: "pending" }
+  return { orderId: "o", code: "AB12CD", createdAt: new Date("2026-12-09T10:00:00Z"), customerName: "Asha", customerPhone: "+919800000000", address: "MG Road", fulfilment: "delivery", lines: [{ externalId: "I0", code: "I0", name: "Item 0", qty: 2, price: 50 }], deliveryFee: 30, discount: 0, total: 130, pricesIncludeGst: false, paymentMethod: "cod", paymentStatus: "pending" }
 }
 
 describe("Tany Connect: shop computers", () => {

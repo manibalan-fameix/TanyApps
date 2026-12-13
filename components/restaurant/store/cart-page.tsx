@@ -12,7 +12,7 @@ import { DeliveryProgress } from "@/components/restaurant/store/delivery-progres
 import { DishTrigger } from "@/components/restaurant/store/dish-popup"
 import { buttonVariants } from "@/components/ui/button"
 import { formatRupees } from "@/lib/restaurant/menu"
-import { gstOn } from "@/lib/restaurant/orders"
+import { lineGstRate, orderGst } from "@/lib/restaurant/orders"
 import type { StoreDish } from "@/lib/restaurant/storefront"
 import { cn } from "@/lib/utils"
 
@@ -38,6 +38,7 @@ export function CartPage({
   freeAbove,
   deliveryFee,
   gstPercent,
+  gstIncluded = false,
   signedIn,
   popup = false,
 }: {
@@ -46,8 +47,10 @@ export function CartPage({
   minOrder: number
   freeAbove: number | null
   deliveryFee: number
-  /** GST charged on the items, as a percent. */
+  /** GST charged on the items, as a percent (a shop's products may carry their own rate). */
   gstPercent: number
+  /** A shop's prices include GST: the bill shows how much of the total is GST instead of adding it. */
+  gstIncluded?: boolean
   /** Whether this browser is signed in to the shop with a phone number. */
   signedIn: boolean
   /** Shown inside the floating cart preview: no bill details, the items scroll and the pay sheet sits under them, instead of pinning to the screen. */
@@ -78,8 +81,8 @@ export function CartPage({
     const d = byId.get(l.itemId)
     return d && d.portions.length === 0 && d.compareAt !== null && d.compareAt > l.price ? sum + (d.compareAt - l.price) * l.qty : sum
   }, 0)
-  const gst = gstOn(cart.subtotal, gstPercent)
-  const total = cart.subtotal + gst
+  const { gst } = orderGst(cart.lines.map((l) => ({ amount: l.price * l.qty, rate: lineGstRate(byId.get(l.itemId)?.details.gst, gstPercent, gstIncluded) })), 0, gstIncluded)
+  const total = cart.subtotal + (gstIncluded ? 0 : gst)
   // Everything the guest saves here: the offers on the items, plus the delivery fee when it is waived.
   const saved = offerSaved + (free && deliveryFee > 0 ? deliveryFee : 0)
 
@@ -138,7 +141,7 @@ export function CartPage({
         <h2 id="cart-bill" className={LABEL}>{t("Bill details")}</h2>
         <dl className="grid [&>div]:py-3 [&>div:first-child]:pt-1 [&>div+div]:border-t [&>div+div]:border-dashed">
           <BillRow label={t("Item total")} value={<>{offerSaved > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(cart.subtotal + offerSaved)}</span> : null}{formatRupees(cart.subtotal)}</>} />
-          {gst > 0 ? <BillRow label={t("GST ({percent}%)", { percent: gstPercent })} value={formatRupees(gst)} /> : null}
+          {gst > 0 ? <BillRow label={gstIncluded ? t("Includes GST") : t("GST ({percent}%)", { percent: gstPercent })} value={formatRupees(gst)} /> : null}
           <BillRow
             label={t("Delivery fee")}
             value={free || deliveryFee === 0 ? <>{free && deliveryFee > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(deliveryFee)}</span> : null}<span className="font-semibold text-success">{t("FREE")}</span></> : t("{amount} on delivery", { amount: formatRupees(deliveryFee) })}

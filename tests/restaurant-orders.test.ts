@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { checkoutSchema, couponDiscount, newOrderCode, nextStatuses, priceOrder, timelineFor } from "../lib/restaurant/orders"
+import { checkoutSchema, couponDiscount, itemsPaid, newOrderCode, nextStatuses, orderGst, priceOrder, timelineFor } from "../lib/restaurant/orders"
+import { priceBeforeGst } from "../lib/erp/api-orders"
 import { readOrderSettings } from "../lib/restaurant/settings"
 
 const settings = readOrderSettings({ gstPercent: 0, deliveryFee: 40, freeDeliveryAbove: 500, minOrder: 100, dineIn: true })
@@ -15,6 +16,51 @@ const base = { fulfilment: "delivery" as const, address: "12 Main Road, Chennai"
 
 describe("GST", () => {
   const gstSettings = readOrderSettings({ gstPercent: 5, deliveryFee: 40, minOrder: 0 })
+  // A shop's shelf prices include GST, each product at its own rate (from its ERP), like order A9TLSG at Sellers hypermarket.
+  const OIL = "33333333-3333-4333-8333-333333333333"
+  const BUTTER = "44444444-4444-4444-8444-444444444444"
+  const SOAP = "55555555-5555-4555-8555-555555555555"
+  const shopItems = [
+    { id: OIL, name: "Sunflower Oil 1L", price: 135, portions: [], isAvailable: true, gstRate: 5 },
+    { id: BUTTER, name: "Amul Butter 100g", price: 58, portions: [], isAvailable: true, gstRate: 5 },
+    { id: SOAP, name: "Soap", price: 118, portions: [], isAvailable: true, gstRate: null },
+  ]
+  const shop = readOrderSettings({ gstPercent: 18, deliveryFee: 40, minOrder: 0 })
+  const pickup = { fulfilment: "pickup" as const, address: "" }
+  it("is inside a shop's prices, at each product's own rate, and never added to the total", () => {
+    const r = priceOrder({ ...pickup, lines: [{ itemId: OIL, portion: null, qty: 1 }, { itemId: BUTTER, portion: null, qty: 1 }] }, shopItems, shop, null, false, new Date(), [], true, true)
+    if (!r.ok) throw new Error(r.error)
+    expect(r.gst).toBe(9) // 5/105 of 193 = 9.19, not 18% on top
+    expect(r.total).toBe(193)
+    expect(r.lines.map((l) => [l.gstIncluded, l.gstRate, l.gst])).toEqual([[true, 5, 6], [true, 5, 3]])
+    // What an ERP books: items before GST plus the GST make exactly what the guest paid.
+    const order = { lines: r.lines, subtotal: r.subtotal, discount: r.discount, gst: r.gst }
+    expect(r.lines.reduce((n, l) => n + priceBeforeGst(l) * l.qty, 0) + r.gst).toBeCloseTo(193, 6)
+    expect(itemsPaid(order)).toBe(193)
+  })
+  it("uses the shop's rate for a product without its own, and takes the coupon off first", () => {
+    const r = priceOrder({ ...pickup, lines: [{ itemId: SOAP, portion: null, qty: 2 }, { itemId: OIL, portion: null, qty: 2 }] }, shopItems, shop, { ...coupon, value: 10, minOrder: 0, maxDiscount: null }, true, new Date(), [], true, true)
+    if (!r.ok) throw new Error(r.error)
+    // 506 less 10% (50): soap 236 → 212.4 at 18% inside = 32.4; oil 270 → 243 at 5% inside = 11.57; 43.97 → 44
+    expect(r.discount).toBe(50)
+    expect(r.gst).toBe(44)
+    expect(r.total).toBe(506 - 50)
+    expect(r.lines.map((l) => l.gstRate)).toEqual([18, 5])
+    expect(r.lines.reduce((n, l) => n + (l.gst ?? 0), 0)).toBe(44)
+  })
+  it("leaves a restaurant's GST on top at its one rate, whatever a dish carries", () => {
+    const r = priceOrder({ ...pickup, lines: [{ itemId: OIL, portion: null, qty: 1 }] }, shopItems, gstSettings, null, false)
+    if (!r.ok) throw new Error(r.error)
+    expect(r.gst).toBe(7) // 5% of 135 = 6.75
+    expect(r.total).toBe(142)
+    expect(r.lines[0].gstIncluded).toBeUndefined()
+    expect(itemsPaid({ lines: r.lines, subtotal: r.subtotal, discount: r.discount, gst: r.gst })).toBe(142)
+  })
+  it("splits the rounded GST into whole-rupee shares that add up", () => {
+    const { gst, shares } = orderGst([{ amount: 0.8 * 105 / 5, rate: 5 }, { amount: 0.8 * 105 / 5, rate: 5 }], 0, true)
+    expect(gst).toBe(2)
+    expect(shares).toEqual([1, 1])
+  })
   it("is charged on the items after the coupon, not on delivery or tip, and added to the total", () => {
     const r = priceOrder({ ...base, tip: 20, lines: [{ itemId: B, portion: null, qty: 10 }] }, items, gstSettings, null, false)
     if (!r.ok) throw new Error(r.error)

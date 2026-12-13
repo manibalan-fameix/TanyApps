@@ -79,6 +79,44 @@ const phone = z
 /** GST on a taxable amount, rounded to whole rupees. The checkout screen uses the same function so it never disagrees with the server. */
 export const gstOn = (taxable: number, percent: number): number => Math.max(0, Math.round((taxable * percent) / 100))
 
+/** One line's part in the GST: what the guest pays for it before any coupon, and its GST rate in percent. */
+export type GstLine = { amount: number; rate: number }
+
+/**
+ * GST on an order's items, in whole rupees, and each line's share of it (the shares add up to the total). A restaurant adds
+ * GST on top of its prices at one rate. A shop's prices already include GST, as Indian shelf prices and MRP do, each at the
+ * product's own rate; the bill then shows how much of what the guest pays is GST. A coupon comes off every line in proportion
+ * first. The total is rounded to the nearest rupee, as the CGST Act allows. The checkout screens use this too.
+ */
+export function orderGst(lines: GstLine[], discount: number, included: boolean): { gst: number; shares: number[] } {
+  const gross = lines.reduce((n, l) => n + l.amount, 0)
+  const exact = lines.map((l) => {
+    const net = gross > 0 ? l.amount - (Math.min(discount, gross) * l.amount) / gross : 0
+    return Math.max(0, included ? (net * l.rate) / (100 + l.rate) : (net * l.rate) / 100)
+  })
+  // Rounded to a millionth first, so splitting into lines never tips an exact half the other way.
+  const gst = Math.max(0, Math.round(Math.round(exact.reduce((n, v) => n + v, 0) * 1e6) / 1e6))
+  const shares = exact.map((v) => Math.floor(v))
+  let left = gst - shares.reduce((n, v) => n + v, 0)
+  for (const { i } of exact.map((v, i) => ({ i, rest: v - Math.floor(v) })).sort((a, b) => b.rest - a.rest)) {
+    if (left <= 0) break
+    shares[i]++
+    left--
+  }
+  return { gst, shares }
+}
+
+/** The GST rate for one line: a shop uses the product's own rate (from its ERP or the Products sheet) when it has one; otherwise, and always for a restaurant, the shop's rate. */
+export const lineGstRate = (productRate: number | null | undefined, shopRate: number, included: boolean): number =>
+  included && typeof productRate === "number" && productRate >= 0 ? productRate : shopRate
+
+/** Whether an order's prices include its GST (a shop's order placed since prices became GST-inclusive). */
+export const gstIncluded = (order: { lines: OrderLine[] }): boolean => order.lines.some((l) => l.gstIncluded)
+
+/** What the guest pays for the items after the coupon, GST included. */
+export const itemsPaid = (order: { lines: OrderLine[]; subtotal: number; discount: number; gst: number }): number =>
+  Math.max(0, order.subtotal - order.discount + (gstIncluded(order) ? 0 : order.gst))
+
 /** The most a guest can tip on one order, in whole rupees. */
 export const MAX_TIP = 500
 
@@ -123,6 +161,8 @@ export type PricedItem = {
   isAvailable: boolean
   /** Units left, or null when stock is not tracked. */
   stock?: number | null
+  /** The product's own GST rate in percent, when it has one. */
+  gstRate?: number | null
 }
 
 export type CouponRow = {
@@ -158,6 +198,8 @@ export function priceOrder(
   now = new Date(),
   zones: ZoneRow[] = [],
   zonesRequired = true,
+  /** A shop's prices include GST at each product's rate; a restaurant's do not. */
+  pricesIncludeGst = false,
 ): PriceResult {
   if (!settings.acceptingOrders) return { ok: false, error: "We are not taking orders right now." }
   const enabled = input.fulfilment === "delivery" ? settings.delivery : input.fulfilment === "pickup" ? settings.pickup : settings.dineIn
@@ -212,7 +254,9 @@ export function priceOrder(
   const free = settings.freeDeliveryAbove !== null && subtotal - discount >= settings.freeDeliveryAbove
   const deliveryFee = input.fulfilment === "delivery" && !free ? (zone ? zone.fee : settings.deliveryFee) : 0
   // GST is charged on the items after the coupon, in whole rupees. Delivery and the tip carry none.
-  const gst = gstOn(subtotal - discount, settings.gstPercent)
+  const rates = lines.map((l) => lineGstRate(byId.get(l.itemId)?.gstRate, settings.gstPercent, pricesIncludeGst))
+  const { gst, shares } = orderGst(lines.map((l, i) => ({ amount: l.price * l.qty, rate: rates[i] })), discount, pricesIncludeGst)
+  if (pricesIncludeGst) lines.forEach((l, i) => Object.assign(l, { gstIncluded: true as const, gstRate: rates[i], gst: shares[i] }))
   // A tip is for the delivery partner, so it only exists on delivery orders.
   const tip = input.fulfilment === "delivery" ? Math.max(0, Math.min(MAX_TIP, Math.floor(input.tip ?? 0))) : 0
   return {
@@ -223,7 +267,7 @@ export function priceOrder(
     deliveryFee,
     gst,
     tip,
-    total: subtotal - discount + deliveryFee + gst + tip,
+    total: subtotal - discount + deliveryFee + (pricesIncludeGst ? 0 : gst) + tip,
     pincode: input.fulfilment === "delivery" && pincode ? pincode : null,
     zoneName: zone?.name ?? null,
     etaMinutes: zone?.etaMinutes ?? null,

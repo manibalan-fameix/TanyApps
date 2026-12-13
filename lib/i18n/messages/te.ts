@@ -48,6 +48,7 @@ const messages: Messages = {
   "Add one {name}": "ఒక {name} జోడించండి",
   "Item total": "ఐటమ్‌ల మొత్తం",
   "GST ({percent}%)": "జీఎస్టీ ({percent}%)",
+  "Includes GST": "జీఎస్టీ సహా",
   "Delivery fee": "డెలివరీ రుసుము",
   "FREE": "ఉచితం",
   "{amount} on delivery": "డెలివరీ సమయంలో {amount}",
