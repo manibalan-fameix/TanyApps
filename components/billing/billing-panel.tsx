@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { toast } from "@/lib/toast"
+import { getVertical } from "@/lib/verticals"
 
 import {
   cancelPlan,
@@ -59,6 +60,7 @@ export function BillingPanel({
   industry?: string
 }) {
   const router = useRouter()
+  const v = getVertical(industry ?? "motors")
   const [cycle, setCycle] = useState(currentCycle)
   const [pending, startTransition] = useTransition()
 
@@ -95,7 +97,7 @@ export function BillingPanel({
       if (res.ok)
         toast.success(
           endsOn
-            ? `Plan cancelled. Your showroom stays online until ${endsOn}.`
+            ? `Plan cancelled. Your ${v.pageNoun} stays online until ${endsOn}.`
             : "Plan cancelled."
         )
       else toast.error(res.error)
@@ -133,8 +135,8 @@ export function BillingPanel({
               <AlertDialogTitle>Cancel your plan?</AlertDialogTitle>
               <AlertDialogDescription>
                 {endsOn
-                  ? `Your showroom stays online until ${endsOn}. After that it goes offline and buyers cannot see your cars. You can restart any time.`
-                  : "Your showroom will go offline and buyers will not see your cars. You can restart any time."}
+                  ? `Your ${v.pageNoun} stays online until ${endsOn}. After that it goes offline and ${v.customerNoun} cannot see your ${v.itemNoun}. You can restart any time.`
+                  : `Your ${v.pageNoun} will go offline and ${v.customerNoun} will not see your ${v.itemNoun}. You can restart any time.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

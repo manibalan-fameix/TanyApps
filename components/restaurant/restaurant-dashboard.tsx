@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { desc, eq, gte } from "drizzle-orm"
 import {
+  Package01Icon,
   Restaurant01Icon,
   ShoppingBag01Icon,
   StarIcon,
@@ -23,7 +24,7 @@ import { siteUrl } from "@/lib/tenant/domains"
 import { type PlanKey, PLANS } from "@/lib/plans"
 import { menuItemLimit } from "@/lib/restaurant/menu"
 import { FULFILMENT_LABEL, type Fulfilment } from "@/lib/restaurant/settings"
-import { STATUS_LABEL, type OrderStatus } from "@/lib/restaurant/orders"
+import { statusLabel, type OrderStatus } from "@/lib/restaurant/orders"
 import { countBy, dailyOrders, startOfDayIst, summariseOrders, topDishes } from "@/lib/restaurant/stats"
 import { summariseCustomers } from "@/lib/restaurant/customers"
 import { cn } from "@/lib/utils"
@@ -50,6 +51,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
   const plan = effectivePlanKey(dealer) as PlanKey
   const limit = menuItemLimit(plan, dealer.industry)
   const t = storeTerms(dealer.industry, dealer.businessType)
+  const shop = dealer.industry === "retail"
   const billing = billingState(dealer)
   const stats = summariseOrders(recent)
   const customers = summariseCustomers(recent)
@@ -70,7 +72,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
     { icon: Wallet01Icon, label: "Today's sales", value: money(stats.todayRevenue), pill: `${stats.todayOrders} ${stats.todayOrders === 1 ? "order" : "orders"}`, href: "/orders" },
     { icon: Wallet01Icon, label: "Last 7 days", value: money(stats.weekRevenue) },
     {
-      icon: Restaurant01Icon,
+      icon: shop ? Package01Icon : Restaurant01Icon,
       label: `${t.Items} listed`,
       value: limit === null ? String(dishes) : `${dishes} / ${limit}`,
       pill: limit === null ? "Unlimited" : undefined,
@@ -119,8 +121,9 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
       <RestaurantCharts
         days={DAYS}
         daily={dailyOrders(recent, DAYS)}
-        statuses={countBy(recent, (o) => o.status)}
+        statuses={countBy(recent, (o) => statusLabel(o.status as OrderStatus, shop))}
         dishes={top.map((d) => ({ name: d.name, qty: d.qty }))}
+        shop={shop}
         types={countBy(recent, (o) => FULFILMENT_LABEL[o.fulfilment as Fulfilment] ?? o.fulfilment).map((c) => ({ key: c.key, count: c.count }))}
       />
 
@@ -142,7 +145,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
                       {o.code} · {o.lines.reduce((s, l) => s + l.qty, 0)} items · {money(o.total)}
                     </p>
                   </div>
-                  <Badge variant={o.status === "new" ? "default" : "secondary"}>{STATUS_LABEL[o.status as OrderStatus]}</Badge>
+                  <Badge variant={o.status === "new" ? "default" : "secondary"}>{statusLabel(o.status as OrderStatus, shop)}</Badge>
                 </Link>
               ))
             )}
