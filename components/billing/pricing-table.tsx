@@ -22,6 +22,7 @@ import {
   type SellablePlanKey,
 } from "@/lib/plans"
 import { getVertical } from "@/lib/verticals"
+import type { Vertical } from "@/lib/verticals/types"
 import { cn } from "@/lib/utils"
 
 const t = copy.admin.pricing
@@ -50,6 +51,16 @@ function cabPlanCopy(key: PlanKey): { blurb: string; features: string[] } {
   if (key === "starter") return { blurb: "For a small fleet getting its trips online", features: [limit, ...base] }
   if (key === "growth") return { blurb: "For a growing fleet with more cars and drivers", features: [limit, "Everything in Starter"] }
   if (key === "pro") return { blurb: "For a larger fleet that wants its own brand", features: [limit, "Everything in Growth", "White label: no Tany badge", "Your own domain name"] }
+  return { blurb: "", features: [limit] }
+}
+/** What each plan says for a shop or a restaurant, in its own words: products or dishes, not cars. Only what exists today. */
+function cataloguePlanCopy(industry: string, v: Vertical, key: PlanKey): { blurb: string; features: string[] } {
+  const limit = planLimitLabel(industry, key)
+  const base = [`Your own ${v.pageNoun} link`, `Orders from your ${v.customerNoun}, straight to your dashboard`, "WhatsApp and Instagram share kit"]
+  if (key === "free") return { blurb: `Try Tany with your first ${v.itemNoun}. No card needed`, features: [limit, ...base, "Free for as long as you like"] }
+  if (key === "starter") return { blurb: `For a small ${v.businessNoun} getting its ${v.itemNoun} online`, features: [limit, ...base] }
+  if (key === "growth") return { blurb: `For a growing ${v.businessNoun} with more ${v.itemNoun} to sell`, features: [limit, "Everything in Starter"] }
+  if (key === "pro") return { blurb: `For a ${v.businessNoun} that wants its own brand, front and centre`, features: [limit, "Everything in Growth", "White label: no Tany badge", "Your own domain name"] }
   return { blurb: "", features: [limit] }
 }
 const TONE: Record<PlanStatus["tone"], string> = {
@@ -160,6 +171,7 @@ export function PricingTable(props: Props) {
   } = props
   const vertical = getVertical(industry)
   const isCabs = vertical.key === "cabs"
+  const isCars = vertical.planLimit === "live_cars"
   const yearly = cycle === "yearly"
 
   return (
@@ -190,8 +202,8 @@ export function PricingTable(props: Props) {
       <div className="w-full overflow-hidden rounded-[2rem] border border-border bg-card">
         {/* gap-px on a coloured grid draws the thin dividers, whatever the column count. */}
         <div className="grid gap-px bg-border md:grid-cols-2 xl:grid-cols-5 md:[&>section:last-child]:col-span-2 xl:[&>section:last-child]:col-span-1">
-          {PLAN_KEYS.filter((k) => !isCabs || vertical.offeredPlans.includes(k)).map((key) => {
-            const info = isCabs ? cabPlanCopy(key) : t.plans[key]
+          {PLAN_KEYS.filter((k) => isCars || vertical.offeredPlans.includes(k)).map((key) => {
+            const info = isCars ? t.plans[key] : isCabs ? cabPlanCopy(key) : cataloguePlanCopy(industry, vertical, key)
             const sellable = (SELLABLE_PLAN_KEYS as readonly string[]).includes(
               key
             )
@@ -371,7 +383,7 @@ export function PricingTable(props: Props) {
                 )}
 
                 <ul className="flex flex-col">
-                  {sellable && !isCabs ? (
+                  {sellable && isCars ? (
                     <li
                       className="flex items-start gap-3 border-b border-dashed border-border py-4 text-base"
                       data-testid={`plan-per-car-${key}`}
