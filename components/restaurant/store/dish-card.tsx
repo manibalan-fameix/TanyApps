@@ -4,7 +4,7 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { msg } from "@/lib/i18n/translate"
 import { DishTrigger } from "@/components/restaurant/store/dish-popup"
 import { useState } from "react"
-import { ArrowRight01Icon, Medal01Icon, Restaurant01Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, Medal01Icon, Package01Icon, Restaurant01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { AddControl } from "@/components/restaurant/store/add-control"
@@ -55,7 +55,9 @@ export function PriceBlock({ dish, price }: { dish: StoreDish; price?: number })
  */
 export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolean }) {
   const t = useT()
-  const { diet } = useStoreTerms()
+  const { diet, business } = useStoreTerms()
+  // A shop sells packed goods: "In stock" and a parcel, not a restaurant's "Freshly made" and cutlery.
+  const shop = business === "shop"
   const [portion, setPortion] = useState(dish.portions[0]?.label ?? "")
   const chosen = dish.portions.find((p) => p.label === portion) ?? dish.portions[0]
   const off = offerPercent(dish)
@@ -85,7 +87,7 @@ export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolea
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="truncate text-lg font-bold tracking-tight">{dish.name}</h3>
-            <p className="mt-1 truncate text-sm text-muted-foreground">{dish.description || (diet ? t(dish.isVeg ? msg("Vegetarian") : msg("Non-vegetarian")) : "")}</p>
+            <p className="mt-1 truncate text-sm text-muted-foreground">{dish.description || (diet && !shop ? t(dish.isVeg ? msg("Vegetarian") : msg("Non-vegetarian")) : "")}</p>
           </div>
           <div className="shrink-0 text-right">
             <p className="text-lg font-semibold tracking-tight">{formatRupees(unit)}</p>
@@ -122,8 +124,8 @@ export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolea
 
       <div className="flex items-center justify-between gap-3 p-4">
         <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <HugeiconsIcon icon={dish.isFeatured ? Medal01Icon : Restaurant01Icon} strokeWidth={2} className="size-4 shrink-0 text-primary" />
-          <span className="truncate">{t(!dish.isAvailable ? msg("Sold out right now") : dish.isFeatured ? msg("Guest favourite") : msg("Freshly made"))}</span>
+          <HugeiconsIcon icon={dish.isFeatured ? Medal01Icon : shop ? Package01Icon : Restaurant01Icon} strokeWidth={2} className="size-4 shrink-0 text-primary" />
+          <span className="truncate">{t(!dish.isAvailable ? msg("Sold out right now") : dish.isFeatured ? (shop ? msg("Bestseller") : msg("Guest favourite")) : shop ? msg("In stock") : msg("Freshly made"))}</span>
         </span>
         {canOrder ? (
           <AddControl dish={dish} portion={chosen?.label ?? null} price={unit} size="md" className="shrink-0" />
