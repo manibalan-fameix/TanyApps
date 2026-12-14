@@ -35,7 +35,8 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
   const facts = (
     [
       [msg("Brand"), d.brand],
-      [msg("Pack size"), d.packSize ?? d.unit],
+      // A unit such as "Pcs" or "Kg" is not a pack size: say which one it is.
+      d.packSize ? [msg("Pack size"), d.packSize] : [msg("Unit"), d.unit],
       [msg("Shelf life"), d.shelfLife],
       [msg("Origin"), d.origin],
       [msg("Barcode (EAN)"), d.barcode],
