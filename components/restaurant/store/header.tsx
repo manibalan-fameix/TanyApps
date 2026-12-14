@@ -24,6 +24,8 @@ const TITLES: Record<string, string> = {
   account: msg("Account"),
   "book-table": msg("Book a table"),
   profile: msg("Profile"),
+  // An order's own page lives at /o/<code>.
+  o: msg("Your order"),
 }
 
 /** Phone top bar for the inner pages: just the page title (the cart lives in the bottom bar). The home, categories and category pages have their own headers. */
