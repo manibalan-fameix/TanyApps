@@ -31,12 +31,18 @@ export async function applySubscription(sub: RazorpaySubscription, dealerIdCheck
 
   if (isCurrent) {
     const charged = paidThrough && (!dealer.paidThrough || paidThrough > dealer.paidThrough)
+    const status = nextSubscriptionStatus(dealer.subscriptionStatus, sub.status)
+    // The first charge of a plan chosen on the free plan: the subscription was recorded when it was authorised, and the plan
+    // in its notes takes over now that it is paid for.
+    const firstCharge = charged && dealer.plan === FREE_PLAN_KEY && ADOPTABLE.has(status) && plan && cycle
     await updateDealerBilling(dealerId, {
-      subscriptionStatus: nextSubscriptionStatus(dealer.subscriptionStatus, sub.status),
+      subscriptionStatus: status,
       // A new charge means the period the old plan covered is over: a waiting plan change takes over now.
       ...(charged && dealer.nextPlan
         ? { plan: dealer.nextPlan, billingCycle: dealer.nextBillingCycle ?? dealer.billingCycle, nextPlan: null, nextBillingCycle: null, nextPlanStartsAt: null }
-        : {}),
+        : firstCharge
+          ? { plan, billingCycle: cycle, cancelRequestedAt: null }
+          : {}),
     })
     // Never move the paid-through date backwards: compared inside the database, so concurrent events cannot undo each other.
     if (paidThrough) await advancePaidThrough(dealerId, paidThrough)
@@ -44,8 +50,17 @@ export async function applySubscription(sub: RazorpaySubscription, dealerIdCheck
   }
 
   if (!ADOPTABLE.has(sub.status) || !plan || !cycle) return { applied: false }
-  // A free dealer has no trial or paid period, so a plan that is not yet charged must not unlock paid limits.
-  if (dealer.plan === FREE_PLAN_KEY && !paidThrough) return { applied: false }
+  // A free dealer has no trial or paid period, so a plan that is not yet charged must not unlock paid limits. The subscription is
+  // still recorded: the later charge then finds it as the current one, and if that webhook is lost the daily reconcile job (which
+  // only asks about recorded subscriptions) catches up. Without this an upgrade from free was lost whenever the webhook was.
+  if (dealer.plan === FREE_PLAN_KEY && !paidThrough) {
+    const previous = dealer.subscriptionId
+    await updateDealerBilling(dealerId, { subscriptionId: sub.id, subscriptionStatus: sub.status })
+    // An earlier checkout from free that was authorised but never charged: stop it so the owner is not charged twice.
+    const unpaid = dealer.subscriptionStatus === "created" || dealer.subscriptionStatus === "authenticated"
+    if (previous && previous !== sub.id && unpaid) await cancelSubscription(previous, false).catch(() => undefined)
+    return { applied: false }
+  }
   const previous = dealer.subscriptionId
   const state = billingState(dealer)
   // Mid-period change on a plan already paid for. An upgrade takes effect at once: it is charged now and
