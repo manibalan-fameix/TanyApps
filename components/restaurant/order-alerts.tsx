@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { Notification01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -72,6 +72,7 @@ function chime(ctx: AudioContext) {
 export function OrderAlertsProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
+  const searchParams = useSearchParams()
   /** New orders nobody has opened or dismissed yet, newest first. */
   const [waiting, setWaiting] = useState<OrderAlert[]>([])
   const primed = useRef(false)
@@ -190,7 +191,8 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
     [recent, unseen, muted, soundOn, connected, returnsWaiting, pollReturns],
   )
   // While one order is on screen the stack steps aside, and returns with the rest when it is closed.
-  const viewingOrder = /^\/orders\/[^/]+$/.test(pathname)
+  // An order open on its own page, or in the pop-up over the orders table (/orders?order=<id>).
+  const viewingOrder = /^\/orders\/[^/]+$/.test(pathname) || (pathname === "/orders" && searchParams.has("order"))
   return (
     <Ctx.Provider value={value}>
       {children}
@@ -204,7 +206,7 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
         }}
         onOpen={(id) => {
           setWaiting((w) => w.filter((o) => o.id !== id))
-          router.push(`/orders/${id}`, { scroll: false })
+          router.push(`/orders?order=${id}`, { scroll: false })
         }}
         onDismissAll={() => {
           setWaiting([])

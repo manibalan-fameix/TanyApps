@@ -228,7 +228,7 @@ export async function setPaymentStatus(orderId: string, status: "paid" | "pendin
   if (order.status === "cancelled") return { ok: false, error: "This order was cancelled." }
   if (order.paymentMethod === "online") return { ok: false, error: "Online payments are marked paid automatically." }
   await db.orders.update({ paymentStatus: status, paidAt: status === "paid" ? new Date() : null }, eq(orders.id, orderId))
-  refresh("/payments", `/orders/${orderId}`)
+  refresh("/payments", "/orders", `/orders/${orderId}`)
   return { ok: true }
 }
 
