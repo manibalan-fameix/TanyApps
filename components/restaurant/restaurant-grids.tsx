@@ -78,7 +78,7 @@ export function OrdersGrid({ rows, shop = false }: { rows: OrderRow[]; shop?: bo
   const router = useRouter()
   const columns = useMemo<ColDef<OrderRow>[]>(
     () => [
-      { field: "code", headerName: "Order", width: 110, cellRenderer: ({ data }: CustomCellRendererProps<OrderRow>) => (data ? <Link href={`/orders/${data.id}`} scroll={false} className="font-medium underline">{data.code}</Link> : null) },
+      { field: "code", headerName: "Order", width: 110, cellRenderer: ({ data }: CustomCellRendererProps<OrderRow>) => (data ? <Link href={`/orders?order=${data.id}`} scroll={false} className="font-medium underline">{data.code}</Link> : null) },
       {
         field: "customer",
         headerName: shop ? "Customer" : "Guest",
@@ -104,7 +104,7 @@ export function OrdersGrid({ rows, shop = false }: { rows: OrderRow[]; shop?: bo
         ...(optionsFilter({ options: [...ORDER_STATUSES], labels: shop ? { ...STATUS_LABEL, preparing: statusLabel("preparing", true) } : STATUS_LABEL }) as Partial<ColDef<OrderRow>>),
       },
       { field: "createdAt", headerName: "Placed", width: 150, valueFormatter: (p: ValueFormatterParams) => dateTimeFmt.format(new Date(p.value)) },
-      rowActionsColumn<OrderRow>((o) => ({ label: `Actions for order ${o.code}`, actions: [{ label: "View", onClick: () => router.push(`/orders/${o.id}`, { scroll: false }) }] })),
+      rowActionsColumn<OrderRow>((o) => ({ label: `Actions for order ${o.code}`, actions: [{ label: "View", onClick: () => router.push(`/orders?order=${o.id}`, { scroll: false }) }] })),
     ],
     [router, shop],
   )
