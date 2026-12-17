@@ -30,9 +30,11 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { MAX_PORTIONS, type MenuItemDraft } from "@/lib/restaurant/menu"
 import { PopupFooter } from "@/components/restaurant/popup"
+import { DEFAULT_SERVICE_MINUTES, durationLabel } from "@/lib/experts/settings"
 import { storeTerms } from "@/lib/verticals/terms"
 
 const NONE = "none"
+const SERVICE_LENGTHS = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720]
 
 export type CategoryOption = { id: string; name: string }
 
@@ -70,6 +72,8 @@ export function MenuItemForm({
   const [isVeg, setIsVeg] = useState(initial?.isVeg ?? true)
   const [isAvailable, setIsAvailable] = useState(initial?.isAvailable ?? true)
   const [isFeatured, setIsFeatured] = useState(initial?.isFeatured ?? false)
+  const [minutes, setMinutes] = useState(String(initial?.durationMinutes ?? DEFAULT_SERVICE_MINUTES))
+  const lengths = [...new Set([...SERVICE_LENGTHS, Number(minutes)])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: durationLabel(m) }))
 
   const items = [
     { value: NONE, label: "No category" },
@@ -87,6 +91,7 @@ export function MenuItemForm({
     isVeg,
     isAvailable,
     isFeatured,
+    ...(t.visits ? { durationMinutes: Number(minutes) } : {}),
   })
 
   function submit() {
@@ -159,8 +164,28 @@ export function MenuItemForm({
             ))}
           </SelectContent>
         </Select>
-        <FieldDescription>Create categories under Catalog → Categories.</FieldDescription>
+        <FieldDescription>Create categories under {t.visits ? "Services" : "Catalog"} → Categories.</FieldDescription>
       </Field>
+
+      {t.visits ? (
+        <Field data-invalid={Boolean(errors.durationMinutes)}>
+          <FieldLabel>Time needed</FieldLabel>
+          <Select items={lengths} value={minutes} onValueChange={(v) => setMinutes(String(v))}>
+            <SelectTrigger className="w-full" aria-label="Time needed">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {lengths.map((l) => (
+                <SelectItem key={l.value} value={l.value}>
+                  {l.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldDescription>How long one visit for this service takes, without travel. Your calendar keeps this much time free.</FieldDescription>
+          {errors.durationMinutes ? <FieldError>{errors.durationMinutes}</FieldError> : null}
+        </Field>
+      ) : null}
 
       <Field data-invalid={Boolean(errors.price)}>
         <FieldLabel htmlFor="dish-price">Price (₹)</FieldLabel>
@@ -187,9 +212,9 @@ export function MenuItemForm({
       </Field>
 
       <Field data-invalid={Boolean(errors.portions)}>
-        <FieldLabel>{t.units.length ? "Sizes and packs (optional)" : "Portions (optional)"}</FieldLabel>
+        <FieldLabel>{t.visits ? "Options (optional)" : t.units.length ? "Sizes and packs (optional)" : "Portions (optional)"}</FieldLabel>
         <FieldDescription>
-          {t.units.length
+          {t.visits ? <>Charge a different price for each option, like {t.units.slice(0, 2).join(" and ")}. Customers pick one.</> : t.units.length
             ? <>Sell the same {t.item} in different sizes or packs, each with its own price. Customers see the lowest price as &quot;from&quot;.</>
             : <>Add sizes like Half and Full. Guests see the lowest price as &quot;from&quot;.</>}
         </FieldDescription>
@@ -234,7 +259,7 @@ export function MenuItemForm({
             className="w-fit"
             onClick={() => setPortions((all) => [...all, { label: "", price: "" }])}
           >
-            {t.units.length ? "Add size or pack" : "Add portion"}
+            {t.visits ? "Add option" : t.units.length ? "Add size or pack" : "Add portion"}
           </Button>
         ) : null}
         {errors.portions ? <FieldError>{errors.portions}</FieldError> : null}
@@ -243,7 +268,7 @@ export function MenuItemForm({
       <Field data-invalid={Boolean(errors.imageUrl)}>
         <FieldLabel>Photo (optional)</FieldLabel>
         <ImageUpload kind="menu" label="photo" value={imageUrl} onChange={setImageUrl} />
-        <FieldDescription>A bright, clear photo helps customers order. JPG, PNG or a phone photo.</FieldDescription>
+        <FieldDescription>A bright, clear photo helps customers choose. JPG, PNG or a phone photo.</FieldDescription>
         {errors.imageUrl ? <FieldError>{errors.imageUrl}</FieldError> : null}
       </Field>
 
@@ -258,7 +283,7 @@ export function MenuItemForm({
             onCheckedChange={(v) => setIsAvailable(Boolean(v))}
             id="dish-available"
           />
-          <FieldLabel htmlFor="dish-available">{t.diet && t.item === "dish" ? "Available today" : "In stock"}</FieldLabel>
+          <FieldLabel htmlFor="dish-available">{t.visits ? "Customers can book this" : t.diet && t.item === "dish" ? "Available today" : "In stock"}</FieldLabel>
         </Field>
         <Field orientation="horizontal">
           <Checkbox
@@ -266,7 +291,7 @@ export function MenuItemForm({
             onCheckedChange={(v) => setIsFeatured(Boolean(v))}
             id="dish-featured"
           />
-          <FieldLabel htmlFor="dish-featured">Show as a bestseller</FieldLabel>
+          <FieldLabel htmlFor="dish-featured">{t.visits ? "Show as a popular service" : "Show as a bestseller"}</FieldLabel>
         </Field>
       </div>
 

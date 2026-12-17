@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm"
+import { eq, inArray, sql } from "drizzle-orm"
 
 import { unscopedDb } from "../db/client"
 import { dealers } from "../db/schema"
@@ -6,7 +6,7 @@ import type { IndustryKey } from "../verticals"
 
 /** Ids of every business of one kind, for background jobs that loop over tenants. Jobs then work through scopedDb(id). */
 export async function listDealerIdsByIndustry(industry: IndustryKey | readonly IndustryKey[]): Promise<string[]> {
-  const rows = await unscopedDb.select({ id: dealers.id }).from(dealers).where(typeof industry === "string" ? eq(dealers.industry, industry) : inArray(dealers.industry, [...industry]))
+  const rows = await unscopedDb.select({ id: dealers.id }).from(dealers).where(typeof industry === "string" ? eq(dealers.industry, industry) : inArray(sql`${dealers.industry}::text`, [...industry]))
   return rows.map((r) => r.id)
 }
 

@@ -43,6 +43,7 @@ export default async function EditDishPage({ params }: { params: Promise<{ id: s
           isVeg: item.isVeg,
           isAvailable: item.isAvailable,
           isFeatured: item.isFeatured,
+          ...(item.details?.durationMinutes ? { durationMinutes: item.details.durationMinutes } : {}),
         }}
       />
       {owner && dealer.seoEnrolled && <form action={changePublication.bind(null,id,!item.published)}>

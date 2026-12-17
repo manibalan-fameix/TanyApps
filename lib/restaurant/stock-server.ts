@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm"
 
 import { coupons, menuItems, orders, stockAdjustments } from "../db/schema"
 import { scopedDb, scopedTransaction, type ScopedDb } from "../db/scoped"
+import { type Visit, TIME_TAKEN, freeTime, holdTime, isDeadlock, isTimeTaken } from "../experts/store"
 import { newOrderCode } from "./orders"
 import { unitsByItem } from "./stock"
 import { queueSafely, whatsappActive } from "../whatsapp/queue"
@@ -80,21 +81,26 @@ export type NewOrder = Omit<typeof orders.$inferInsert, "dealerId" | "code">
  */
 export async function placeOrderAtomically(
   dealerId: string,
-  input: { lines: { itemId: string; qty: number }[]; order: NewOrder; couponCode?: string | null },
+  input: { lines: { itemId: string; qty: number }[]; order: NewOrder; couponCode?: string | null; /** The time a home visit holds. Two bookings can never hold the same time. */ visit?: Visit },
   makeCode: () => string = newOrderCode,
 ): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < (input.visit ? 10 : 5); attempt++) {
     const code = makeCode()
     try {
       await scopedTransaction(dealerId, async (db) => {
         const reserved = await reserveStockIn(db, input.lines)
-        await db.orders.insert({ ...input.order, code })
+        if (input.visit) {
+          const [order] = await db.orders.insert({ ...input.order, code }).returning({ id: orders.id })
+          await holdTime(db, order.id, input.visit)
+        } else await db.orders.insert({ ...input.order, code })
         await logReserved(db, reserved, `Order ${code}`)
         if (input.couponCode) await db.coupons.update({ usedCount: sql`${coupons.usedCount} + 1` as unknown as number }, eq(coupons.code, input.couponCode))
       })
       return { ok: true, code }
     } catch (error) {
       if (error instanceof StockShortage) return { ok: false, error: error.message }
+      if (input.visit && isTimeTaken(error)) return { ok: false, error: TIME_TAKEN }
+      if (input.visit && isDeadlock(error)) continue // nothing was saved: the next try finds the time taken, or free
       if (isUniqueViolation(error)) continue // the transaction rolled back, stock included: try again with a new code
       throw error
     }
@@ -124,9 +130,10 @@ export async function cancelAndRestock(
         { status: "cancelled", stockReleased: true, updatedAt: set.updatedAt ?? new Date() },
         and("id" in ref ? eq(orders.id, ref.id) : eq(orders.code, ref.code), inArray(orders.status, from), eq(orders.stockReleased, false))!,
       )
-      .returning({ id: orders.id, code: orders.code })
+      .returning({ id: orders.id, code: orders.code, fulfilment: orders.fulfilment })
     if (claimed.length !== 1) return false
     await releaseOrderStock(dealerId, claimed[0].code, why, db)
+    if (claimed[0].fulfilment === "visit") await freeTime(db, claimed[0].id)
     if (notify) await queueSafely(savepoint, claimed[0].id, "cancelled")
     return true
   })

@@ -1,5 +1,6 @@
 import {
   accounts,
+  appointments,
   auditLog,
   banners,
   blockedPeriods,
@@ -32,6 +33,7 @@ import {
   drivers,
   deliveryZones,
   enquiries,
+  expertSettings,
   erpApiKeys,
   erpConnections,
   erpDevicePairings,
@@ -92,6 +94,9 @@ const MOTORS_DIRECT = { cars, leads, bookings } as const
 /** TanyEats. */
 const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, menuCategories, menuItems, orders, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia, whatsappAccounts, whatsappTemplates } as const
 
+/** TanyExpert. It also uses the TanyEats group: a service is a menu item and a booking is an order. */
+const EXPERTS_DIRECT = { expertSettings, appointments } as const
+
 /** ERP and billing-software connections (TanyRetail first). */
 const ERP_DIRECT = { erpConnections, erpItemLinks, erpOrderExports, erpSyncRuns, erpApiKeys, erpDevices } as const
 
@@ -99,7 +104,7 @@ const ERP_DIRECT = { erpConnections, erpItemLinks, erpOrderExports, erpSyncRuns,
 const CABS_DIRECT = { vehicleClasses, vehicles, vehicleDocuments, blockedPeriods, drivers, driverDocuments, driverDutyLogs, rateCards, rateSurcharges, packages, cabSettings, customers, customerIdentities, customerAddresses, customerContacts, trips, tripEvents } as const
 
 /** Tables carrying their own dealer_id. */
-export const DIRECT_TENANT_TABLES = { ...PLATFORM_DIRECT, ...MOTORS_DIRECT, ...EATS_DIRECT, ...ERP_DIRECT, ...CABS_DIRECT } as const
+export const DIRECT_TENANT_TABLES = { ...PLATFORM_DIRECT, ...MOTORS_DIRECT, ...EATS_DIRECT, ...EXPERTS_DIRECT, ...ERP_DIRECT, ...CABS_DIRECT } as const
 
 /** Tables owned through a car (car_id). Scoped by an ownership subquery on cars. TanyMotos only: new tables use dealer_id. */
 export const CHILD_TENANT_TABLES = { carMedia, rcLookups, carViews, rcTransfers, priceEvents } as const

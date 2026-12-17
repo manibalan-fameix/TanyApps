@@ -12,7 +12,7 @@ export default async function StorefrontSettingsPage() {
   return (
     <SettingsPage
       title="Storefront"
-      description="The words and contact details guests see on your menu page. Your logo and business name are under Business details, and colours are under Theme."
+      description={`The words and contact details ${dealer.industry === "experts" ? "customers see on your booking page" : "guests see on your menu page"}. Your logo and business name are under Business details, and colours are under Theme.`}
       note={owner ? undefined : "Only the owner can change these."}
     >
       <ProfileForm initial={readProfile(dealer.profile)} disabled={!owner} business={storeTerms(dealer.industry, dealer.businessType).business} />

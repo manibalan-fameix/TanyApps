@@ -1,6 +1,7 @@
 import type { IconSvgElement } from "@hugeicons/react"
 import {
   Calendar03Icon,
+  CalendarSyncIcon,
   Car01Icon,
   ChartLineData01Icon,
   Clock01Icon,
@@ -14,6 +15,7 @@ import {
   PercentCircleIcon,
   Restaurant01Icon,
   RouteIcon,
+  SparklesIcon,
   Store01Icon,
   Upload04Icon,
   UserAdd01Icon,
@@ -88,6 +90,20 @@ export const QUICK_ACTIONS: Record<IndustryKey, QuickActionGroup[]> = {
   ],
   restaurants: ordering("dish", Restaurant01Icon, "dishes"),
   retail: ordering("product", Store01Icon, "products"),
+  experts: [
+    {
+      title: "Services",
+      description: "What you offer, and when you are free.",
+      actions: [
+        { title: "Add a service", href: "/menu/new", icon: SparklesIcon },
+        { title: "Add a category", href: "/categories", icon: Folder01Icon },
+        { title: "Block time", href: "/calendar?new=1", icon: Calendar03Icon },
+        { title: "Connect my calendar", href: "/settings/calendar", icon: CalendarSyncIcon },
+      ],
+    },
+    ordering("service", SparklesIcon, "services").find((g) => g.title === "Offers and marketing")!,
+    business,
+  ],
   cabs: [
     {
       title: "Bookings",

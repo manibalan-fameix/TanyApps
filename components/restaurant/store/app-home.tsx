@@ -12,8 +12,7 @@ import {
   Scooter01Icon,
   Store01Icon,
   StoreLocation01Icon,
-  UserCircleIcon,
-} from "@hugeicons/core-free-icons"
+  UserCircleIcon, Calendar03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { CategoryIcon } from "@/components/restaurant/category-icon"
@@ -50,7 +49,7 @@ import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 const MODE_ICON = {
   delivery: Scooter01Icon,
   pickup: Store01Icon,
-  dine_in: RestaurantTableIcon,
+  dine_in: RestaurantTableIcon, visit: Calendar03Icon,
 } as const
 type Props = {
   restaurant: string
@@ -86,7 +85,7 @@ export function StoreAppHome({
 }: Props) {
   const t = useT()
   const terms = useStoreTerms()
-  const modes: Fulfilment[] = fulfilments.filter((f) => f !== "dine_in")
+  const modes: Fulfilment[] = fulfilments.filter((f) => f !== "dine_in" && f !== "visit")
   const [mode, setMode] = useState<Fulfilment | null>(modes[0] ?? null)
   const mainRef = useRef<HTMLElement>(null)
   const headRef = useRef<HTMLDivElement>(null)

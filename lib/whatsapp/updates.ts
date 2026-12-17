@@ -28,9 +28,9 @@ export function updateForChange(previous: string, next: string, fulfilment: stri
     case "preparing":
       return previous === "new" ? "confirmed" : null
     case "ready":
-      return fulfilment === "delivery" ? null : "ready"
+      return fulfilment === "delivery" || fulfilment === "visit" ? null : "ready"
     case "out_for_delivery":
-      return fulfilment === "delivery" ? "out_for_delivery" : null
+      return fulfilment === "delivery" || fulfilment === "visit" ? "out_for_delivery" : null
     case "completed":
       return "completed"
     case "cancelled":

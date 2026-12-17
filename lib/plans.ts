@@ -80,9 +80,18 @@ export const RETAIL_PRODUCT_LIMITS: Record<PlanKey, number | null> = {
   scale: null,
 }
 
-/** Catalogue entries (dishes or products) a business may list on a plan. Null means unlimited. */
-export const catalogueLimit = (industry: string, key: PlanKey): number | null => (industry === "retail" ? RETAIL_PRODUCT_LIMITS[key] : RESTAURANT_MENU_LIMITS[key])
-const catalogueWord = (industry: string) => (industry === "retail" ? "products" : "menu items")
+/** Services a professional can list, per plan. One person offers far fewer services than a shop has products. Null means unlimited. */
+export const EXPERT_SERVICE_LIMITS: Record<PlanKey, number | null> = {
+  free: 10,
+  starter: 50,
+  growth: 200,
+  pro: null,
+  scale: null,
+}
+
+/** Catalogue entries (dishes, products or services) a business may list on a plan. Null means unlimited. */
+export const catalogueLimit = (industry: string, key: PlanKey): number | null => (industry === "retail" ? RETAIL_PRODUCT_LIMITS : industry === "experts" ? EXPERT_SERVICE_LIMITS : RESTAURANT_MENU_LIMITS)[key]
+const catalogueWord = (industry: string) => (industry === "retail" ? "products" : industry === "experts" ? "services" : "menu items")
 
 /** The headline limit of a plan, worded for the industry: "Up to 50 menu items" or "Up to 25 cars live at once". */
 export function planLimitLabel(industry: string, key: PlanKey): string {

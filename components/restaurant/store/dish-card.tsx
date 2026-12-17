@@ -4,19 +4,21 @@ import { useT } from "@/components/i18n/i18n-provider"
 import { msg } from "@/lib/i18n/translate"
 import { DishTrigger } from "@/components/restaurant/store/dish-popup"
 import { useState } from "react"
-import { ArrowRight01Icon, Medal01Icon, Package01Icon, Restaurant01Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, Clock01Icon, Medal01Icon, Package01Icon, Restaurant01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { AddControl } from "@/components/restaurant/store/add-control"
 import { FavouriteButton } from "@/components/restaurant/store/favourites"
 import { Badge } from "@/components/ui/badge"
+import { durationLabel } from "@/lib/experts/settings"
 import { formatRupees } from "@/lib/restaurant/menu"
 import { type StoreDish, offerPercent } from "@/lib/restaurant/storefront"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { useStoreTerms } from "@/components/restaurant/store/terms-context"
+import { useItemIcon, useStoreTerms } from "@/components/restaurant/store/terms-context"
 
 export function DishImage({ src, className, eager = false }: { src: string | null; className?: string; eager?: boolean }) {
+  const itemIcon = useItemIcon()
   return (
     <div className={cn("relative overflow-hidden bg-muted", className)}>
       {src ? (
@@ -24,7 +26,7 @@ export function DishImage({ src, className, eager = false }: { src: string | nul
         <img src={src} alt="" className="absolute inset-0 size-full object-cover" loading={eager ? "eager" : "lazy"} />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/40">
-          <HugeiconsIcon icon={Restaurant01Icon} className="size-10" />
+          <HugeiconsIcon icon={itemIcon} className="size-10" />
         </div>
       )}
     </div>
@@ -55,7 +57,9 @@ export function PriceBlock({ dish, price }: { dish: StoreDish; price?: number })
  */
 export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolean }) {
   const t = useT()
-  const { diet, business } = useStoreTerms()
+  const { diet, business, visits } = useStoreTerms()
+  const itemIcon = useItemIcon()
+  const minutes = dish.details.durationMinutes
   // A shop sells packed goods: "In stock" and a parcel, not a restaurant's "Freshly made" and cutlery.
   const shop = business === "shop"
   const [portion, setPortion] = useState(dish.portions[0]?.label ?? "")
@@ -72,7 +76,7 @@ export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolea
             <img src={dish.imageUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
           ) : (
             <div className="flex size-full items-center justify-center text-muted-foreground">
-              <HugeiconsIcon icon={Restaurant01Icon} strokeWidth={1.5} className="size-10" />
+              <HugeiconsIcon icon={itemIcon} strokeWidth={1.5} className="size-10" />
             </div>
           )}
         </DishTrigger>
@@ -100,7 +104,7 @@ export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolea
         </div>
       </DishTrigger>
 
-      <ul className="mx-4 flex flex-wrap gap-2 border-y border-border/60 py-3">
+      <ul className={cn("mx-4 flex flex-wrap gap-2 border-y border-border/60 py-3", visits && dish.portions.length < 2 && "py-0")}>
         {diet ? (
           <li className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
             {t(dish.isVeg ? msg("Veg") : msg("Non-veg"))}
@@ -124,8 +128,8 @@ export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolea
 
       <div className="flex items-center justify-between gap-3 p-4">
         <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <HugeiconsIcon icon={dish.isFeatured ? Medal01Icon : shop ? Package01Icon : Restaurant01Icon} strokeWidth={2} className="size-4 shrink-0 text-primary" />
-          <span className="truncate">{t(!dish.isAvailable ? msg("Sold out right now") : dish.isFeatured ? (shop ? msg("Bestseller") : msg("Guest favourite")) : shop ? msg("In stock") : msg("Freshly made"))}</span>
+          <HugeiconsIcon icon={dish.isFeatured ? Medal01Icon : visits ? Clock01Icon : shop ? Package01Icon : Restaurant01Icon} strokeWidth={2} className="size-4 shrink-0 text-primary" />
+          <span className="truncate">{visits ? (dish.isAvailable ? (minutes ? durationLabel(minutes) : t("At your place")) : t("Not available right now")) : t(!dish.isAvailable ? msg("Sold out right now") : dish.isFeatured ? (shop ? msg("Bestseller") : msg("Guest favourite")) : shop ? msg("In stock") : msg("Freshly made"))}</span>
         </span>
         {canOrder ? (
           <AddControl dish={dish} portion={chosen?.label ?? null} price={unit} size="md" className="shrink-0" />

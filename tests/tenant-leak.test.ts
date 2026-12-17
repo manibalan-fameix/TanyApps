@@ -71,6 +71,8 @@ const UPDATE_PAYLOAD: Record<string, object> = {
   orderLocations: { lat: 1 },
   orderReturns: { needsHelp: true },
   orderReturnLines: { qty: 1 },
+  expertSettings: { busyError: "x" },
+  appointments: { note: "x" },
   returnMessages: { body: "x" },
   returnMedia: { storageKey: "k" },
   monthlyPlans: { note: "x" },

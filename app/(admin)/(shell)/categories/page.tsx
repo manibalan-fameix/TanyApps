@@ -1,3 +1,4 @@
+import { categoriesHelp } from "@/lib/verticals/terms"
 import { asc } from "drizzle-orm"
 
 import { CategoriesManager } from "@/components/restaurant/categories-manager"
@@ -21,7 +22,7 @@ export default async function CategoriesPage() {
   for (const i of items) if (i.categoryId) counts.set(i.categoryId, (counts.get(i.categoryId) ?? 0) + 1)
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title="Categories" description={dealer.industry === "retail" ? "Departments that group your products, like Rice & Grains or Snacks." : "Sections that group your dishes, like Starters or Biryani."} />
+      <PageHeader title="Categories" description={categoriesHelp(dealer.industry)} />
       <Card>
         <CardContent className="pt-6">
           <CategoriesManager industry={dealer.industry} businessType={dealer.businessType} categories={categories.map((c) => ({ id: c.id, name: c.name, itemCount: counts.get(c.id) ?? 0 }))} />

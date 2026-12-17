@@ -23,7 +23,7 @@ const KINDS = [
   { value: "flat", label: "Flat ₹ off" },
 ]
 
-export function CouponForm({ onDone }: { onDone?: () => void }) {
+export function CouponForm({ onDone, visits = false }: { onDone?: () => void; visits?: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [code, setCode] = useState("")
@@ -50,7 +50,7 @@ export function CouponForm({ onDone }: { onDone?: () => void }) {
         <Input id="cp-value" inputMode="numeric" value={value} onChange={(e) => setValue(digits(e.target.value))} />
       </Field>
       <Field>
-        <FieldLabel htmlFor="cp-min">Minimum order (₹, optional)</FieldLabel>
+        <FieldLabel htmlFor="cp-min">{visits ? "Minimum booking (₹, optional)" : "Minimum order (₹, optional)"}</FieldLabel>
         <Input id="cp-min" inputMode="numeric" value={minOrder} onChange={(e) => setMinOrder(digits(e.target.value))} />
       </Field>
       {kind === "percent" ? (
@@ -188,7 +188,7 @@ export function BannerForm({ onDone, destinations, banner, storeTheme, look }: {
   )
 }
 
-export function OrderSettingsForm({ initial, disabled, onlineReady }: { initial: OrderSettings; disabled: boolean; onlineReady: boolean }) {
+export function OrderSettingsForm({ initial, disabled, onlineReady, visits = false }: { initial: OrderSettings; disabled: boolean; onlineReady: boolean; /** A professional who visits customers: nothing is delivered or picked up. */ visits?: boolean }) {
   const [pending, start] = useTransition()
   const [s, setS] = useState({
     ...initial,
@@ -208,27 +208,33 @@ export function OrderSettingsForm({ initial, disabled, onlineReady }: { initial:
   )
   return (
     <FieldGroup className="max-w-md">
-      {flag("acceptingOrders", "Accepting online orders", "Turn off when the kitchen is closed. Guests can still see the menu and call.")}
-      {flag("delivery", "Delivery")}
-      {flag("pickup", "Pickup")}
-      {flag("dineIn", "Dine in (order from the table)")}
-      {flag("acceptCod", "Accept cash on delivery or at the restaurant")}
-      {flag("acceptOnline", "Accept online payment", onlineReady ? "Guests pay with UPI, card or netbanking. The money goes straight to your bank account." : "Not available yet. Connect your bank account under Settings → Payments first.")}
+      {visits ? (
+        flag("acceptingOrders", "Accepting bookings", "Turn off when you are away. Customers can still see your services and call.")
+      ) : (
+        <>
+          {flag("acceptingOrders", "Accepting online orders", "Turn off when the kitchen is closed. Guests can still see the menu and call.")}
+          {flag("delivery", "Delivery")}
+          {flag("pickup", "Pickup")}
+          {flag("dineIn", "Dine in (order from the table)")}
+        </>
+      )}
+      {visits ? flag("acceptCod", "Pay after the service", "Customers pay you in cash or UPI when the work is done.") : flag("acceptCod", "Accept cash on delivery or at the restaurant")}
+      {flag("acceptOnline", visits ? "Pay online when booking" : "Accept online payment", onlineReady ? (visits ? "Customers" : "Guests") + " pay with UPI, card or netbanking. The money goes straight to your bank account." : "Not available yet. Connect your bank account under Settings → Payments first.")}
       <Field>
         <FieldLabel htmlFor="os-gst">GST (%)</FieldLabel>
         <Input id="os-gst" inputMode="decimal" disabled={disabled} value={s.gstPercent} onChange={(e) => setS({ ...s, gstPercent: e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").slice(0, 5) })} />
-        <FieldDescription>Added to every bill on the items, after any coupon, and shown to guests as its own line. Use 0 if you do not charge GST.</FieldDescription>
+        <FieldDescription>{visits ? "Your prices already include this. It is shown on the bill so customers can see it. Use 0 if you are not registered for GST." : "Added to every bill on the items, after any coupon, and shown to guests as its own line. Use 0 if you do not charge GST."}</FieldDescription>
       </Field>
       <Field>
-        <FieldLabel htmlFor="os-fee">Delivery fee (₹)</FieldLabel>
+        <FieldLabel htmlFor="os-fee">{visits ? "Visit charge (₹)" : "Delivery fee (₹)"}</FieldLabel>
         <Input id="os-fee" inputMode="numeric" disabled={disabled} value={s.deliveryFee} onChange={(e) => setS({ ...s, deliveryFee: digits(e.target.value) })} />
       </Field>
       <Field>
-        <FieldLabel htmlFor="os-free">Free delivery above (₹, optional)</FieldLabel>
+        <FieldLabel htmlFor="os-free">{visits ? "No visit charge above (₹, optional)" : "Free delivery above (₹, optional)"}</FieldLabel>
         <Input id="os-free" inputMode="numeric" disabled={disabled} value={s.freeDeliveryAbove} onChange={(e) => setS({ ...s, freeDeliveryAbove: digits(e.target.value) })} />
       </Field>
       <Field>
-        <FieldLabel htmlFor="os-min">Minimum order (₹)</FieldLabel>
+        <FieldLabel htmlFor="os-min">{visits ? "Minimum booking (₹)" : "Minimum order (₹)"}</FieldLabel>
         <Input id="os-min" inputMode="numeric" disabled={disabled} value={s.minOrder} onChange={(e) => setS({ ...s, minOrder: digits(e.target.value) })} />
       </Field>
       <Button
@@ -244,7 +250,7 @@ export function OrderSettingsForm({ initial, disabled, onlineReady }: { initial:
               gstPercent: Number(s.gstPercent || 0),
               freeDeliveryAbove: s.freeDeliveryAbove ? Number(s.freeDeliveryAbove) : null,
             })
-            if (res.ok) toast.success("Ordering settings saved.")
+            if (res.ok) toast.success(visits ? "Payment settings saved." : "Ordering settings saved.")
             else toast.error(res.error)
           })
         }
@@ -255,9 +261,10 @@ export function OrderSettingsForm({ initial, disabled, onlineReady }: { initial:
   )
 }
 
-export function ProfileForm({ initial, disabled, business }: { initial: RestaurantProfile; disabled: boolean; /** What the business is: "restaurant" or "shop". */ business: string }) {
+export function ProfileForm({ initial, disabled, business }: { initial: RestaurantProfile; disabled: boolean; /** What the business is: "restaurant", "shop" or "business" (a professional). */ business: string }) {
   const [pending, start] = useTransition()
   const [p, setP] = useState(initial)
+  const expert = business === "business"
   const text = (key: Exclude<keyof RestaurantProfile, "photos">, label: string, props: { placeholder?: string; help?: string; area?: boolean } = {}) => (
     <Field>
       <FieldLabel htmlFor={`pf-${key}`}>{label}</FieldLabel>
@@ -271,12 +278,12 @@ export function ProfileForm({ initial, disabled, business }: { initial: Restaura
   )
   return (
     <FieldGroup className="max-w-xl">
-      {text("tagline", "Tagline", { placeholder: "Authentic Chettinad cooking since 1998", help: "One line shown on your home page." })}
-      {text("about", "Our story", { area: true, placeholder: "Tell guests who you are, what you cook and what makes it special.", help: "Shown on your home page and the Our Story page." })}
-      {text("category", "Type of place", { placeholder: business === "restaurant" ? "South Indian restaurant" : "Supermarket", help: "Shown under your name on the Store info page, like on Google." })}
+      {text("tagline", "Tagline", { placeholder: expert ? "Gentle grooming at your doorstep" : "Authentic Chettinad cooking since 1998", help: "One line shown on your home page." })}
+      {text("about", "Our story", { area: true, placeholder: expert ? "Tell customers who you are, your experience and how you work." : "Tell guests who you are, what you cook and what makes it special.", help: "Shown on your home page and the Our Story page." })}
+      {text("category", expert ? "What you do" : "Type of place", { placeholder: expert ? "Pet groomer" : business === "restaurant" ? "South Indian restaurant" : "Supermarket", help: "Shown under your name on the Store info page, like on Google." })}
       <Field>
         <FieldLabel>Photos</FieldLabel>
-        <FieldDescription>Up to 8 photos of your {business}. The first one is shown large on the Store info page.</FieldDescription>
+        <FieldDescription>Up to 8 photos of your {expert ? "work" : business}. The first one is shown large on the Store info page.</FieldDescription>
         {p.photos.length ? (
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {p.photos.map((url, i) => (
@@ -302,11 +309,11 @@ export function ProfileForm({ initial, disabled, business }: { initial: Restaura
         ) : null}
         {p.photos.length < 8 && !disabled ? <ImageUpload value="" kind="store" label="photo" onChange={(url) => url && setP((cur) => ({ ...cur, photos: cur.photos.includes(url) ? cur.photos : [...cur.photos, url].slice(0, 8) }))} /> : null}
       </Field>
-      {text("address", "Address", { placeholder: "12 Main Road, T. Nagar, Chennai" })}
-      {text("email", "Email", { placeholder: "hello@yourrestaurant.com" })}
-      {text("whatsapp", "WhatsApp number", { placeholder: "98765 43210", help: "Guests can message you from your page." })}
+      {text("address", "Address", expert ? { placeholder: "T. Nagar, Chennai", help: "Shown to everyone on your page. If you work from home, write only your area." } : { placeholder: "12 Main Road, T. Nagar, Chennai" })}
+      {text("email", "Email", { placeholder: expert ? "hello@yourname.in" : "hello@yourrestaurant.com" })}
+      {text("whatsapp", "WhatsApp number", { placeholder: "98765 43210", help: `${expert ? "Customers" : "Guests"} can message you from your page.` })}
       {text("website", "Website", { placeholder: "www.yourshop.in" })}
-      {text("mapsUrl", "Google Maps link", { placeholder: "https://maps.app.goo.gl/...", help: "Open your shop on Google Maps, tap Share, copy the link and paste it here. The Directions button uses it." })}
+      {expert ? null : text("mapsUrl", "Google Maps link", { placeholder: "https://maps.app.goo.gl/...", help: "Open your shop on Google Maps, tap Share, copy the link and paste it here. The Directions button uses it." })}
       {text("instagram", "Instagram link", { placeholder: "https://instagram.com/yourshop" })}
       {text("facebook", "Facebook link", { placeholder: "https://facebook.com/yourshop" })}
       <Button

@@ -31,6 +31,7 @@ import type { ProductDetails } from "@/lib/restaurant/bulk-import"
 import { type CellEdit, DETAIL_TEXT, DETAIL_TEXT_FIELDS, type DetailTextField, GRID_FIELDS, type GridField, MAX_CELL_EDITS } from "@/lib/restaurant/grid-edit"
 import type { MenuItemDraft } from "@/lib/restaurant/menu"
 import { toast } from "@/lib/toast"
+import { DEFAULT_SERVICE_MINUTES } from "@/lib/experts/settings"
 import { storeTerms } from "@/lib/verticals/terms"
 
 export type MenuRow = {
@@ -64,6 +65,7 @@ type Line = {
   bestseller: boolean
   description: string
   gst: number | null
+  duration: number | null
 } & Record<DetailTextField, string>
 
 const NONE = "none"
@@ -83,10 +85,11 @@ const toLine = (r: MenuRow): Line => ({
   bestseller: r.isFeatured,
   description: r.description,
   gst: r.details.gst ?? null,
+  duration: r.details.durationMinutes ?? null,
   ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, r.details[f] ?? ""])) as Record<DetailTextField, string>),
 })
 
-const FIELD_NAME: Record<GridField, string> = { name: "Name", categoryId: "Category", price: "Price", mrp: "Original price", stock: "Stock", status: "Status", diet: "Type", bestseller: "Bestseller", description: "Description", gst: "GST %", ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, DETAIL_TEXT[f].label])) as Record<DetailTextField, string>) }
+const FIELD_NAME: Record<GridField, string> = { name: "Name", categoryId: "Category", price: "Price", mrp: "Original price", stock: "Stock", status: "Status", diet: "Type", bestseller: "Bestseller", description: "Description", gst: "GST %", duration: "Time needed", ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, DETAIL_TEXT[f].label])) as Record<DetailTextField, string>) }
 
 const toEdits = (changes: CellChange[]): CellEdit[] =>
   changes.flatMap((c) =>
@@ -148,7 +151,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
       return
     }
     if (details.addedRows.some((l) => !isNew(l.id))) {
-      toast.error("A deleted product cannot be brought back.")
+      toast.error(`A deleted ${t.item} cannot be brought back.`)
       reset()
       return
     }
@@ -165,7 +168,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
   const shown = (field: GridField, value: unknown) => {
     if (value === null || value === "" || value === undefined) return "empty"
     if (field === "categoryId") return categoryOptions.find((o) => o.value === value)?.label ?? "No category"
-    if (field === "status") return value === "available" ? "Available" : "Sold out"
+    if (field === "status") return value === "available" ? "Available" : t.visits ? "Paused" : "Sold out"
     if (field === "diet") return value === "veg" ? "Veg" : "Non-veg"
     if (typeof value === "boolean") return value ? "Yes" : "No"
     return String(value)
@@ -225,17 +228,21 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
       column("categoryId", "Category", { variant: "select", options: categoryOptions }, 200),
       column("price", "Price (₹)", { variant: "number", min: 0 }, 130),
       column("mrp", "Original price (₹)", { variant: "number", min: 1 }, 170),
-      column("stock", "Stock", { variant: "number", min: 0 }, 120),
-      column("status", "Status", { variant: "select", options: [{ value: "available", label: "Available" }, { value: "sold_out", label: "Sold out" }] }, 150),
+      ...(t.visits ? [column("duration", "Time (minutes)", { variant: "number", min: 5 }, 160)] : [column("stock", "Stock", { variant: "number", min: 0 }, 120)]),
+      column("status", "Status", { variant: "select", options: [{ value: "available", label: "Available" }, { value: "sold_out", label: t.visits ? "Paused" : "Sold out" }] }, 150),
       ...(t.diet ? [column("diet", "Type", { variant: "select", options: [{ value: "veg", label: "Veg" }, { value: "nonveg", label: "Non-veg" }] }, 130)] : []),
       column("bestseller", "Bestseller", { variant: "boolean" }, 130),
-      column("unit", DETAIL_TEXT.unit.label, { variant: "text" }, 110),
+      ...(t.visits ? [] : [column("unit", DETAIL_TEXT.unit.label, { variant: "text" }, 110)]),
       column("description", "Description", { variant: "long-text" }, 280),
+      ...(t.visits ? [] : [
       column("barcode", DETAIL_TEXT.barcode.label, { variant: "text" }, 160),
       column("hsn", DETAIL_TEXT.hsn.label, { variant: "text" }, 130),
+      ]),
       column("gst", "GST %", { variant: "number", min: 0, max: 100 }, 110),
+      ...(t.visits ? [] : [
       column("shelfLife", DETAIL_TEXT.shelfLife.label, { variant: "text" }, 150),
       column("origin", DETAIL_TEXT.origin.label, { variant: "text" }, 180),
+      ]),
       getDataGridActionsColumn<Line>({
         actions: ({ row, table }) => (
           <>
@@ -249,10 +256,12 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
                   <HugeiconsIcon icon={Share08Icon} strokeWidth={2} />
                   Share
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setStockId(row.id)}>
-                  <HugeiconsIcon icon={Clock01Icon} strokeWidth={2} />
-                  Stock history
-                </DropdownMenuItem>
+                {t.visits ? null : (
+                  <DropdownMenuItem onClick={() => setStockId(row.id)}>
+                    <HugeiconsIcon icon={Clock01Icon} strokeWidth={2} />
+                    Stock history
+                  </DropdownMenuItem>
+                )}
               </>
             )}
             {canAdd ? (
@@ -271,9 +280,9 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
         ),
       }),
     ]
-  }, [t.Item, t.diet, industry, categoryOptions, canAdd, photos])
+  }, [t.Item, t.diet, t.visits, industry, categoryOptions, canAdd, photos])
 
-  const blankLine = (): Line => ({ id: newId(), name: "", categoryId: NONE, price: null, mrp: null, stock: null, status: "available", diet: "veg", bestseller: false, description: "", gst: null, ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, ""])) as Record<DetailTextField, string>) })
+  const blankLine = (): Line => ({ id: newId(), name: "", categoryId: NONE, price: null, mrp: null, stock: null, status: "available", diet: "veg", bestseller: false, description: "", gst: null, duration: t.visits ? DEFAULT_SERVICE_MINUTES : null, ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, ""])) as Record<DetailTextField, string>) })
 
   const grid = useDataGrid<Line>({
     data,
@@ -301,6 +310,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
           isAvailable: line.status === "available",
           isVeg: line.diet === "veg",
           isFeatured: line.bestseller,
+          ...(line.duration !== null ? { durationMinutes: line.duration } : {}),
         })
         if (!res.ok) {
           toast.error(`${line.name}: ${res.error}`)
@@ -370,7 +380,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
           <AlertDialogHeader>
             <AlertDialogTitle>{review && review.length > 1 ? `Save ${review.length} changes?` : "Save this change?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              {review && review.length > MAX_CELL_EDITS ? `That is too many at once. Change at most ${MAX_CELL_EDITS} cells at a time.` : "They show in your store as soon as they are saved. Emptying a stock count stops counting that product."}
+              {review && review.length > MAX_CELL_EDITS ? `That is too many at once. Change at most ${MAX_CELL_EDITS} cells at a time.` : t.visits ? "They show on your booking page as soon as they are saved." : "They show in your store as soon as they are saved. Emptying a stock count stops counting that product."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ul className="max-h-60 divide-y overflow-y-auto rounded-md border text-sm">

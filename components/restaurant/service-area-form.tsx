@@ -19,7 +19,7 @@ import { MAX_RADIUS_KM, MIN_RADIUS_KM, type ServiceArea, formatKm, osmEmbedUrl }
 const DEFAULT_RADIUS = 5
 
 /** Where the restaurant is and how far it delivers. The owner can use this device's location, search an address, or type coordinates. */
-export function ServiceAreaForm({ initial, disabled }: { initial: ServiceArea | null; disabled: boolean }) {
+export function ServiceAreaForm({ initial, disabled, visits = false }: { initial: ServiceArea | null; disabled: boolean; /** A professional who travels to the customer. */ visits?: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [lat, setLat] = useState<number | null>(initial?.lat ?? null)
@@ -78,7 +78,7 @@ export function ServiceAreaForm({ initial, disabled }: { initial: ServiceArea | 
   }
 
   function save() {
-    if (!has) return void toast.error("Choose the restaurant's location first.")
+    if (!has) return void toast.error(visits ? "Choose where you start from first." : "Choose the restaurant's location first.")
     start(async () => {
       const res = await saveServiceArea({ lat, lng, address, radiusKm: limit ? radius : null })
       if (res.ok) {
@@ -91,8 +91,8 @@ export function ServiceAreaForm({ initial, disabled }: { initial: ServiceArea | 
   return (
     <FieldGroup className="max-w-xl">
       <Field>
-        <FieldLabel>Restaurant location</FieldLabel>
-        <FieldDescription>Delivery distance is measured from here. Guests also get a Get directions link.</FieldDescription>
+        <FieldLabel>{visits ? "Where you start from" : "Restaurant location"}</FieldLabel>
+        <FieldDescription>{visits ? "Travel distance is measured from here. Customers never see this address or the exact spot." : "Delivery distance is measured from here. Guests also get a Get directions link."}</FieldDescription>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={disabled || busy !== null} onClick={() => void pinThisDevice()}>
             <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-4" />
@@ -106,7 +106,7 @@ export function ServiceAreaForm({ initial, disabled }: { initial: ServiceArea | 
             void search()
           }}
         >
-          <Input aria-label="Search for the restaurant's address" placeholder="Or search an address, e.g. South Usman Road, T. Nagar" value={query} disabled={disabled} onChange={(e) => setQuery(e.target.value)} />
+          <Input aria-label={visits ? "Search for your starting address" : "Search for the restaurant's address"} placeholder="Or search an address, e.g. South Usman Road, T. Nagar" value={query} disabled={disabled} onChange={(e) => setQuery(e.target.value)} />
           <Button type="submit" variant="outline" size="icon" aria-label="Search" disabled={disabled || busy !== null}>
             <HugeiconsIcon icon={Search01Icon} strokeWidth={2} />
           </Button>
@@ -127,7 +127,7 @@ export function ServiceAreaForm({ initial, disabled }: { initial: ServiceArea | 
       {has ? (
         <div className="grid gap-2">
           <div className="overflow-hidden rounded-xl border">
-            <iframe title="Map of the restaurant's location" src={osmEmbedUrl(lat, lng, limit ? radius : null)} className="h-56 w-full" loading="lazy" referrerPolicy="no-referrer" />
+            <iframe title={visits ? "Map of where you start from" : "Map of the restaurant's location"} src={osmEmbedUrl(lat, lng, limit ? radius : null)} className="h-56 w-full" loading="lazy" referrerPolicy="no-referrer" />
           </div>
           <p className="text-sm">
             <span className="font-medium">{address || "Your pinned location"}</span>
@@ -151,24 +151,26 @@ export function ServiceAreaForm({ initial, disabled }: { initial: ServiceArea | 
       <Field>
         <div className="flex items-center gap-3">
           <Checkbox id="sa-limit" checked={limit} disabled={disabled} onCheckedChange={(v) => setLimit(Boolean(v))} />
-          <FieldLabel htmlFor="sa-limit">Limit delivery to a distance</FieldLabel>
+          <FieldLabel htmlFor="sa-limit">{visits ? "Only take bookings within a distance" : "Limit delivery to a distance"}</FieldLabel>
         </div>
-        <FieldDescription>On: anyone inside the distance can order delivery, and your delivery zones only set the charge and time. Off: only pincodes inside your delivery zones can order. Pickup and dine in are never limited.</FieldDescription>
+        <FieldDescription>{visits ? "On: customers further away cannot book. Off: anyone can book, wherever they are." : "On: anyone inside the distance can order delivery, and your delivery zones only set the charge and time. Off: only pincodes inside your delivery zones can order. Pickup and dine in are never limited."}</FieldDescription>
       </Field>
 
       {limit ? (
         <Field>
           <div className="flex items-center justify-between gap-3">
-            <FieldLabel htmlFor="sa-radius">Maximum delivery distance</FieldLabel>
+            <FieldLabel htmlFor="sa-radius">{visits ? "Farthest you travel" : "Maximum delivery distance"}</FieldLabel>
             <div className="flex items-center gap-2">
               <Input id="sa-radius" className="w-24" inputMode="decimal" value={String(radius)} disabled={disabled} onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) setRadius(Math.min(MAX_RADIUS_KM, Math.max(0, n))) }} onBlur={() => setRadius((r) => Math.min(MAX_RADIUS_KM, Math.max(MIN_RADIUS_KM, r)))} />
               <span className="text-sm text-muted-foreground">km</span>
             </div>
           </div>
-          <Slider aria-label="Maximum delivery distance in kilometres" min={1} max={50} step={0.5} value={[Math.min(50, Math.max(1, radius))]} disabled={disabled} onValueChange={(v) => setRadius(Array.isArray(v) ? v[0] : v)} />
+          <Slider aria-label={visits ? "Farthest you travel in kilometres" : "Maximum delivery distance in kilometres"} min={1} max={50} step={0.5} value={[Math.min(50, Math.max(1, radius))]} disabled={disabled} onValueChange={(v) => setRadius(Array.isArray(v) ? v[0] : v)} />
           <FieldDescription>
             {has
-              ? `Guests more than ${formatKm(radius)} km in a straight line from ${address ? "this address" : "your location"} cannot order delivery. Roads are longer than the straight line, so keep some margin.`
+              ? visits
+                ? `Customers more than ${formatKm(radius)} km away in a straight line cannot book. Roads are longer than the straight line, so keep some margin.`
+                : `Guests more than ${formatKm(radius)} km in a straight line from ${address ? "this address" : "your location"} cannot order delivery. Roads are longer than the straight line, so keep some margin.`
               : "Set the location first. The distance is measured from it."}
           </FieldDescription>
         </Field>

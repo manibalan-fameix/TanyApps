@@ -1,4 +1,5 @@
 import { msg } from "../i18n/translate.ts"
+import { getExpertType } from "./expert-types"
 import { getRetailType } from "./retail-types"
 import type { IndustryKey } from "./keys"
 
@@ -15,7 +16,7 @@ export type StoreTerms = {
   Items: string
   /** The range as a whole, title case: "Menu", "Catalogue", "Collection". */
   catalogue: string
-  /** What the business is: "restaurant", "shop". */
+  /** What the business is: "restaurant", "shop", "business" (a professional). */
   business: string
   /** Home page heading for the featured row: only a restaurant has a chef. */
   picksTitle: string
@@ -27,6 +28,8 @@ export type StoreTerms = {
   searchHint: string
   /** Whether the business takes table bookings. */
   tableBookings: boolean
+  /** Whether customers book a time for a visit, instead of ordering something to be sent or collected. */
+  visits: boolean
   /** What the monthly subscription is called: a restaurant does not sell groceries. */
   monthlyTitle: string
   /** Sample name and description for the add form. */
@@ -35,12 +38,19 @@ export type StoreTerms = {
 }
 
 /** Every word above that a shop page shows. Listed here so each one is translated (retail words come from retail-types.ts). */
-export const STORE_TERM_WORDS = [msg("dish"), msg("dishes"), msg("product"), msg("products"), msg("item"), msg("items"), msg("Menu"), msg("Catalogue"), msg("Collection"), msg("Chef's Picks"), msg("Top Picks")]
+export const STORE_TERM_WORDS = [msg("dish"), msg("dishes"), msg("product"), msg("products"), msg("item"), msg("items"), msg("Menu"), msg("Catalogue"), msg("Collection"), msg("Chef's Picks"), msg("Top Picks"), msg("service"), msg("services"), msg("Services"), msg("Popular Services")]
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** "a product", "an item". */
 export const aOrAn = (word: string) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`
+
+/** "It shows on your ___ page". */
+export const pageName = (industry: string | null | undefined): string => (industry === "retail" ? "store" : industry === "experts" ? "booking" : "menu")
+
+/** What categories are for, with examples the owner recognises. */
+export const categoriesHelp = (industry: string | null | undefined): string =>
+  industry === "retail" ? "Departments that group your products, like Rice & Grains or Snacks." : industry === "experts" ? "Groups for your services, like Grooming or Packages." : "Sections that group your dishes, like Starters or Biryani."
 
 const RESTAURANT_TERMS: StoreTerms = {
   item: "dish",
@@ -54,12 +64,33 @@ const RESTAURANT_TERMS: StoreTerms = {
   units: [],
   searchHint: "Search dishes",
   tableBookings: true,
+  visits: false,
   monthlyTitle: "Monthly orders",
   itemPlaceholder: "Chicken Biryani",
   descriptionPlaceholder: "Slow-cooked with freshly ground spices.",
 }
 
 export function storeTerms(industry: IndustryKey | string | null | undefined, businessType?: string | null): StoreTerms {
+  if (industry === "experts") {
+    const e = getExpertType(businessType)
+    return {
+      item: "service",
+      items: "services",
+      Item: "Service",
+      Items: "Services",
+      catalogue: "Services",
+      business: "business",
+      picksTitle: "Popular Services",
+      diet: false,
+      units: e.units,
+      searchHint: e.searchHint,
+      tableBookings: false,
+      visits: true,
+      monthlyTitle: "Monthly visits",
+      itemPlaceholder: e.previewItems[0]?.name ?? "Service name",
+      descriptionPlaceholder: "What is included, what you bring, and what the customer should keep ready.",
+    }
+  }
   if (industry !== "retail") return RESTAURANT_TERMS
   const t = getRetailType(businessType)
   return {
@@ -74,6 +105,7 @@ export function storeTerms(industry: IndustryKey | string | null | undefined, bu
     units: t.units,
     searchHint: t.searchHint,
     tableBookings: false,
+    visits: false,
     monthlyTitle: "Monthly groceries",
     itemPlaceholder: t.previewItems[0]?.name ?? "Product name",
     descriptionPlaceholder: "Brand, size, material or anything a customer should know.",

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { MAX_SERVICE_MINUTES } from "../experts/settings"
 import { catalogueLimit, type PlanKey } from "../plans"
 
 export const MAX_PORTIONS = 6
@@ -8,6 +9,9 @@ export const portionSchema = z.object({
   label: z.string().trim().min(1, "Name the portion, like Half or Full.").max(30),
   price: z.number().int("Use whole rupees.").min(0).max(1_000_000),
 })
+
+/** How long a service takes (TanyExpert). */
+export const durationSchema = z.number().int("Enter the time in whole minutes.").min(5, "A service takes at least 5 minutes.").max(MAX_SERVICE_MINUTES, `A service can take at most ${MAX_SERVICE_MINUTES / 60} hours.`)
 
 export const menuItemSchema = z.object({
   name: z.string().trim().min(2, "Enter the dish name.").max(80),
@@ -21,6 +25,8 @@ export const menuItemSchema = z.object({
   isVeg: z.boolean().default(true),
   isAvailable: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
+  /** Left out: unchanged. */
+  durationMinutes: durationSchema.optional(),
 })
 export type MenuItemInput = z.infer<typeof menuItemSchema>
 export type MenuItemDraft = z.input<typeof menuItemSchema>

@@ -10,7 +10,6 @@ import { PoweredBy } from "@/components/tenant/powered-by"
 import { StoreFooter } from "@/components/restaurant/store/footer"
 import { FavouritesProvider } from "@/components/restaurant/store/favourites"
 import { LocationPicker } from "@/components/restaurant/store/location-picker"
-import { readServiceArea } from "@/lib/restaurant/service-area"
 import { LocationDialog, LocationProvider } from "@/components/restaurant/store/location"
 import { StoreHeader } from "@/components/restaurant/store/header"
 import { StoreWebHeader, WebHeaderProvider } from "@/components/restaurant/store/web-header"
@@ -23,6 +22,7 @@ import { themeToCssVars } from "@/lib/theme/tokens"
 import { loadStorefront } from "@/lib/restaurant/storefront-data"
 import type { DealerProfile } from "@/lib/tenant/dealer"
 import { StoreTermsProvider } from "@/components/restaurant/store/terms-context"
+import { pricesIncludeGst } from "@/lib/verticals"
 import { storeTerms } from "@/lib/verticals/terms"
 import { StorePathProvider } from "@/components/restaurant/store/store-path"
 
@@ -38,7 +38,7 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
   const store = await loadStorefront(dealer)
   const locale = await storeLocale()
   const messages = await loadMessages(locale)
-  const area = readServiceArea(dealer.serviceArea)
+  const area = store.serviceArea
   const centre = area ? { lat: area.lat, lng: area.lng } : null
   const terms = storeTerms(dealer.industry, dealer.businessType)
   return (
@@ -60,7 +60,7 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
             origin: area ? { lat: area.lat, lng: area.lng } : null,
             searchHints: searchHints(store),
             location: dealer.city?.trim() || null,
-            directionsUrl: store.serviceArea ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null,
+            directionsUrl: store.serviceArea && !terms.visits ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null,
           }}
         >
         <StoreHeader />
@@ -82,13 +82,14 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
           freeAbove={store.settings.freeDeliveryAbove}
           deliveryFee={store.settings.deliveryFee}
           gstPercent={store.settings.gstPercent}
-          gstIncluded={dealer.industry === "retail"}
+          gstIncluded={pricesIncludeGst(dealer.industry)}
           themeVars={themeToCssVars(dealer.theme) as CSSProperties}
         />
         </WebHeaderProvider>
-        <OrderAssistant dishes={store.dishes} categories={store.categories} canOrder={store.canOrder} name={dealer.displayName} logoUrl={dealer.logoUrl ?? null} themeVars={themeToCssVars(dealer.theme) as CSSProperties} />
+        {terms.visits ? null : <OrderAssistant dishes={store.dishes} categories={store.categories} canOrder={store.canOrder} name={dealer.displayName} logoUrl={dealer.logoUrl ?? null} themeVars={themeToCssVars(dealer.theme) as CSSProperties} />}
         <StoreBottomNav monthly={store.settings.monthly.enabled} languages={preview ? [] : readStoreLanguages(dealer.profile).offered} />
-        {preview ? null : <LocationDialog restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />}
+        {/* A professional asks where to come at checkout, not on arrival. */}
+        {preview || terms.visits ? null : <LocationDialog restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />}
         <LocationPicker restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />
        </LocationProvider>
        </DishPopupProvider>

@@ -1,6 +1,7 @@
 "use client"
 
 import { useT } from "@/components/i18n/i18n-provider"
+import { msg } from "@/lib/i18n/translate"
 import Link from "next/link"
 import { Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -8,6 +9,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { CategoryIcon } from "@/components/restaurant/category-icon"
 import { PromoBanners } from "@/components/restaurant/store/promo-banners"
 import { Input } from "@/components/ui/input"
+import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 import { StoreEmpty } from "@/components/restaurant/store/ui"
 import type { StoreBanner } from "@/lib/restaurant/banners"
 import type { StoreCategory, StoreDish } from "@/lib/restaurant/storefront"
@@ -22,6 +24,7 @@ export function CategoryGrid({
   banners: StoreBanner[]
 }) {
   const t = useT()
+  const terms = useStoreTerms()
   return (
     <div className="pb-24 md:hidden">
       <h1 className="sr-only">{t("Categories")}</h1>
@@ -49,7 +52,7 @@ export function CategoryGrid({
         <PromoBanners banners={banners} />
       </div>
       <h2 className="mt-6 px-4 text-xl font-semibold tracking-tight">
-        {t("Shop by category")}
+        {t(terms.visits ? msg("Our services") : msg("Shop by category"))}
       </h2>
       {categories.length === 0 ? (
         <div className="px-4 pt-4">

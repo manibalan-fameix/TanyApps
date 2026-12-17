@@ -33,7 +33,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { toast } from "@/lib/toast"
-import { storeTerms } from "@/lib/verticals/terms"
+import { pageName, storeTerms } from "@/lib/verticals/terms"
 
 export type CategoryRow = { id: string; name: string; itemCount: number }
 
@@ -236,7 +236,7 @@ export function CategoryDialogs({ state, industry, businessType }: { state: Cate
           >
             <SheetHeader>
               <SheetTitle>Edit category</SheetTitle>
-              <SheetDescription>{`The ${t.items} in it keep their place. The new name shows on your ${industry === "retail" ? "store" : "menu"} page straight away.`}</SheetDescription>
+              <SheetDescription>{`The ${t.items} in it keep their place. The new name shows on your ${pageName(industry)} page straight away.`}</SheetDescription>
             </SheetHeader>
             <div className="grid gap-2 px-4">
               <Label htmlFor="rename-category">Category name</Label>

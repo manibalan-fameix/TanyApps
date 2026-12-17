@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
+  Calendar03Icon,
   Call02Icon,
   Clock01Icon,
   Location01Icon,
@@ -10,11 +11,12 @@ import {
   UserCircleIcon,
 } from "@hugeicons/core-free-icons"
 
+import { getBusinessType } from "@/lib/verticals/business-types"
 import { getRetailType } from "@/lib/verticals/retail-types"
 import { RADIUS_OPTIONS, type RadiusKey, readableOn } from "@/lib/theme/tokens"
 import { cn } from "@/lib/utils"
 
-/** A miniature of the customer-facing store page, with the words and sample products of the shop's business type, styled with the chosen theme. Colours here are the owner's own data. */
+/** A miniature of the customer-facing store page, with the words and sample products or services of the business type, styled with the chosen theme. Colours here are the owner's own data. */
 export function RetailPreview({
   name,
   city,
@@ -22,6 +24,7 @@ export function RetailPreview({
   accent,
   radius,
   logo,
+  industry,
   businessType,
 }: {
   name: string
@@ -30,15 +33,17 @@ export function RetailPreview({
   accent: string
   radius: RadiusKey
   logo?: string | null
+  industry?: string
   businessType?: string | null
 }) {
-  const type = getRetailType(businessType)
+  const visits = industry === "experts"
+  const type = getBusinessType(industry, businessType) ?? getRetailType(businessType)
   const fg = readableOn(primary)
   const r = RADIUS_OPTIONS[radius]
   const tabs = [
-    { icon: Menu01Icon, label: "Shop", active: true },
+    { icon: Menu01Icon, label: visits ? "Services" : "Shop", active: true },
     { icon: Search01Icon, label: "Search", active: false },
-    { icon: ShoppingBag01Icon, label: "Cart", active: false, prominent: true },
+    { icon: visits ? Calendar03Icon : ShoppingBag01Icon, label: visits ? "Book" : "Cart", active: false, prominent: true },
     { icon: Call02Icon, label: "Call", active: false },
     { icon: UserCircleIcon, label: "Account", active: false },
   ]

@@ -72,7 +72,7 @@ During sign-up, Tany can also suggest a product from a business's description or
 | 3 | **TanyCabs** | Taxi and cab operators | **Working product with major gaps** |
 | 4 | **TanyRetail** | Shops and supermarkets | **Working product** |
 | 5 | TanyEcom | Online stores | Listed only |
-| 6 | TanyExpert | Consultants and professionals | Listed only |
+| 6 | **TanyExpert** | Professionals who visit customers: pet groomers, makeup and mehandi artists, plumbers, electricians | **Working product** |
 | 7 | TanyGaming | Gaming cafes and game stores | Listed only |
 | 8 | TanyGarage | Garages and service centres | Listed only |
 | 9 | TanyMeat | Meat and fish shops | Listed only |

@@ -1,3 +1,4 @@
+import { pageName } from "@/lib/verticals/terms"
 import { storeTerms } from "@/lib/verticals"
 import { asc } from "drizzle-orm"
 
@@ -16,7 +17,7 @@ export default async function NewDishPage() {
     orderBy: [asc(menuCategories.sortOrder)],
   })
   return (
-    <SettingsPage title={`Add ${t.item === "dish" ? "a dish" : `a ${t.item}`}`} description={`It shows on your ${dealer.industry === "retail" ? "store" : "menu"} page as soon as you save.`}>
+    <SettingsPage title={`Add ${t.item === "dish" ? "a dish" : `a ${t.item}`}`} description={`It shows on your ${pageName(dealer.industry)} page as soon as you save.`}>
       <MenuItemForm industry={dealer.industry} businessType={dealer.businessType} categories={categories.map((c) => ({ id: c.id, name: c.name }))} />
     </SettingsPage>
   )

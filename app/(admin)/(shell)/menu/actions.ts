@@ -1,7 +1,7 @@
 "use server"
 
 import { industrySession } from "@/lib/core/guards"
-import { and, eq, isNull } from "drizzle-orm"
+import { and, eq, isNull, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
@@ -77,7 +77,7 @@ export async function createMenuItem(draft: unknown): Promise<Result<{ id: strin
   if (!billingState(d).hasAccess) return { ok: false, error: "Your trial has ended. Add a payment method to keep editing." }
 
   const [row] = await db.menuItems
-    .insert(toRow(parsed.data))
+    .insert({ ...toRow(parsed.data), ...(parsed.data.durationMinutes ? { details: { durationMinutes: parsed.data.durationMinutes } } : {}) })
     .returning({ id: menuItems.id })
   done()
   return { ok: true, id: row.id }
@@ -91,7 +91,12 @@ export async function updateMenuItem(id: string, draft: unknown): Promise<Result
   if (!parsed.success) return invalid(parsed.error)
   if (!(await ownsCategory(d.id, parsed.data.categoryId))) return { ok: false, error: "Pick a category from your list." }
   if (!isOwnImage(getStorage(), d.id, parsed.data.imageUrl)) return { ok: false, error: "Upload the photo again.", fieldErrors: { imageUrl: "Upload the photo again." } }
-  await scopedDb(d.id).menuItems.update(toRow(parsed.data), eq(menuItems.id, id))
+  const minutes = parsed.data.durationMinutes
+  await scopedDb(d.id).menuItems.update(
+    // Only the time changes inside the details; the other facts stay.
+    { ...toRow(parsed.data), ...(minutes ? { details: sql`${menuItems.details} || ${JSON.stringify({ durationMinutes: minutes })}::jsonb` as unknown as { durationMinutes: number } } : {}) },
+    eq(menuItems.id, id),
+  )
   done()
   return { ok: true }
 }

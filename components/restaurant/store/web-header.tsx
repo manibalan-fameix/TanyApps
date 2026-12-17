@@ -5,7 +5,7 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
-import { Location01Icon, Restaurant01Icon, RestaurantTableIcon, Scooter01Icon, Search01Icon, ShoppingBag01Icon, Store01Icon, StoreLocation01Icon, UserCircleIcon } from "@hugeicons/core-free-icons"
+import { Location01Icon, Restaurant01Icon, RestaurantTableIcon, Scooter01Icon, Search01Icon, ShoppingBag01Icon, Store01Icon, StoreLocation01Icon, UserCircleIcon, Calendar03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { useCart } from "@/components/restaurant/cart-provider"
@@ -19,7 +19,7 @@ import { isOpenAt, nextOpeningLabel } from "@/lib/hours"
 import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
 import { cn } from "@/lib/utils"
 
-const MODE_ICON = { delivery: Scooter01Icon, pickup: Store01Icon, dine_in: Restaurant01Icon } as const
+const MODE_ICON = { delivery: Scooter01Icon, pickup: Store01Icon, dine_in: Restaurant01Icon, visit: Calendar03Icon } as const
 
 /** One tab beside the name: a soft glow of the product colour behind it when active, a filled icon, bold text, a short underline (the phone's tabs). */
 const TAB = "group relative isolate flex w-20 lg:w-24 flex-col items-center justify-center gap-0.5 px-2 text-sm font-medium text-muted-foreground transition-colors before:absolute before:inset-y-0 before:left-1/2 before:w-full before:-translate-x-1/2 before:-z-10 before:rounded-t-2xl before:bg-linear-to-t before:from-transparent before:to-[var(--duo)] before:opacity-0 hover:text-foreground aria-checked:before:opacity-25 aria-checked:font-semibold aria-checked:text-foreground focus-visible:outline-none aria-[current=page]:before:opacity-25 aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
@@ -62,7 +62,7 @@ const WebHeaderContext = createContext<WebHeaderState | null>(null)
 /** Order type, opening hours and whether the strip shows. Shared by the web header and the home page under it. */
 export function WebHeaderProvider({ data, children }: { data: WebHeaderData; children: React.ReactNode }) {
   const { fulfilments, schedule } = data
-  const modes = useMemo(() => fulfilments.filter((f) => f !== "dine_in"), [fulfilments])
+  const modes = useMemo(() => fulfilments.filter((f) => f !== "dine_in" && f !== "visit"), [fulfilments])
   const [mode, setModeState] = useState<Fulfilment | null>(modes[0] ?? null)
   const [inHours, setInHours] = useState<boolean | null>(null)
   const [opensAt, setOpensAt] = useState<string | null>(null)
@@ -80,7 +80,7 @@ export function WebHeaderProvider({ data, children }: { data: WebHeaderData; chi
   useEffect(() => {
     const saved = readFulfilmentPref()
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved && saved !== "dine_in" && modes.includes(saved)) setModeState(saved)
+    if (saved && modes.some((m) => m === saved)) setModeState(saved)
   }, [modes])
 
   const account = useSignedIn()

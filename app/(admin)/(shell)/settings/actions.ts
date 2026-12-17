@@ -10,6 +10,7 @@ import { businessDetailsSchema, hoursSchema, mobileSchema } from "@/lib/dealers/
 import { setDealerDetails, setDealerHours, setDealerTheme } from "@/lib/tenant/settings"
 import { claimVerifiedPhone, getUserPhone } from "@/lib/tenant/user-phone"
 import { validateTheme } from "@/lib/theme/tokens"
+import { isBusinessTypeOf } from "@/lib/verticals/business-types"
 
 export type SaveResult = { ok: true; note?: string } | { ok: false; error: string }
 
@@ -101,8 +102,8 @@ export async function saveBusinessDetails(input: unknown): Promise<{ ok: true; l
     displayName,
     city,
     ...(newPhone ? { phone: newPhone } : {}),
-    // Only retail has a shop type.
-    ...(dealer.industry === "retail" && businessType ? { businessType } : {}),
+    // Only shops and professionals have a type, and only one of their own.
+    ...(isBusinessTypeOf(dealer.industry, businessType) ? { businessType } : {}),
     ...(logoUrl !== undefined ? { logoUrl } : {}),
   })
   // The name and logo appear across the admin and every public page.

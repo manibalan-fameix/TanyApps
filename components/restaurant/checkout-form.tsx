@@ -6,15 +6,17 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 import { toast } from "@/lib/toast"
-import { ArrowRight01Icon, Discount01Icon, Location01Icon, Restaurant01Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, Discount01Icon, Location01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { type DeliveryQuote, placeOrder, previewCoupon, previewDelivery } from "@/app/(tenant)/sites/[dealer]/actions"
 import { BillDetails, BillRow, BillTotal } from "@/components/restaurant/bill-details"
+import { VisitTimePicker } from "@/components/experts/visit-time-picker"
 import { useCart } from "@/components/restaurant/cart-provider"
 import { AddressFormDialog } from "@/components/restaurant/store/address-form-dialog"
 import { SavedAddressPicker } from "@/components/restaurant/store/saved-address-picker"
 import { useGuestLocation } from "@/components/restaurant/store/location"
+import { useItemIcon } from "@/components/restaurant/store/terms-context"
 import { OrderBand } from "@/components/restaurant/store/order-band"
 import { DishTile } from "@/components/restaurant/store/dish-tile"
 import { payWithRazorpay } from "@/components/restaurant/store/razorpay"
@@ -29,7 +31,7 @@ import { rememberOrder } from "@/lib/restaurant/recent-orders"
 import type { SavedAddress } from "@/lib/restaurant/saved-address"
 import { recallCampaign } from "@/lib/share/attribution"
 import { readFulfilmentPref, writeFulfilmentPref } from "@/components/restaurant/store/fulfilment-pref"
-import { type Fulfilment, type OrderSettings, type PaymentMethod, enabledFulfilments } from "@/lib/restaurant/settings"
+import { type Fulfilment, type OrderSettings, type PaymentMethod, atCustomerPlace, enabledFulfilments } from "@/lib/restaurant/settings"
 import { cn } from "@/lib/utils"
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
@@ -40,9 +42,10 @@ const TIP_CHOICES = [10, 20, 30] as const
 const POPULAR_TIP = 20
 const LABEL = "text-[13px] md:text-[15px] font-semibold tracking-[0.16em] text-muted-foreground uppercase"
 
-export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false, shop = false, customer = null }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean; /** A shop (retail) rather than a restaurant: picks the wording. */ shop?: boolean; /** The signed-in customer's own name and 10-digit mobile number, filled in so they need not type them again. */ customer?: { name: string; phone: string } | null }) {
+export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false, shop = false, visits = false, noteHint, customer = null }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean; /** A shop (retail) rather than a restaurant: picks the wording. */ shop?: boolean; /** A professional who comes to the customer: they pick a time, and nothing is delivered. */ visits?: boolean; /** What the note should mention. */ noteHint?: string; /** The signed-in customer's own name and 10-digit mobile number, filled in so they need not type them again. */ customer?: { name: string; phone: string } | null }) {
   const router = useRouter()
   const cart = useCart()
+  const itemIcon = useItemIcon()
   const options = enabledFulfilments(settings)
   const [pending, start] = useTransition()
   const [fulfilment, setFulfilment] = useState<Fulfilment>(options[0] ?? "pickup")
@@ -76,6 +79,9 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   const [code, setCode] = useState("")
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [startsAt, setStartsAt] = useState<number | null>(null)
+  const [timesAsked, setTimesAsked] = useState(0)
+  const toCustomer = atCustomerPlace(fulfilment)
 
   // Whenever a new location arrives (saved from the first screen, found automatically below, or chosen with "Use my
   // current location"), fill in the pincode and address. An address the guest typed themselves is never overwritten.
@@ -97,12 +103,12 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo.location])
 
-  // Picking the location automatically: on delivery, if we do not have a live GPS location yet, ask the phone once.
+  // Picking the location automatically: when the order comes to the guest, if we do not have a live GPS location yet, ask the phone once.
   // The browser shows its own permission prompt; if the guest has already blocked it, nothing pops up and the
   // location bar below explains how to allow it.
   const triedAuto = useRef(false)
   useEffect(() => {
-    if (!geo.ready || fulfilment !== "delivery" || chosen || triedAuto.current) return
+    if (!geo.ready || !toCustomer || chosen || triedAuto.current) return
     if (geo.location && geo.location.source !== "pincode") return
     triedAuto.current = true
     void (async () => {
@@ -145,9 +151,9 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   if (placed)
     return (
       <div role="status" className="grid gap-4 rounded-xl border p-6 text-center">
-        <p className="text-sm md:text-base">Order {placed} is placed. Opening it…</p>
+        <p className="text-sm md:text-base">{visits ? `Booking ${placed} is made.` : `Order ${placed} is placed.`} Opening it…</p>
         <Link href={`/o/${placed}`} className={cn(buttonVariants(), "mx-auto")}>
-          View your order
+          {visits ? "View your booking" : "View your order"}
         </Link>
       </div>
     )
@@ -155,23 +161,23 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   if (cart.count === 0)
     return (
       <div className="grid gap-4 rounded-xl border p-6 text-center">
-        <p className="text-sm md:text-base text-muted-foreground">Your cart is empty.</p>
+        <p className="text-sm md:text-base text-muted-foreground">{visits ? "You have not chosen a service yet." : "Your cart is empty."}</p>
         <Link href="/" className={cn(buttonVariants(), "mx-auto")}>
-          {shop ? "Back to the shop" : "Back to the menu"}
+          {visits ? "See our services" : shop ? "Back to the shop" : "Back to the menu"}
         </Link>
       </div>
     )
 
   const discount = coupon && cart.subtotal >= 0 ? coupon.discount : 0
   const free = settings.freeDeliveryAbove !== null && cart.subtotal - discount >= settings.freeDeliveryAbove
-  const fee = fulfilment === "delivery" && !free ? (quote ? quote.fee : settings.deliveryFee) : 0
+  const fee = toCustomer && !free ? (quote ? quote.fee : settings.deliveryFee) : 0
   const tipRaw = tipChoice === "other" ? Math.floor(Number(tipOther) || 0) : tipChoice
   const tip = fulfilment === "delivery" ? Math.max(0, Math.min(MAX_TIP, tipRaw)) : 0
   const gstOf = new Map(selected.map((d) => [d.id, d.details.gst]))
   const { gst } = orderGst(cart.lines.map((l) => ({ amount: l.price * l.qty, rate: lineGstRate(gstOf.get(l.itemId), settings.gstPercent, gstIncluded) })), discount, gstIncluded)
   const total = cart.subtotal - discount + fee + (gstIncluded ? 0 : gst) + tip
   // What the guest is saving on this order: the coupon, plus the delivery fee when it is waived.
-  const feeWaived = fulfilment === "delivery" && free && settings.deliveryFee > 0
+  const feeWaived = toCustomer && free && settings.deliveryFee > 0
   // What the items were marked down from: for every cart line on offer (a "compare at" price above the selling price), the
   // difference times the quantity. Lines with portions have no single compare-at price, so they add nothing here.
   const dishById = new Map(selected.map((d) => [d.id, d]))
@@ -182,6 +188,8 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   const saved = offerSaved + discount + (feeWaived ? settings.deliveryFee : 0)
   const inCart = new Set(cart.lines.map((l) => l.itemId))
   const suggestions = dishes.filter((d) => d.isAvailable && !inCart.has(d.id)).sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured)).slice(0, 8)
+
+  const showTimes = () => document.getElementById("co-when")?.scrollIntoView({ behavior: "smooth", block: "center" })
 
   function applyCoupon() {
     setErrors((e) => ({ ...e, couponCode: "" }))
@@ -198,6 +206,11 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   }
 
   function submit() {
+    if (visits && startsAt === null) {
+      setErrors({ startsAt: "Pick a date and time." })
+      showTimes()
+      return
+    }
     setErrors({})
     start(async () => {
       const res = await placeOrder({
@@ -208,9 +221,10 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         whatsappOptIn: Boolean(whatsappUpdatesFrom) && whatsappOptIn,
         address: destination.address,
         pincode: destination.pincode,
-        latitude: fulfilment === "delivery" ? destination.lat : null,
-        longitude: fulfilment === "delivery" ? destination.lng : null,
+        latitude: toCustomer ? destination.lat : null,
+        longitude: toCustomer ? destination.lng : null,
         note,
+        startsAt: visits ? startsAt : null,
         couponCode: coupon?.code ?? "",
         campaign: recallCampaign() ?? undefined,
         tip,
@@ -218,7 +232,14 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
       })
       if (!res.ok) {
         setErrors({ [res.field || "form"]: res.error })
-        if (!res.field) toast.error(res.error)
+        // On a long page the field can be out of sight, so a booking's problem is always said aloud too.
+        if (!res.field || visits) toast.error(res.error)
+        if (res.field === "startsAt") {
+          // Someone else took the time: show what is free now.
+          setStartsAt(null)
+          setTimesAsked((n) => n + 1)
+          showTimes()
+        }
         return
       }
       // The order exists from here on. The cart is cleared only after the payment window closes, so the page behind it does not change.
@@ -238,7 +259,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   return (
     // On phones the whole page is a grey canvas of white blocks, like the home screen; from large screens it becomes two columns.
     <div className="-mx-4 flex flex-col gap-3 bg-muted px-3 py-3 sm:-mx-6 sm:px-6 ">
-      <OrderBand
+      {visits ? null : <OrderBand
         options={options}
         fulfilment={fulfilment}
         onPick={(m) => {
@@ -248,27 +269,34 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         origin={origin}
         zoneEta={quote?.etaMinutes ?? null}
         error={errors.fulfilment}
-      />
+      />}
+
+      {visits ? (
+        <section id="co-when" className={cn(CARD, "grid scroll-mt-20 gap-3 order-2")} aria-labelledby="co-when-title">
+          <h2 id="co-when-title" className={LABEL}>Date and time</h2>
+          <VisitTimePicker lines={cart.lines} value={startsAt} onChange={(at) => { setStartsAt(at); setErrors((e) => ({ ...e, startsAt: "" })) }} error={errors.startsAt} refresh={timesAsked} />
+        </section>
+      ) : null}
 
       <div className="contents ">
         <section className={cn(CARD, "grid gap-5 order-3")} aria-labelledby="co-details">
           <h2 id="co-details" className={LABEL}>Your details</h2>
           <FieldGroup>
-            {fulfilment === "delivery" ? (
+            {toCustomer ? (
               <div className="grid gap-2">
                 <SavedAddressPicker signedIn={signedIn} addresses={addresses} selectedId={addressId} onSelect={(id) => { setAddressId(id); setErrors((e) => ({ ...e, address: "", pincode: "" })) }} onAdd={() => setAddingAddress(true)} />
                 {chosen && (errors.address || errors.pincode) ? <p role="alert" className="text-sm md:text-base text-destructive">{errors.address || errors.pincode}</p> : null}
-                {chosen && quote ? <p className="text-sm text-muted-foreground">Delivering to {quote.zoneName}{quote.etaMinutes ? ` · about ${quote.etaMinutes} min` : ""}{quote.minOrder ? ` · minimum order ₹${quote.minOrder}` : ""}</p> : null}
+                {chosen && quote ? <p className="text-sm text-muted-foreground">{visits ? "Visiting" : "Delivering to"} {quote.zoneName}{quote.etaMinutes ? ` · about ${quote.etaMinutes} min` : ""}{quote.minOrder ? ` · minimum order ₹${quote.minOrder}` : ""}</p> : null}
               </div>
             ) : null}
-            {fulfilment === "delivery" && !chosen ? (
+            {toCustomer && !chosen ? (
               <>
                 {/* Where it is going, like the address bar on a delivery app: place in bold, street below, Change on the right. */}
                 <button type="button" disabled={geo.status !== "idle"} onClick={() => geo.setPickerOpen(true)} className="flex items-center gap-3 rounded-xl bg-muted/60 p-3 text-left">
                   <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-6 shrink-0 text-primary" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm md:text-base font-bold">
-                      {geo.status !== "idle" ? "Finding your location…" : geo.location ? (geo.location.source === "gps" ? "Using your live location" : geo.location.source === "map" ? "Your pinned spot" : "Delivering to your pincode") : "Choose where to deliver"}
+                      {geo.status !== "idle" ? "Finding your location…" : geo.location ? (geo.location.source === "gps" ? "Using your live location" : geo.location.source === "map" ? "Your pinned spot" : visits ? "Visiting your pincode" : "Delivering to your pincode") : visits ? "Where should we come?" : "Choose where to deliver"}
                     </span>
                     <span className="block truncate text-xs md:text-sm text-muted-foreground">{geo.location ? ([geo.location.area, geo.location.pincode].filter(Boolean).join(" · ") || "Saved on this device") : "Share your live location or pick a spot on the map"}</span>
                   </span>
@@ -298,10 +326,10 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                 <FieldLabel htmlFor="co-whatsapp" className="font-normal">Send me updates about my orders on WhatsApp from {whatsappUpdatesFrom}. Reply STOP to end them.</FieldLabel>
               </Field>
             ) : null}
-            {fulfilment === "delivery" && !chosen ? (
+            {toCustomer && !chosen ? (
               <>
                 <Field data-invalid={Boolean(errors.address)}>
-                  <FieldLabel htmlFor="co-address">Delivery address</FieldLabel>
+                  <FieldLabel htmlFor="co-address">{visits ? "Address for the visit" : "Delivery address"}</FieldLabel>
                   <Textarea id="co-address" rows={3} value={address} autoComplete="street-address" onChange={(e) => setAddress(e.target.value)} />
                   {errors.address ? <FieldError>{errors.address}</FieldError> : null}
                 </Field>
@@ -309,13 +337,13 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                   <FieldLabel htmlFor="co-pincode">Pincode</FieldLabel>
                   <Input id="co-pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))} />
                   {errors.pincode ? <FieldError>{errors.pincode}</FieldError> : null}
-                  {quote ? <FieldDescription>Delivering to {quote.zoneName}{quote.etaMinutes ? ` · about ${quote.etaMinutes} min` : ""}{quote.minOrder ? ` · minimum order ₹${quote.minOrder}` : ""}</FieldDescription> : null}
+                  {quote ? <FieldDescription>{visits ? "Visiting" : "Delivering to"} {quote.zoneName}{quote.etaMinutes ? ` · about ${quote.etaMinutes} min` : ""}{quote.minOrder ? ` · minimum order ₹${quote.minOrder}` : ""}</FieldDescription> : null}
                 </Field>
               </>
             ) : null}
             <Field>
-              <FieldLabel htmlFor="co-note">{shop ? "Note for the shop (optional)" : "Note for the kitchen (optional)"}</FieldLabel>
-              <Textarea id="co-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+              <FieldLabel htmlFor="co-note">{visits ? "Anything we should know? (optional)" : shop ? "Note for the shop (optional)" : "Note for the kitchen (optional)"}</FieldLabel>
+              <Textarea id="co-note" rows={2} placeholder={noteHint} value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
           </FieldGroup>
         </section>
@@ -324,7 +352,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
       {/* The order: items, things to add, coupon, bill and payment. First on phones, right column on large screens. */}
       <div className="contents ">
         <section className={cn(CARD, "grid gap-3 order-1")}>
-          <h2 id="co-summary" className={LABEL}>Your order</h2>
+          <h2 id="co-summary" className={LABEL}>{visits ? "Your services" : "Your order"}</h2>
           <ul className="divide-y">
             {cart.lines.map((l) => (
               <li key={`${l.itemId}:${l.portion}`} className="flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">
@@ -334,7 +362,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                     <img src={dishById.get(l.itemId)!.imageUrl!} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
                   ) : (
                     <span className="flex size-full items-center justify-center text-muted-foreground/50">
-                      <HugeiconsIcon icon={Restaurant01Icon} strokeWidth={1.5} className="size-6" />
+                      <HugeiconsIcon icon={itemIcon} strokeWidth={1.5} className="size-6" />
                     </span>
                   )}
                 </span>
@@ -427,7 +455,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         </section>
 
         <BillDetails id="co-bill" className={cn(CARD, "order-6")}>
-            <BillRow label="Item total" value={<>{offerSaved > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{rupees(cart.subtotal + offerSaved)}</span> : null}{rupees(cart.subtotal)}</>} />
+            <BillRow label={visits ? "Services total" : "Item total"} value={<>{offerSaved > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{rupees(cart.subtotal + offerSaved)}</span> : null}{rupees(cart.subtotal)}</>} />
             {discount > 0 ? <BillRow label={`Coupon ${coupon?.code}`} value={`−${rupees(discount)}`} tone="success" /> : null}
             {gst > 0 ? <BillRow label={gstIncluded ? "Includes GST" : `GST (${settings.gstPercent}%)`} value={rupees(gst)} /> : null}
             {fulfilment === "delivery" ? (
@@ -436,9 +464,9 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                 value={tip > 0 ? rupees(tip) : <button type="button" onClick={() => document.getElementById("co-tip")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="font-semibold text-info">Add a tip</button>}
               />
             ) : null}
-            {fulfilment === "delivery" ? (
+            {toCustomer ? (
               <BillRow
-                label="Delivery fee"
+                label={visits ? "Visit charge" : "Delivery fee"}
                 value={fee === 0 ? <>{settings.deliveryFee > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{rupees(settings.deliveryFee)}</span> : null}<span className="font-semibold text-success">FREE</span></> : rupees(fee)}
               />
             ) : null}
@@ -459,14 +487,18 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
               >
                 <span className="grid gap-0.5">
                   <span className="flex items-center gap-2 font-bold">
-                    {m === "online" ? "Pay online" : fulfilment === "delivery" ? "Cash on delivery" : shop ? "Pay at the shop" : "Pay at the restaurant"}
+                    {m === "online" ? (visits ? "Pay now" : "Pay online") : visits ? "Pay after the service" : fulfilment === "delivery" ? "Cash on delivery" : shop ? "Pay at the shop" : "Pay at the restaurant"}
                     {m === "online" ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] md:text-xs font-semibold text-primary">Recommended</span> : null}
                   </span>
-                  <span className="text-xs md:text-sm text-muted-foreground">{m === "online" ? "UPI, cards and netbanking, securely through Razorpay." : "Pay with cash or UPI when you receive your order."}</span>
+                  <span className="text-xs md:text-sm text-muted-foreground">{m === "online" ? "UPI, cards and netbanking, securely through Razorpay." : visits ? "Pay with cash or UPI once the work is done." : "Pay with cash or UPI when you receive your order."}</span>
                 </span>
               </button>
             ))}
           </section>
+        ) : visits && payment === "cod" ? (
+          <p id="co-payment" className={cn(CARD, "order-7 scroll-mt-20 text-sm md:text-base")}>
+            <span className="font-bold">Pay after the service.</span> <span className="text-muted-foreground">Cash or UPI, once the work is done.</span>
+          </p>
         ) : null}
 
         {testPayments && payment === "online" ? (
@@ -490,7 +522,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
               <span>
                 <span className="opacity-80">You saved </span>
                 <span className="font-bold">{rupees(saved)}</span>
-                <span className="opacity-80"> on this order</span>
+                <span className="opacity-80"> on this {visits ? "booking" : "order"}</span>
               </span>
             ) : (
               <span>
@@ -501,7 +533,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
             )}
           </div>
           <Button type="button" size="lg" disabled={pending} onClick={submit} className="h-14 rounded-full bg-info text-lg md:text-xl font-semibold text-background hover:bg-info/90">
-            {pending ? (payment === "online" ? "Opening payment..." : "Placing order...") : payment === "online" ? `Pay | ${rupees(total)}` : `Place order | ${rupees(total)}`}
+            {pending ? (payment === "online" ? "Opening payment..." : visits ? "Booking..." : "Placing order...") : `${payment === "online" ? (visits ? "Pay and book" : "Pay") : visits ? "Book now" : "Place order"} | ${rupees(total)}`}
           </Button>
         </div>
       </div>
