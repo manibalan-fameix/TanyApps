@@ -12,7 +12,7 @@ export const expertSettings = pgTable("expert_settings", {
   /** The private calendar link the owner adds to Google or Apple Calendar: its hash, to check a request, and the encrypted link itself, to show again. */
   feedTokenHash: text("feed_token_hash").unique(),
   feedTokenEnc: text("feed_token_enc"),
-  /** The owner's own calendar, read to find when they are busy. Encrypted: anyone holding this address can read the calendar. */
+  /** The owner's own calendar, read to find when they are busy: a secret address, or a Google connection (lib/experts/google.ts). Encrypted: either one opens the calendar. */
   busyUrlEnc: text("busy_url_enc"),
   /** When that calendar is busy, as [start, end] pairs in epoch milliseconds. Times only: titles, places and guests are never kept. */
   busy: jsonb("busy").$type<[number, number][]>().notNull().default([]),

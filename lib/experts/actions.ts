@@ -10,6 +10,7 @@ import { industrySession } from "../core/guards"
 import { rateLimit } from "../core/rate-limit"
 import { orders } from "../db/schema"
 import { scopedDb } from "../db/scoped"
+import { syncBookings, syncBookingsSoon } from "./google-sync"
 import { bookingRulesSchema } from "./settings"
 import { istMidnight, istMoment } from "./slots"
 import { blockTime, connectCalendar, disconnectCalendar, moveVisit, newFeedToken, saveBookingRules, syncCalendar, unblockTime } from "./store"
@@ -62,7 +63,10 @@ export async function syncLinkedCalendar(): Promise<Result> {
   if (!s) return denied
   if (!(await rateLimit(`calendar-sync:${s.dealer.id}`, 20, 10 * 60_000))) return tooMany
   const now = await syncCalendar(s.dealer.id)
+  let sent = true
+  if (now.google && !now.error) await syncBookings(s.dealer.id).catch(() => void (sent = false))
   refresh()
+  if (!sent) return { ok: false, error: "We could not send your bookings to Google. Please try again." }
   return now.error ? { ok: false, error: now.error } : { ok: true }
 }
 
@@ -81,7 +85,10 @@ export async function blockCalendarTime(input: unknown): Promise<{ ok: true; boo
   if (first === null) return { ok: false, error: allDay ? "Pick a date." : "Pick a date and a start time." }
   if (last === null) return { ok: false, error: allDay ? "Pick the last day." : "Pick an end time." }
   const res = await blockTime(s.dealer.id, allDay ? istMidnight(date) : first, allDay ? last + 86_400_000 : last, note)
-  if (res.ok) refresh()
+  if (res.ok) {
+    syncBookingsSoon(s.dealer.id)
+    refresh()
+  }
   return res
 }
 
@@ -90,6 +97,7 @@ export async function unblockCalendarTime(id: string): Promise<Result> {
   if (!s) return denied
   if (!z.string().uuid().safeParse(id).success) return { ok: false, error: "That block no longer exists." }
   await unblockTime(s.dealer.id, id)
+  syncBookingsSoon(s.dealer.id)
   refresh()
   return { ok: true }
 }
@@ -107,6 +115,7 @@ export async function rescheduleBooking(orderId: string, date: string, time: str
   if (!["new", "confirmed"].includes(order.status)) return { ok: false, error: "Only a booking that has not started can be moved." }
   const moved = await moveVisit(s.dealer.id, orderId, at)
   if (!moved.ok) return moved
+  syncBookingsSoon(s.dealer.id)
   await audit(db, { actorType: "user", actorId: s.userId, action: "booking.rescheduled", entity: "order", entityId: orderId, diff: { startsAt: moved.visit.startsAt.toISOString() } })
   refresh()
   revalidatePath(`/orders/${orderId}`)

@@ -11,7 +11,7 @@ export const metadata = { title: "Terms of Service | " + copy.brand.name }
 export default function Page() {
   return (
     <TextPage title="Terms of Service" updated="27 November 2026">
-      <p>{copy.brand.name} is run by {company.legalName}, {company.address} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). By using {copy.brand.name} you agree to these terms.</p>
+      <p>These terms are between you and {company.legalName}, {company.address} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). By using {copy.brand.name} you agree to them.</p>
       <h2>The service</h2>
       <p>{copy.brand.name} is subscription software that lets businesses publish a web page and manage enquiries, orders and bookings. It is not a party to any sale between a business and its customer. Each business is responsible for what it sells and for holding the licences its trade requires.</p>
       <h2>Your account</h2>

@@ -6,6 +6,7 @@ import { safeErrorMessage } from "../core/safe-error"
 import { menuItems, orders, stockAdjustments } from "../db/schema"
 import { scopedDb, scopedTransaction, type ScopedDb } from "../db/scoped"
 import { pincodeCentre } from "../core/geo/geocode"
+import { syncBookingsSoon } from "../experts/google-sync"
 import { bookingRules } from "../experts/store"
 import { dealerServiceArea } from "../tenant/settings"
 import { checkRadius, readServiceArea } from "./service-area"
@@ -90,6 +91,8 @@ export async function runStockBot(dealerId: string, code: string): Promise<void>
     countMetric("order_auto_confirm_failed")
     console.error(`stock bot failed: ${safeErrorMessage(error)}`)
   }
+  // A new booking shows in the owner's Google Calendar, confirmed or not.
+  syncBookingsSoon(dealerId)
 }
 
 /** For the order page: why a still-new order is waiting. Computed live, so it clears once inventory is fixed. */

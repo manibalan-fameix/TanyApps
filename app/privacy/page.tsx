@@ -8,8 +8,8 @@ export const metadata = { title: "Privacy Policy | " + copy.brand.name }
 
 export default function Page() {
   return (
-    <TextPage title="Privacy Policy" updated="11 December 2026">
-      <p>{copy.brand.name} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is run by {company.legalName} and lets businesses in India publish a web page and manage enquiries, orders and bookings. This policy explains what we collect and why.</p>
+    <TextPage title="Privacy Policy" updated="17 December 2026">
+      <p>{copy.brand.name} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) lets businesses in India publish a web page and manage enquiries, orders and bookings. This policy explains what we collect and why.</p>
       <h2>What we collect</h2>
       <p><strong>Business owners and staff:</strong> your name, email address or mobile number, and profile picture from sign-in; your business name, city, address and phone number; billing and payout details; and what you list, including photos, videos, prices and vehicle registration details.</p>
       <p><strong>Customers of a business:</strong> what you submit on its page, such as your name, phone number, address, messages, and details of an enquiry, order or booking. For deliveries and rides we may also process location, including the live location of a delivery rider or driver during a trip.</p>
@@ -26,11 +26,19 @@ export default function Page() {
       <h2>Cookies and browser storage</h2>
       <p>We use cookies to keep you signed in and remember choices such as the business or language you selected. Your browser also stores items such as your cart, favourites and chosen location so that pages work. We do not use advertising cookies. Sign-in, payment and map providers may set their own cookies.</p>
       <h2>Google sign-in</h2>
-      <p>We use Google only to verify who you are. We receive your name, email address and profile picture, and nothing else from your Google account.</p>
+      <p>When you sign in with Google, we use it only to verify who you are. Signing in gives us your name, email address and profile picture, and nothing else from your Google account. Connecting a Google Calendar is separate and optional, and is explained below.</p>
+      <h2>Google Calendar</h2>
+      <p>A business that takes bookings can choose to connect its owner&rsquo;s Google Calendar. This is for the business only: customers are never asked to connect a calendar.</p>
+      <p><strong>What we read:</strong> the times your main calendar is busy, so that customers cannot book them. Google does not show us the titles, places, guests or notes of your events. We keep only the start and end of each busy time, the email address of the Google account, and an access key, which we store encrypted.</p>
+      <p><strong>What we add:</strong> a separate calendar in your Google account for your {copy.brand.name} bookings. Each booking shows the service, the customer&rsquo;s name, phone number, address, map location and note, and the amount and whether it is paid. Times you block in {copy.brand.name} are added too. We change only this calendar, never your other calendars or events.</p>
+      <p><strong>How we use it:</strong> only to prevent double bookings and to show you your bookings. We do not sell this data, use it for advertising or use it to train AI models. {copy.brand.name}&rsquo;s use and transfer of information received from Google APIs to any other app will adhere to the <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+      <p><strong>How to stop:</strong> press Disconnect in your calendar settings in {copy.brand.name}. We then delete the saved busy times and access key, and remove the bookings calendar from your Google account. Your bookings stay in {copy.brand.name}. You can also remove our access in your <a className="underline" href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account settings</a>. If you do that first, or Google cannot be reached when you disconnect, the bookings calendar may stay in your account until you delete it there.</p>
+      <h2>Other calendar links</h2>
+      <p>A business can instead paste the secret address of a Google, Apple or Outlook calendar. That address gives us the whole calendar, but we save only the busy times and the address itself, encrypted. A business can also create a private link that shows its bookings, with customer details, in its own calendar app. Anyone who has that link can see them, so the business must keep it private and can replace it at any time.</p>
       <h2>Facebook sign-in</h2>
       <p>If you choose Facebook, we use it only to verify who you are. We receive your name, email address (if your account has one) and profile picture, and nothing else from your Facebook account. We do not post to Facebook or read your friends, photos or activity. To remove the connection, see our <Link className="underline" href="/data-deletion">data deletion instructions</Link>.</p>
       <h2>Who processes your data</h2>
-      <p>We use Cloudflare (hosting and file storage), Neon (database) and Google (including Firebase) and Meta (sign-in), Google Maps and OpenStreetMap services (maps and addresses), Google Gemini (AI) and our payment gateway (payments). Car photos and chat messages may be sent to Google&rsquo;s Gemini API to read plates, write descriptions and answer buyer questions. These providers receive the data needed for their service and handle it under their own terms. We may also disclose data when the law requires it.</p>
+      <p>We use Cloudflare (hosting and file storage), Neon (database) and Google (including Firebase) and Meta (sign-in), Google Calendar (for a business that connects it), Google Maps and OpenStreetMap services (maps and addresses), Google Gemini (AI) and our payment gateway (payments). Car photos and chat messages may be sent to Google&rsquo;s Gemini API to read plates, write descriptions and answer buyer questions. These providers receive the data needed for their service and handle it under their own terms. We may also disclose data when the law requires it.</p>
       <h2>Security</h2>
       <p>Our site uses encrypted (HTTPS) connections, and access to account data is limited by sign-in. No online service can promise complete security.</p>
       <h2>Retention and your rights</h2>

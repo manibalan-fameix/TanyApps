@@ -7,7 +7,8 @@ import { scopedDb, type ScopedDb } from "../db/scoped"
 import { hashRiderToken, newRiderToken } from "../core/tracking/fix"
 import type { BusinessHours } from "../hours"
 import { calendarAddress, joinSpans } from "./calendar"
-import { fetchBusy } from "./busy"
+import { type BusyResult, fetchBusy } from "./busy"
+import { type GoogleLink, accessEnded, createBookingsCalendar, deleteBookingsCalendar, googleAccess, googleBusy, googleCalendarConfig, packGoogle, revokeGoogle, unpackGoogle } from "./google"
 import { type BookingRules, readBookingRules } from "./settings"
 import { type DaySlots, type SlotInput, type Span, bookableDays, isBookable } from "./slots"
 
@@ -65,11 +66,12 @@ const BUSY_WINDOW = 95 * DAY
 /** A failed read is not tried again on every visitor's request. */
 const RETRY_AFTER = MINUTE
 
-export type LinkedCalendar = { connected: boolean; checkedAt: Date | null; error: string | null }
+export type LinkedCalendar = { connected: boolean; /** The Google account, when connected with Google rather than by a secret address. */ google: string | null; checkedAt: Date | null; error: string | null }
 
 export async function linkedCalendar(dealerId: string): Promise<LinkedCalendar> {
   const row = await settingsRow(dealerId)
-  return { connected: Boolean(row?.busyUrlEnc), checkedAt: row?.busyCheckedAt ?? null, error: row?.busyError ?? null }
+  const link = linkOf(dealerId, row)
+  return { connected: Boolean(row?.busyUrlEnc), google: link ? link.email || "Google" : null, checkedAt: row?.busyCheckedAt ?? null, error: row?.busyError ?? null }
 }
 
 /** Connects a calendar by its secret address, after proving it can be read. */
@@ -82,16 +84,64 @@ export async function connectCalendar(dealerId: string, input: string, now = Dat
   return { ok: true }
 }
 
-export const disconnectCalendar = (dealerId: string) => patch(dealerId, { busyUrlEnc: null, busy: [], busyCheckedAt: null, busyError: null })
+/** Forgets the calendar. With Google, Tany's bookings calendar is removed there too, and Tany's access is given up. */
+export async function disconnectCalendar(dealerId: string): Promise<void> {
+  const link = await googleLink(dealerId)
+  await patch(dealerId, { busyUrlEnc: null, busy: [], busyCheckedAt: null, busyError: null })
+  const config = googleCalendarConfig()
+  if (!link || !config) return
+  // Google being slow or down, or access already removed there, never keeps the owner connected.
+  await googleAccess(config, link.refreshToken).then((access) => deleteBookingsCalendar(access, link.calendarId)).catch(() => {})
+  await revokeGoogle(link.refreshToken).catch(() => {})
+}
+
+function linkOf(dealerId: string, row: Row | null): GoogleLink | null {
+  if (!row?.busyUrlEnc) return null
+  try {
+    return unpackGoogle(decrypt(row.busyUrlEnc, dealerId))
+  } catch {
+    return null // unreadable (a changed key): the owner connects again
+  }
+}
+
+export const googleLink = async (dealerId: string): Promise<GoogleLink | null> => linkOf(dealerId, await settingsRow(dealerId))
+export const saveGoogleLink = (dealerId: string, link: GoogleLink) => patch(dealerId, { busyUrlEnc: encrypt(packGoogle(link), dealerId) })
+
+/** Connects the Google account the owner picked: reads when it is busy, and makes the calendar their bookings go to. */
+export async function connectGoogle(dealerId: string, account: { refreshToken: string; accessToken: string; email: string; name: string }, now = Date.now()): Promise<void> {
+  const before = await googleLink(dealerId)
+  const busy = joinSpans(await googleBusy(account.accessToken, now - DAY, now + BUSY_WINDOW)).map(([a, b]): [number, number] => [a, b])
+  // The same account again keeps its calendar. Another account gets its own, and the old one is cleared below.
+  const same = before !== null && before.email !== "" && before.email === account.email
+  const calendarId = same ? before.calendarId : await createBookingsCalendar(account.accessToken, account.name)
+  const link: GoogleLink = { refreshToken: account.refreshToken, email: account.email, calendarId, name: account.name }
+  await patch(dealerId, { busyUrlEnc: encrypt(packGoogle(link), dealerId), busy, busyCheckedAt: new Date(now), busyError: null })
+  const config = googleCalendarConfig()
+  if (!before || same || !config) return
+  await googleAccess(config, before.refreshToken).then((access) => deleteBookingsCalendar(access, before.calendarId)).catch(() => {})
+  if (before.email) await revokeGoogle(before.refreshToken).catch(() => {})
+}
+
+async function readGoogleBusy(link: GoogleLink, from: number, to: number): Promise<BusyResult> {
+  const config = googleCalendarConfig()
+  if (!config) return { ok: false, error: "Google Calendar is not available right now." }
+  try {
+    return { ok: true, busy: joinSpans(await googleBusy(await googleAccess(config, link.refreshToken), from, to)).map(([a, b]) => [a, b]) }
+  } catch (e) {
+    return { ok: false, error: accessEnded(e) ? "Google ended the connection. Connect your Google Calendar again." : "We could not reach Google Calendar. We will try again shortly." }
+  }
+}
 
 /** The owner's busy times, read again when older than `maxAge`. When that fails the last good times are used. */
 async function linkedBusy(dealerId: string, row: Row | null, maxAge: number, now: number): Promise<Span[]> {
   if (!row?.busyUrlEnc) return []
   const age = now - (row.busyCheckedAt?.getTime() ?? 0)
   if (age < (row.busyError ? Math.max(RETRY_AFTER, maxAge) : maxAge)) return row.busy
-  let read: Awaited<ReturnType<typeof fetchBusy>>
+  let read: BusyResult
   try {
-    read = await fetchBusy(decrypt(row.busyUrlEnc, dealerId), now - DAY, now + BUSY_WINDOW)
+    const kept = decrypt(row.busyUrlEnc, dealerId)
+    const link = unpackGoogle(kept)
+    read = await (link ? readGoogleBusy(link, now - DAY, now + BUSY_WINDOW) : fetchBusy(kept, now - DAY, now + BUSY_WINDOW))
   } catch {
     read = { ok: false, error: "Connect your calendar again." }
   }
