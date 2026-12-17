@@ -7,10 +7,11 @@ import { cache } from "react"
 import { banners, coupons, deliveryZones, menuCategories, menuItems, reviews } from "../db/schema"
 import { scopedDb } from "../db/scoped"
 import type { DealerProfile } from "../tenant/dealer"
+import { takesVisits } from "../verticals"
 import { MAX_BANNERS, type StoreBanner, readTone } from "./banners"
 import { readHomepage } from "./homepage"
 import { readProfile } from "./profile"
-import { readServiceArea } from "./service-area"
+import { publicServiceArea, readServiceArea } from "./service-area"
 import { enabledFulfilments, paymentOptions, readOrderSettings } from "./settings"
 import { expireUnpaidOrders, onlinePaymentsAvailable, usingTestKeys } from "./payments"
 import { getBrandRazorpayKeyId } from "../tenant/payment-gateway"
@@ -76,7 +77,7 @@ export const loadStorefront = cache(async (dealer: DealerProfile) => {
     rating: average === null ? null : { value: Math.round(average * 10) / 10, count: reviewRows.length },
     settings,
     /** Where the restaurant is and how far it delivers, for directions and the checkout. */
-    serviceArea: readServiceArea(dealer.serviceArea),
+    serviceArea: publicServiceArea(readServiceArea(dealer.serviceArea), takesVisits(dealer.industry)),
     /** What a guest can choose at checkout right now. */
     paymentMethods: paymentOptions(settings, onlinePaymentsAvailable(dealer, brandKeyId)),
     /** Razorpay test keys are in use: no real money moves, and the checkout shows how to complete a test payment. */

@@ -112,3 +112,14 @@ Choices made without asking, newest first within each phase. Reverse any of them
 - A brand knows its own secrets, so its signature alone never confirms a payment: Razorpay is asked whether the brand's account holds that payment for that order.
 - Each brand has its own webhook, /api/webhooks/razorpay/<business id>, limited to that business's orders.
 - Disconnecting or replacing the account leaves payments already taken there out of reach: their refunds fail and go to a person.
+
+## TanyExpert
+
+- Shares the ordering engine with TanyEats and TanyRetail (industry `experts`). A service is a `menu_items` row with `details.durationMinutes`; a booking is an `orders` row with `fulfilment = "visit"` plus one row in `appointments`. A row there with no order is time the owner blocked.
+- Two bookings can never hold the same time: the database refuses it (`appointments_no_overlap_ex`), so it also holds when many people book at once. Cancelling gives the time back.
+- Calendar, both ways, without a Google login: the owner subscribes to a private link in their calendar app, and pastes their calendar's secret iCal address so that their own events block bookings. Only busy times are stored. Google decides how often it re-reads the private link, which can take hours. Writing to Google Calendar at once would need Google's approval of our app.
+- The secret address may only point at Google, Apple or Outlook, over https, and redirects are checked again, because the server fetches it.
+- Bookings are confirmed automatically by default. If the distance could not be checked (the map service did not answer), the booking waits for the owner.
+- A professional often works from home, so their public page gets only a rough spot (about 1 km) and the range, never the saved address or directions.
+- Prices include GST, and GST starts at 0.
+- Migration 0058 adds the `experts` industry and needs the `btree_gist` extension, which a database owner can create. Apply it before anyone can sign up for TanyExpert; the shops' scheduled jobs work with or without it.

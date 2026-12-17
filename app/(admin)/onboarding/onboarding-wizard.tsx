@@ -7,6 +7,17 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
   Add01Icon,
   AiMagicIcon,
+  Book02Icon,
+  BrushCleaningIcon,
+  Camera01Icon,
+  Dumbbell01Icon,
+  FlowerIcon,
+  PaintBrush01Icon,
+  PawPrintIcon,
+  Plug01Icon,
+  Settings01Icon,
+  UserIcon,
+  Wrench01Icon,
   GridViewIcon,
   HammerIcon,
   Notebook01Icon,
@@ -69,7 +80,7 @@ import { PhoneVerify } from "@/components/onboarding/phone-verify"
 import { RestaurantPreview } from "@/components/onboarding/restaurant-preview"
 import { CabsPreview } from "@/components/onboarding/cabs-preview"
 import { RetailPreview } from "@/components/onboarding/retail-preview"
-import { getRetailType, retailTypeList, type RetailTypeKey } from "@/lib/verticals/retail-types"
+import { type BusinessTypeKey, businessTypesFor, getBusinessType } from "@/lib/verticals/business-types"
 import { type IndustryKey, getIndustry } from "@/lib/industries"
 import type { FirebaseWebConfig } from "@/lib/firebase/client"
 import { PaymentGatewayFields, type GatewayForm } from "@/components/settings/payment-gateway-fields"
@@ -87,8 +98,8 @@ import {
 
 import { type SlugStatus, checkSlug, createDealership } from "./actions"
 
-/** An icon for each kind of shop on the picker cards. */
-const RETAIL_TYPE_ICON: Record<RetailTypeKey, IconSvgElement> = {
+/** An icon for each kind of shop and professional on the picker cards. */
+const TYPE_ICON: Record<BusinessTypeKey, IconSvgElement> = {
   grocery: ShoppingBasket01Icon,
   supermarket: Store01Icon,
   textile: Shirt01Icon,
@@ -96,12 +107,23 @@ const RETAIL_TYPE_ICON: Record<RetailTypeKey, IconSvgElement> = {
   electronics: SmartPhone01Icon,
   stationery: Notebook01Icon,
   general: Package01Icon,
+  pet_care: PawPrintIcon,
+  beauty: PaintBrush01Icon,
+  mehandi: FlowerIcon,
+  plumbing: Wrench01Icon,
+  electrical: Plug01Icon,
+  appliance: Settings01Icon,
+  cleaning: BrushCleaningIcon,
+  fitness: Dumbbell01Icon,
+  tutor: Book02Icon,
+  photography: Camera01Icon,
+  expert: UserIcon,
 }
 
 type Stage = "explore" | "type" | "business" | "contact" | "brand" | "payments" | "plan"
 const STAGE_TITLE: Record<Stage, string> = {
   explore: "Explore your app",
-  type: "Your kind of shop",
+  type: "Your kind of business",
   business: "Your business",
   contact: "Contact details",
   brand: "Make it yours",
@@ -110,9 +132,9 @@ const STAGE_TITLE: Record<Stage, string> = {
 }
 /** Where an owner without a payment gateway opens a Razorpay account. */
 const RAZORPAY_SIGNUP_URL = "https://dashboard.razorpay.com/signup"
-/** The steps for an industry. Retail asks what kind of shop it is on its own step, before the name. */
+/** The steps for an industry. Shops and professionals say what kind they are on their own step, before the name. */
 const stagesFor = (industry: IndustryKey | null): Stage[] =>
-  industry === "retail"
+  businessTypesFor(industry)
     ? ["explore", "type", "business", "contact", "brand", "payments", "plan"]
     : ["explore", "business", "contact", "brand", "payments", "plan"]
 const CITY_SUGGESTIONS = [
@@ -167,9 +189,10 @@ export function OnboardingWizard({
   const compact = useIsCompact()
   const [industry, setIndustry] = useState<IndustryKey | null>(initialIndustry ?? null)
   const ind = getIndustry(industry ?? "motors")
-  // Retail only: what kind of shop this is. It sets the words, sample products and starter categories.
-  const [businessType, setBusinessType] = useState<RetailTypeKey | null>(null)
-  const retailType = industry === "retail" && businessType ? getRetailType(businessType) : null
+  // Shops and professionals only: which kind this is. It sets the words, sample products and starter categories.
+  const [businessType, setBusinessType] = useState<BusinessTypeKey | null>(null)
+  const businessTypes = businessTypesFor(industry)
+  const typeInfo = businessTypes && businessType ? getBusinessType(industry, businessType) : null
   const stages = stagesFor(industry)
   const stage: Stage = stages[step] ?? "plan"
 
@@ -243,7 +266,7 @@ export function OnboardingWizard({
 
   const draft: OnboardDraft = {
     industry: industry ?? "motors",
-    businessType: industry === "retail" ? (businessType ?? undefined) : undefined,
+    businessType: businessTypes?.some((t) => t.key === businessType) ? (businessType ?? undefined) : undefined,
     displayName,
     slug,
     city,
@@ -585,7 +608,7 @@ export function OnboardingWizard({
                   "What kind of business do you run?"
                 )
               ) : stage === "type" ? (
-                "What kind of shop do you run?"
+                industry === "experts" ? "What kind of work do you do?" : "What kind of shop do you run?"
               ) : stage === "business" ? (
                 `Set up your ${ind.pageNoun}`
               ) : (
@@ -599,7 +622,9 @@ export function OnboardingWizard({
               )}
             >
               {stage === "type" &&
-                "We use this to set up your categories, units and wording. You can add anything else later."}
+                (industry === "experts"
+                  ? "We use this to set up your service categories and wording. You can add anything else later."
+                  : "We use this to set up your categories, units and wording. You can add anything else later.")}
               {stage === "business" &&
                 `This is what ${ind.customerNoun} will see. You can change it any time.`}
               {stage === "contact" &&
@@ -681,11 +706,11 @@ export function OnboardingWizard({
 
             {stage === "type" && (
               <>
-                {industry === "retail" ? (
+                {businessTypes ? (
                   <div className="grid gap-2">
-                    <Label id="business-type-label" className="sr-only">What kind of shop do you run?</Label>
+                    <Label id="business-type-label" className="sr-only">{industry === "experts" ? "What kind of work do you do?" : "What kind of shop do you run?"}</Label>
                     <div role="radiogroup" aria-labelledby="business-type-label" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {retailTypeList.map((t) => (
+                      {businessTypes.map((t) => (
                         <button
                           key={t.key}
                           type="button"
@@ -707,7 +732,7 @@ export function OnboardingWizard({
                               businessType === t.key && "bg-primary text-primary-foreground"
                             )}
                           >
-                            <HugeiconsIcon icon={RETAIL_TYPE_ICON[t.key]} strokeWidth={1.75} className="size-5" />
+                            <HugeiconsIcon icon={TYPE_ICON[t.key]} strokeWidth={1.75} className="size-5" />
                           </span>
                           <span className="flex min-w-0 flex-col gap-1">
                             <span className="font-medium">{t.label}</span>
@@ -729,7 +754,7 @@ export function OnboardingWizard({
                   <Input
                     id="displayName"
                     value={displayName}
-                    placeholder={retailType?.namePlaceholder ?? ind.namePlaceholder}
+                    placeholder={typeInfo?.namePlaceholder ?? ind.namePlaceholder}
                     autoFocus
                     autoComplete="organization"
                     onChange={(e) => {
@@ -1443,8 +1468,8 @@ function IndustryPreview({
 }) {
   return industry === "restaurants" ? (
     <RestaurantPreview {...props} />
-  ) : industry === "retail" ? (
-    <RetailPreview {...props} businessType={businessType} />
+  ) : businessTypesFor(industry) ? (
+    <RetailPreview {...props} industry={industry} businessType={businessType} />
   ) : industry === "cabs" ? (
     <CabsPreview {...props} />
   ) : (

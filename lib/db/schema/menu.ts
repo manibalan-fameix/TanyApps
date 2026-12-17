@@ -27,6 +27,8 @@ export type MenuItemDetails = {
   shelfLife?: string
   origin?: string
   unit?: string
+  /** TanyExpert: how long one of this service takes, in minutes. */
+  durationMinutes?: number
   /** Added from the shop's billing software without a selling price: kept hidden, and published by the sync once it has one. */
   awaitingPrice?: boolean
 }

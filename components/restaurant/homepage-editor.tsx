@@ -37,7 +37,7 @@ const DESKTOP_WIDTH = 1280
 const PHONE_WIDTH = 390
 
 /** Edits the store's home page, section by section in the order customers see them, beside a live preview of the real page. */
-export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, categories, products }: { initial: Homepage; owner: boolean; itemsNoun: string; bannersShowing: number; categories: Category[]; products: Product[] }) {
+export function HomepageEditor({ initial, owner, visits = false, itemsNoun, bannersShowing, categories, products }: { initial: Homepage; owner: boolean; /** A professional who visits customers: nothing is delivered. */ visits?: boolean; itemsNoun: string; bannersShowing: number; categories: Category[]; products: Product[] }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [saved, setSaved] = useState(initial)
@@ -150,7 +150,7 @@ export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, cate
       <div className="flex flex-col gap-3">
         {owner ? null : <p className="text-sm text-muted-foreground">Only the owner can change the home page.</p>}
         <div className="card-surface p-3 text-sm">
-          <p className="font-medium">Header and delivery bar</p>
+          <p className="font-medium">{visits ? "Header" : "Header and delivery bar"}</p>
           <p className="mt-1 text-muted-foreground">
             Always at the top.{" "}
             <Link href="/settings/business" className={LINK}>
@@ -162,7 +162,7 @@ export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, cate
             </Link>
             {" · "}
             <Link href="/settings/ordering" className={LINK}>
-              Delivery and pickup
+              {visits ? "Payments and charges" : "Delivery and pickup"}
             </Link>
           </p>
         </div>

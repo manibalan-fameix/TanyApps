@@ -243,12 +243,13 @@ function RatingBox({ heading, thanks, media = false, onSubmit }: { heading: stri
 
 /** A review of one completed order. */
 export function ReviewForm({ code, media = false }: { code: string; media?: boolean }) {
-  return <RatingBox heading="How was your order?" thanks="Thanks for your review!" media={media} onSubmit={(v) => submitReview({ code, ...v })} />
+  return <RatingBox heading={useStoreTerms().visits ? "How was the service?" : "How was your order?"} thanks="Thanks for your review!" media={media} onSubmit={(v) => submitReview({ code, ...v })} />
 }
 
 /** A review of the shop itself, from the Reviews tab. Held for the owner's approval. */
 export function ShopReviewForm() {
-  return <RatingBox heading="Rate this shop" thanks="Thanks! Your review will show once the shop approves it." media onSubmit={(v) => submitShopReview(v)} />
+  const { visits } = useStoreTerms()
+  return <RatingBox heading={visits ? "Rate our service" : "Rate this shop"} thanks={visits ? "Thanks! Your review will show once it is approved." : "Thanks! Your review will show once the shop approves it."} media onSubmit={(v) => submitShopReview(v)} />
 }
 
 /** Ask for a table: who, how many, when. The restaurant calls back to confirm. */

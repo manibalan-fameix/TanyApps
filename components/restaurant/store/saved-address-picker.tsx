@@ -8,12 +8,12 @@ import { cn } from "@/lib/utils"
  * At checkout and on the monthly list: which saved address to deliver to. `selectedId` is null when delivering somewhere
  * else, and the screen then shows its own address boxes.
  */
-export function SavedAddressPicker({ signedIn, addresses, selectedId, onSelect, onAdd, otherDetail = "Type an address for this order only" }: { signedIn: boolean; addresses: SavedAddress[]; selectedId: string | null; onSelect: (id: string | null) => void; onAdd: () => void; otherDetail?: string }) {
+export function SavedAddressPicker({ signedIn, addresses, selectedId, onSelect, onAdd, otherDetail = "Type an address for this time only" }: { signedIn: boolean; addresses: SavedAddress[]; selectedId: string | null; onSelect: (id: string | null) => void; onAdd: () => void; otherDetail?: string }) {
   if (!signedIn)
     return (
       <p className="text-sm text-muted-foreground">
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- API route that redirects to another host; <Link> cannot follow it */}
-        <a href="/api/t/auth/start?next=%2Fcheckout" className="font-semibold text-info">Sign in</a> to use and save your delivery addresses.
+        <a href="/api/t/auth/start?next=%2Fcheckout" className="font-semibold text-info">Sign in</a> to use and save your addresses.
       </p>
     )
 

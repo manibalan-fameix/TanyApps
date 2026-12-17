@@ -15,7 +15,7 @@ import { storeLogo } from "@/lib/dealers/logo"
 import { parseGatewayInput } from "@/lib/core/payments/gateway-profiles"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { BrokenLinkError, recommendProduct } from "@/lib/ai/recommend-product"
-import type { ProductKey } from "@/lib/products"
+import { type ProductKey, productForIndustry } from "@/lib/products"
 import { createDealerForOwner, isSlugTaken } from "@/lib/tenant/create-dealer"
 import { saveDealerPaymentGateway } from "@/lib/tenant/payment-gateway"
 import { canCreateVertical } from "@/lib/verticals"
@@ -67,7 +67,7 @@ export async function verifyDealerPhone(
     ok: true,
     phone: identity.phone.replace(/\D/g, "").slice(-10),
     notice: product
-      ? `This number is already associated with ${product}. You can continue setting up your Tany${industry === "cabs" ? "Cabs" : industry === "motors" ? "Motos" : industry === "retail" ? "Retail" : "Eats"} account.`
+      ? `This number is already associated with ${product}. You can continue setting up your ${productForIndustry(industry).name} account.`
       : undefined,
   }
 }

@@ -15,14 +15,14 @@ import type { FirebaseWebConfig } from "@/lib/firebase/client"
 import { resizeToPng } from "@/lib/image/resize"
 import { toast } from "@/lib/toast"
 import type { IndustryKey } from "@/lib/verticals/keys"
-import { retailTypeList, type RetailTypeKey } from "@/lib/verticals/retail-types"
+import { type BusinessTypeKey, businessTypesFor } from "@/lib/verticals/business-types"
 
 export type BusinessDetails = {
   displayName: string
   city: string
   /** 10 digits, or "". */
   phone: string
-  businessType: RetailTypeKey | null
+  businessType: BusinessTypeKey | null
   logoUrl: string | null
 }
 
@@ -61,7 +61,8 @@ export function BusinessDetailsForm({
   const [logo, setLogo] = useState<string | null | undefined>(undefined)
   const fileInput = useRef<HTMLInputElement>(null)
   const shownLogo = logo === undefined ? logoUrl : logo
-  const shopTypes = retailTypeList.map((t) => ({ value: t.key, label: t.label }))
+  const visits = industry === "experts"
+  const shopTypes = businessTypesFor(industry)?.map((t) => ({ value: t.key, label: t.label }))
 
   async function pickLogo(file: File | undefined) {
     if (!file) return
@@ -126,12 +127,12 @@ export function BusinessDetailsForm({
         <FieldLabel htmlFor="biz-name">Business name</FieldLabel>
         <Input id="biz-name" value={displayName} maxLength={80} disabled={disabled} onChange={(e) => setDisplayName(e.target.value)} />
       </Field>
-      {industry === "retail" ? (
+      {shopTypes ? (
         <Field>
-          <FieldLabel>Kind of shop</FieldLabel>
-          <Select items={shopTypes} value={businessType} disabled={disabled} onValueChange={(v) => setBusinessType(v as RetailTypeKey)}>
+          <FieldLabel>{visits ? "Kind of work" : "Kind of shop"}</FieldLabel>
+          <Select items={shopTypes} value={businessType} disabled={disabled} onValueChange={(v) => setBusinessType(v as BusinessTypeKey)}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Choose your kind of shop" />
+              <SelectValue placeholder={visits ? "Choose your kind of work" : "Choose your kind of shop"} />
             </SelectTrigger>
             <SelectContent>
               {shopTypes.map((t) => (
@@ -141,7 +142,7 @@ export function BusinessDetailsForm({
               ))}
             </SelectContent>
           </Select>
-          <FieldDescription>Changes the words used for your shop. Your products and categories stay as they are.</FieldDescription>
+          <FieldDescription>{visits ? "Changes the words used on your page. Your services and categories stay as they are." : "Changes the words used for your shop. Your products and categories stay as they are."}</FieldDescription>
         </Field>
       ) : null}
       <Field>

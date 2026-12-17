@@ -10,6 +10,7 @@ import { categorySlugs } from "@/lib/restaurant/storefront"
 import { scopedDb } from "@/lib/db/scoped"
 import { DEFAULT_THEME, dealerThemeSchema, themeToCssVars } from "@/lib/theme/tokens"
 import { requireRestaurant } from "@/lib/restaurant/guard"
+import { takesVisits } from "@/lib/verticals"
 
 export const metadata = { title: "Banners" }
 export const dynamic = "force-dynamic"
@@ -22,7 +23,7 @@ export default async function BannersPage() {
   // The same slugs the storefront uses, so a banner can open a category page.
   const slugs = categorySlugs(cats)
   const destinations = [
-    { value: "/menu", label: "Full menu" },
+    { value: "/menu", label: takesVisits(dealer.industry) ? "All services" : "Full menu" },
     { value: "/offers", label: "Offers page" },
     ...cats.map((c) => ({ value: `/category/${slugs.get(c.id)}`, label: `Category: ${c.name}` })),
   ]
@@ -33,7 +34,7 @@ export default async function BannersPage() {
       <PageHeader title="Banners" description={`Offers shown under the search bar on your home page. ${rows.length} of ${MAX_BANNERS} used.${owner && rows.length > 1 ? " Drag to set the order on your home page." : ""}${rows.length >= MAX_BANNERS ? " Delete one to add another." : ""}`}>
         {owner ? <NewSheet kind="banner" destinations={destinations} storeTheme={storeTheme} look={rows.filter((r) => r.status === "showing").length} disabled={rows.length >= MAX_BANNERS} /> : null}
       </PageHeader>
-      {rows.length === 0 ? <EmptyState title="No banners yet" body="Add an offer or announcement to greet guests." /> : <BannersTable rows={rows} owner={owner} destinations={destinations} storeTheme={storeTheme} />}
+      {rows.length === 0 ? <EmptyState title="No banners yet" body="Add an offer or announcement to greet visitors." /> : <BannersTable rows={rows} owner={owner} destinations={destinations} storeTheme={storeTheme} />}
     </div>
   )
 }

@@ -14,31 +14,36 @@ export type AnalyticsData = {
 }
 
 const ORDERS = [{ key: "orders", name: "Orders" }]
+const BOOKINGS = [{ key: "orders", name: "Bookings" }]
 const slices = (rows: { key: string; count: number }[]) => rows.map((r) => ({ name: label(r.key), value: r.count }))
 
-export function AnalyticsCharts({ d }: { d: AnalyticsData }) {
+/** `visits` words the titles for a professional and leaves out the delivery and pickup split, which they do not have. */
+export function AnalyticsCharts({ d, visits = false }: { d: AnalyticsData; visits?: boolean }) {
+  const series = visits ? BOOKINGS : ORDERS
   const hint = `Last ${d.days} days`
   return (
     <div className="grid gap-4 lg:grid-cols-6">
       <ChartCard className="lg:col-span-4" hint={hint} title="Revenue per day">
         <TrendPlot money data={d.daily} series={[{ key: "revenue", name: "Revenue (₹)" }]} />
       </ChartCard>
-      <ChartCard className="lg:col-span-2" hint={hint} title="Orders by status">
+      <ChartCard className="lg:col-span-2" hint={hint} title={visits ? "Bookings by status" : "Orders by status"}>
         <DonutPlot data={slices(d.statuses)} />
       </ChartCard>
-      <ChartCard className="lg:col-span-3" hint={hint} title="Busiest hours">
-        <BarPlot data={d.hours} category="hour" series={ORDERS} />
+      <ChartCard className="lg:col-span-3" hint={hint} title={visits ? "When customers book (hour)" : "Busiest hours"}>
+        <BarPlot data={d.hours} category="hour" series={series} />
       </ChartCard>
-      <ChartCard className="lg:col-span-3" hint={hint} title="Busiest days">
-        <BarPlot data={d.weekdays} category="day" series={ORDERS} />
+      <ChartCard className="lg:col-span-3" hint={hint} title={visits ? "When customers book (day)" : "Busiest days"}>
+        <BarPlot data={d.weekdays} category="day" series={series} />
       </ChartCard>
-      <ChartCard className="lg:col-span-3" hint={hint} title="Top dishes by revenue">
+      <ChartCard className="lg:col-span-3" hint={hint} title={visits ? "Top services by revenue" : "Top dishes by revenue"}>
         <BarPlot horizontal money data={d.dishes} category="name" series={[{ key: "revenue", name: "Revenue (₹)" }]} />
       </ChartCard>
-      <ChartCard className="lg:col-span-3" hint={hint} title="Delivery, pickup and dine in">
-        <DonutPlot data={slices(d.types)} />
-      </ChartCard>
-      <ChartCard className="lg:col-span-2" hint={hint} title="New and returning guests">
+      {visits ? null : (
+        <ChartCard className="lg:col-span-3" hint={hint} title="Delivery, pickup and dine in">
+          <DonutPlot data={slices(d.types)} />
+        </ChartCard>
+      )}
+      <ChartCard className={visits ? "lg:col-span-3" : "lg:col-span-2"} hint={hint} title={visits ? "New and returning customers" : "New and returning guests"}>
         <DonutPlot data={d.guests.map((g) => ({ name: g.key, value: g.count }))} />
       </ChartCard>
     </div>

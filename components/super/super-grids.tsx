@@ -598,7 +598,7 @@ export function OrdersGrid({ rows, scoped, dealerId }: Common<OrderListRow>) {
         headerName: "Type",
         width: 130,
         valueFormatter: labelled,
-        ...options<OrderListRow>(["delivery", "pickup", "dine_in"]),
+        ...options<OrderListRow>(["delivery", "pickup", "dine_in", "visit"]),
       },
       {
         field: "total",

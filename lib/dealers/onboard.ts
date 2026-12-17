@@ -1,7 +1,8 @@
 import { z } from "zod"
 
 import type { BusinessHours, DayKey } from "../hours"
-import { LIVE_INDUSTRY_KEYS, RETAIL_TYPE_KEYS, getVertical } from "../verticals"
+import { VISIT_ORDER_DEFAULTS } from "../experts/defaults"
+import { BUSINESS_TYPE_KEYS, LIVE_INDUSTRY_KEYS, businessTypesFor, getVertical, isBusinessTypeOf, takesVisits } from "../verticals"
 import { BILLING_CYCLES, SIGNUP_PLAN_KEYS, TRIAL_DAYS, isFreePlan } from "../plans"
 import { isValidSlug } from "../tenant/host"
 import { RADIUS_OPTIONS, type RadiusKey, dealerThemeSchema, readableOn } from "../theme/tokens"
@@ -67,8 +68,8 @@ export const businessDetailsSchema = z.object({
   city: cityName,
   /** The 10 digits or full number. Checked only when it differs from the saved one, so an older number never blocks other edits. */
   phone: z.string().trim().max(20),
-  /** Retail only. */
-  businessType: z.enum(RETAIL_TYPE_KEYS).optional(),
+  /** A shop's or a professional's kind of business. Other industries have none. */
+  businessType: z.enum(BUSINESS_TYPE_KEYS).optional(),
   /** A new logo as a PNG data URL, null to remove it, or left out to keep the current one. */
   logo: z.string().max(500_000).nullable().optional(),
 })
@@ -77,8 +78,8 @@ export const mobileSchema = mobile
 export const onboardSchema = z
   .object({
     industry: z.enum(LIVE_INDUSTRY_KEYS).default("motors"),
-    /** Which kind of shop, for retail only (see lib/verticals/retail-types.ts). */
-    businessType: z.enum(RETAIL_TYPE_KEYS).optional(),
+    /** Which kind of shop or professional (see lib/verticals/business-types.ts). */
+    businessType: z.enum(BUSINESS_TYPE_KEYS).optional(),
     displayName: businessName,
     slug: slugSchema,
     city: cityName,
@@ -91,7 +92,8 @@ export const onboardSchema = z
     billingCycle: z.enum(BILLING_CYCLES),
   })
   .refine((v) => getVertical(v.industry).offeredPlans.includes(v.plan), { path: ["plan"], message: "That plan is not available for this kind of business." })
-  .refine((v) => v.industry !== "retail" || v.businessType !== undefined, { path: ["businessType"], message: "Choose what kind of shop you run." })
+  .refine((v) => v.industry !== "retail" || isBusinessTypeOf("retail", v.businessType), { path: ["businessType"], message: "Choose what kind of shop you run." })
+  .refine((v) => v.industry !== "experts" || isBusinessTypeOf("experts", v.businessType), { path: ["businessType"], message: "Choose what kind of work you do." })
 
 export type OnboardInput = z.infer<typeof onboardSchema>
 export type OnboardDraft = z.input<typeof onboardSchema>
@@ -107,8 +109,9 @@ export function toDealerValues(input: OnboardInput, logoUrl?: string) {
   return {
     slug: input.slug,
     industry: input.industry,
-    // Only retail has business types; anything sent for another industry is dropped.
-    businessType: input.industry === "retail" ? (input.businessType ?? null) : null,
+    // Only shops and professionals have business types; anything sent for another industry is dropped.
+    businessType: businessTypesFor(input.industry) ? (input.businessType ?? null) : null,
+    ...(takesVisits(input.industry) ? { orderSettings: VISIT_ORDER_DEFAULTS } : {}),
     displayName: input.displayName,
     city: input.city,
     phone: input.phone,

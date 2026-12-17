@@ -20,6 +20,8 @@ export const orderSettingsSchema = z.object({
   delivery: z.boolean().default(true),
   pickup: z.boolean().default(true),
   dineIn: z.boolean().default(false),
+  /** The business goes to the customer at a time they pick (TanyExpert). */
+  visit: z.boolean().default(false),
   /** Whole rupees. */
   /** GST added on top of the items (after any coupon), as a percent. Shown as its own line on every bill. */
   gstPercent: z.number().min(0).max(28).default(5),
@@ -39,16 +41,22 @@ export function readOrderSettings(stored: unknown): OrderSettings {
   return parsed.success ? parsed.data : orderSettingsSchema.parse({})
 }
 
-export const FULFILMENTS = ["delivery", "pickup", "dine_in"] as const
+export const FULFILMENTS = ["delivery", "pickup", "dine_in", "visit"] as const
 export type Fulfilment = (typeof FULFILMENTS)[number]
 export const FULFILMENT_LABEL: Record<Fulfilment, string> = {
   delivery: msg("Delivery"),
   pickup: msg("Pickup"),
   dine_in: msg("Dine in"),
+  visit: msg("Home visit"),
 }
 
+/** Whether the order happens at the customer's address, so it needs one: something delivered, or someone visiting. */
+export const atCustomerPlace = (f: string): boolean => f === "delivery" || f === "visit"
+
+const isEnabled = (s: OrderSettings, f: Fulfilment): boolean => ({ delivery: s.delivery, pickup: s.pickup, dine_in: s.dineIn, visit: s.visit })[f]
+
 export function enabledFulfilments(s: OrderSettings): Fulfilment[] {
-  return FULFILMENTS.filter((f) => (f === "delivery" ? s.delivery : f === "pickup" ? s.pickup : s.dineIn))
+  return FULFILMENTS.filter((f) => isEnabled(s, f))
 }
 
 export const PAYMENT_METHODS = ["cod", "online"] as const

@@ -8,7 +8,7 @@ import { z } from "zod"
 import { MAX_BANNERS, bannerSchema, cleanLink } from "@/lib/restaurant/banners"
 import { allSections, homepageSchema } from "@/lib/restaurant/homepage"
 import { returnSettingsSchema } from "@/lib/returns/rules"
-import { banners, coupons, deliveryPartners, deliveryZones, enquiries, menuItems, orders, reviews, tableBookings } from "@/lib/db/schema"
+import { appointments, banners, coupons, deliveryPartners, deliveryZones, enquiries, menuItems, orders, reviews, tableBookings } from "@/lib/db/schema"
 import { hashPassword } from "@/lib/auth/password"
 import { nextPartnerCode, parsePincodes, partnerSchema, pinSchema, zoneSchema } from "@/lib/restaurant/delivery"
 import { adjustQuantity } from "@/lib/restaurant/stock"
@@ -31,6 +31,7 @@ import { roadRoute } from "@/lib/restaurant/route"
 import { distanceKm, readServiceArea, serviceAreaSchema } from "@/lib/restaurant/service-area"
 import { shareUrl } from "@/lib/env"
 import { dealers } from "@/lib/db/schema"
+import { takesVisits } from "@/lib/verticals"
 import { isOwnImage } from "@/lib/restaurant/images"
 import { getStorage } from "@/lib/storage"
 import { unscopedDb } from "@/lib/db/client"
@@ -532,7 +533,9 @@ export async function saveOrderSettings(input: unknown): Promise<Result> {
   // The dealers table is the tenant root: it is updated by the id taken from the session, never from the request.
   // The monthly offer has its own page, so this form never changes it, even from a stale tab.
   const current = readOrderSettings(s.dealer.orderSettings)
-  await unscopedDb.update(dealers).set({ orderSettings: { ...parsed.data, monthly: current.monthly } }).where(eq(dealers.id, s.dealer.id))
+  // A professional only ever visits; every other business never does. The form does not offer it, so neither does this.
+  const ways = takesVisits(s.dealer.industry) ? { delivery: false, pickup: false, dineIn: false, visit: true } : { visit: false }
+  await unscopedDb.update(dealers).set({ orderSettings: { ...parsed.data, ...ways, monthly: current.monthly } }).where(eq(dealers.id, s.dealer.id))
   refresh("/settings/ordering", "/")
   return { ok: true }
 }
@@ -598,7 +601,7 @@ export async function saveReturnSettings(input: unknown): Promise<Result> {
 
 // ---------- notifications ----------
 
-export type OrderAlert = { id: string; code: string; customerName: string; itemCount: number; total: number; fulfilment: string; createdAt: string }
+export type OrderAlert = { id: string; code: string; customerName: string; itemCount: number; total: number; fulfilment: string; createdAt: string; /** When a professional is booked to visit. */ visitAt?: string }
 
 /** The newest orders, or only those after `since`, for the new-order alert. Read-only and cheap enough to poll. */
 export async function fetchOrderAlerts(since: string | null): Promise<{ ok: true; alerts: OrderAlert[] } | { ok: false }> {
@@ -610,9 +613,11 @@ export async function fetchOrderAlerts(since: string | null): Promise<{ ok: true
   // The database keeps microseconds but `since` only milliseconds, so "later than since" would match the last announced order
   // again on every poll. Start from the next millisecond instead.
   const rows = await scopedDb(s.dealer.id).orders.select(after && !Number.isNaN(after.getTime()) ? and(gte(orders.createdAt, new Date(after.getTime() + 1)), placed) : placed, { orderBy: [desc(orders.createdAt)], limit: 20 })
+  const ids = rows.flatMap((o) => (o.fulfilment === "visit" ? [o.id] : []))
+  const visits = new Map((ids.length ? await scopedDb(s.dealer.id).appointments.select(inArray(appointments.orderId, ids)) : []).map((a) => [a.orderId, a.startsAt]))
   return {
     ok: true,
-    alerts: rows.map((o) => ({ id: o.id, code: o.code, customerName: o.customerName, itemCount: o.lines.reduce((n, l) => n + l.qty, 0), total: o.total, fulfilment: o.fulfilment, createdAt: o.createdAt.toISOString() })),
+    alerts: rows.map((o) => ({ id: o.id, code: o.code, customerName: o.customerName, itemCount: o.lines.reduce((n, l) => n + l.qty, 0), total: o.total, fulfilment: o.fulfilment, createdAt: o.createdAt.toISOString(), visitAt: visits.get(o.id)?.toISOString() })),
   }
 }
 

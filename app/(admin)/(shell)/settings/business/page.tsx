@@ -7,7 +7,7 @@ import { SettingsPage } from "@/components/settings/settings-page"
 import { getDealerContext } from "@/lib/auth/context"
 import { getFirebaseWebConfig } from "@/lib/auth/firebase"
 import { siteUrl } from "@/lib/tenant/domains"
-import type { RetailTypeKey } from "@/lib/verticals/retail-types"
+import type { BusinessTypeKey } from "@/lib/verticals/business-types"
 
 export const metadata = { title: "Business details" }
 export const dynamic = "force-dynamic"
@@ -30,7 +30,7 @@ export default async function BusinessDetailsPage() {
           displayName: dealer.displayName,
           city: dealer.city,
           phone: (dealer.phone ?? "").replace(/\D/g, "").slice(-10),
-          businessType: dealer.businessType as RetailTypeKey | null,
+          businessType: dealer.businessType as BusinessTypeKey | null,
           logoUrl: dealer.logoUrl,
         }}
         industry={dealer.industry}

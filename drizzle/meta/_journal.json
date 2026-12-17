@@ -407,6 +407,13 @@
       "when": 1796843241962,
       "tag": "0057_erp_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797502842801,
+      "tag": "0058_experts_vertical",
+      "breakpoints": true
     }
   ]
 }

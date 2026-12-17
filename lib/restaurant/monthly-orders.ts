@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 
 import { decrypt } from "../crypto"
 import { unscopedDb } from "../db/client"
@@ -25,7 +25,7 @@ export type MonthlyRun = { shops: number; created: number; failed: number; skipp
  */
 export async function createMonthlyOrders(now = new Date()): Promise<MonthlyRun> {
   const run: MonthlyRun = { shops: 0, created: 0, failed: 0, skipped: 0 }
-  const shops = await unscopedDb.select().from(dealers).where(inArray(dealers.industry, [...ORDER_INDUSTRIES]))
+  const shops = await unscopedDb.select().from(dealers).where(inArray(sql`${dealers.industry}::text`, [...ORDER_INDUSTRIES]))
   const cycle = istDate(now).cycle
 
   for (const shop of shops) {

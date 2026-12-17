@@ -14,6 +14,7 @@ import { FavouriteButton } from "@/components/restaurant/store/favourites"
 import { Eyebrow } from "@/components/restaurant/store/ui"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { durationLabel } from "@/lib/experts/settings"
 import { formatRupees } from "@/lib/restaurant/menu"
 import type { StoreDish } from "@/lib/restaurant/storefront"
 import { cn } from "@/lib/utils"
@@ -34,6 +35,7 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
   const d = dish.details
   const facts = (
     [
+      [msg("Time needed"), d.durationMinutes ? durationLabel(d.durationMinutes) : undefined],
       [msg("Brand"), d.brand],
       // A unit such as "Pcs" or "Kg" is not a pack size: say which one it is.
       d.packSize ? [msg("Pack size"), d.packSize] : [msg("Unit"), d.unit],
@@ -81,8 +83,8 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
 
         {dish.portions.length > 0 ? (
           <div className={cn("grid gap-3 rounded-2xl border border-border bg-card p-4", modal ? "mt-4 md:mt-6" : "mt-6")}>
-            <Eyebrow>{t("Portion")}</Eyebrow>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("Portion")}>
+            <Eyebrow>{t(terms.visits ? msg("Options") : msg("Portion"))}</Eyebrow>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t(terms.visits ? msg("Options") : msg("Portion"))}>
               {dish.portions.map((p) => (
                 <button
                   key={p.label}
@@ -106,7 +108,7 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
           </div>
           {dish.portions.length > 0 || terms.diet ? (
             <div>
-              <Eyebrow>{t(dish.portions.length > 0 ? (terms.units.length ? msg("Selected size") : msg("Selected portion")) : msg("Type"))}</Eyebrow>
+              <Eyebrow>{t(dish.portions.length > 0 ? (terms.visits ? msg("Selected option") : terms.units.length ? msg("Selected size") : msg("Selected portion")) : msg("Type"))}</Eyebrow>
               <p className="mt-1 text-muted-foreground">{dish.portions.length > 0 ? (chosen?.label ?? "") : t(dish.isVeg ? msg("Vegetarian") : msg("Non-vegetarian"))}</p>
             </div>
           ) : null}
@@ -114,7 +116,7 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
 
         {facts.length > 0 ? (
           <div className={cn("mt-6 rounded-2xl border border-border bg-card p-4", modal && "hidden md:block")}>
-            <Eyebrow>{t("Product details")}</Eyebrow>
+            <Eyebrow>{t(terms.visits ? msg("Service details") : msg("Product details"))}</Eyebrow>
             <dl className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               {facts.map(([k, v]) => (
                 <div key={k}>
@@ -164,7 +166,7 @@ export function DishDetails({ dish, canOrder, category, variant = "page" }: { di
               {dish.isAvailable ? t(label) : t("Sold out")}
             </Button>
           ) : (
-            <p className="text-sm text-muted-foreground">{t("We are not taking online orders right now. Please call us.")}</p>
+            <p className="text-sm text-muted-foreground">{t(terms.visits ? msg("We are not taking bookings right now. Please call us.") : msg("We are not taking online orders right now. Please call us."))}</p>
           )}
         </div>
       </section>

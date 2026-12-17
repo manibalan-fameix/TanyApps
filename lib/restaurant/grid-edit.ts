@@ -2,7 +2,7 @@
 import { z } from "zod"
 
 import type { ProductDetails } from "./bulk-import"
-import { menuItemSchema } from "./menu"
+import { durationSchema, menuItemSchema } from "./menu"
 
 /** The extra facts a product page shows, as grid cells. The limits are the import's (importRowSchema). */
 export const DETAIL_TEXT = {
@@ -17,7 +17,7 @@ export const DETAIL_TEXT = {
 export type DetailTextField = keyof typeof DETAIL_TEXT
 export const DETAIL_TEXT_FIELDS = Object.keys(DETAIL_TEXT) as DetailTextField[]
 
-export const GRID_FIELDS = ["name", "categoryId", "price", "mrp", "stock", "status", "diet", "bestseller", "description", "brand", "packSize", "unit", "barcode", "hsn", "gst", "shelfLife", "origin"] as const
+export const GRID_FIELDS = ["name", "categoryId", "price", "mrp", "stock", "status", "diet", "bestseller", "description", "brand", "packSize", "unit", "barcode", "hsn", "gst", "shelfLife", "origin", "duration"] as const
 export type GridField = (typeof GRID_FIELDS)[number]
 
 /** One changed cell: what it showed before, and what it should be now. */
@@ -120,6 +120,12 @@ export function planProductEdit(item: EditableProduct, edits: Pick<CellEdit, "fi
         if (e.value === null || e.value === "") delete details.gst
         else if (typeof e.value !== "number" || e.value < 0 || e.value > 100) return { ok: false, error: "GST must be a number from 0 to 100." }
         else details.gst = e.value
+        break
+      }
+      case "duration": {
+        const minutes = durationSchema.safeParse(e.value)
+        if (!minutes.success) return { ok: false, error: typeof e.value === "number" ? minutes.error.issues[0].message : "Enter the time in minutes." }
+        details.durationMinutes = minutes.data
         break
       }
       default: {

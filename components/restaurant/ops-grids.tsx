@@ -320,14 +320,14 @@ export function PartnersGrid({ rows, owner }: { rows: PartnerRow[]; owner: boole
 
 export type PaymentRow = { id: string; code: string; customer: string; phone: string; method: string; online: boolean; total: number; status: "paid" | "pending" | "cancelled" | "refunded"; placedAt: string; paidAt: string | null }
 
-export function PaymentsGrid({ rows }: { rows: PaymentRow[] }) {
+export function PaymentsGrid({ rows, visits = false }: { rows: PaymentRow[]; visits?: boolean }) {
   const ctx = useRunner()
   const columns = useMemo<ColDef<PaymentRow>[]>(
     () => [
-      { field: "code", headerName: "Order", width: 130, cellClass: "font-mono font-semibold" },
+      { field: "code", headerName: visits ? "Booking" : "Order", width: 130, cellClass: "font-mono font-semibold" },
       {
         field: "customer",
-        headerName: "Guest",
+        headerName: visits ? "Customer" : "Guest",
         minWidth: 220,
         flex: 1,
         cellRenderer: ({ data }: CustomCellRendererProps<PaymentRow>) =>
@@ -361,7 +361,7 @@ export function PaymentsGrid({ rows }: { rows: PaymentRow[] }) {
         150,
       ),
     ],
-    [],
+    [visits],
   )
   return (
     <DataGrid<PaymentRow>

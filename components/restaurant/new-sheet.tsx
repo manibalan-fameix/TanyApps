@@ -13,7 +13,7 @@ const COPY = {
 }
 
 /** The "add" action for small lists: opens a side panel, like the edit panel on the cars list. */
-export function NewSheet({ kind, destinations = [], storeTheme = {}, look = 0, disabled = false }: { kind: keyof typeof COPY; destinations?: BannerDestination[]; storeTheme?: CSSProperties; look?: number; disabled?: boolean }) {
+export function NewSheet({ kind, destinations = [], storeTheme = {}, look = 0, disabled = false, visits = false }: { kind: keyof typeof COPY; destinations?: BannerDestination[]; storeTheme?: CSSProperties; look?: number; disabled?: boolean; /** A professional who visits customers: picks the wording. */ visits?: boolean }) {
   const [open, setOpen] = useState(false)
   useNewParam(() => setOpen(!disabled))
   const c = COPY[kind]
@@ -23,9 +23,9 @@ export function NewSheet({ kind, destinations = [], storeTheme = {}, look = 0, d
       <SheetContent className="overflow-y-auto">
         <SheetHeader>
           <SheetTitle>{c.title}</SheetTitle>
-          <SheetDescription>{c.body}</SheetDescription>
+          <SheetDescription>{visits && kind === "coupon" ? "Customers enter the code when they book." : c.body}</SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-4">{kind === "coupon" ? <CouponForm onDone={() => setOpen(false)} /> : <BannerForm destinations={destinations} storeTheme={storeTheme} look={look} onDone={() => setOpen(false)} />}</div>
+        <div className="px-4 pb-4">{kind === "coupon" ? <CouponForm visits={visits} onDone={() => setOpen(false)} /> : <BannerForm destinations={destinations} storeTheme={storeTheme} look={look} onDone={() => setOpen(false)} />}</div>
       </SheetContent>
     </Sheet>
   )

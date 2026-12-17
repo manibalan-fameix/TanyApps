@@ -11,7 +11,7 @@ import { MenuItemForm } from "@/components/restaurant/menu-item-form"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Popup } from "@/components/restaurant/popup"
 import { cn } from "@/lib/utils"
-import { storeTerms } from "@/lib/verticals/terms"
+import { pageName, categoriesHelp, storeTerms } from "@/lib/verticals/terms"
 
 type Panel = "add" | "import" | "categories" | "photos"
 
@@ -63,7 +63,7 @@ export function MenuActions({
         {panel === "photos" ? <BulkPhotos products={products} itemNoun={t.item} onDone={close} /> : null}
       </Popup>
 
-      <Popup open={panel === "add"} onOpenChange={(open) => !open && close()} title={`Add ${article}`} description={`It shows on your ${industry === "retail" ? "store" : "menu"} page as soon as you save.`}>
+      <Popup open={panel === "add"} onOpenChange={(open) => !open && close()} title={`Add ${article}`} description={`It shows on your ${pageName(industry)} page as soon as you save.`}>
         {panel === "add" ? <MenuItemForm industry={industry} businessType={businessType} categories={categories.map((c) => ({ id: c.id, name: c.name }))} onDone={close} /> : null}
       </Popup>
       <Popup
@@ -71,7 +71,7 @@ export function MenuActions({
         open={panel === "categories"}
         onOpenChange={(open) => !open && close()}
         title="Categories"
-        description={industry === "retail" ? "Departments that group your products, like Rice & Grains or Snacks." : "Sections that group your dishes, like Starters or Biryani."}
+        description={categoriesHelp(industry)}
       >
         {panel === "categories" ? <CategoriesManager industry={industry} businessType={businessType} categories={categories} dialogs={catDialogs} /> : null}
       </Popup>

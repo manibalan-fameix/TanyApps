@@ -25,6 +25,7 @@ import {
   Radio01Icon,
   Restaurant01Icon,
   ShoppingBag01Icon,
+  SparklesIcon,
   StarIcon,
   Wallet01Icon,
   RouteIcon,
@@ -224,6 +225,57 @@ export const navRetailGroups: NavGroup[] = navRestaurantGroups.map((g) => ({
 }))
 export const navRetail: NavMainItem[] = navRetailGroups.flatMap((g) => g.items)
 
+/** TanyExpert: bookings and a calendar where a shop has orders and deliveries. A professional's services are never returned or sent out. */
+export const navExpertGroups: NavGroup[] = [
+  {
+    label: "Main",
+    items: [
+      { title: n.dashboard, url: "/dashboard", icon: DashboardSquare01Icon },
+      { title: "Calendar", url: "/calendar", icon: Calendar03Icon },
+      { title: "Bookings", url: "/orders", icon: CheckmarkBadge01Icon },
+      { title: "Home page", url: "/homepage", icon: Home01Icon },
+      { title: "WhatsApp", url: "/whatsapp", icon: WhatsappIcon },
+      { title: SHARE_TITLE, url: "/campaigns", icon: Megaphone01Icon },
+    ],
+  },
+  {
+    label: "Services",
+    items: [
+      { title: "Services", url: "/menu", icon: SparklesIcon },
+      { title: "Categories", url: "/categories", icon: Folder01Icon },
+      { title: "Coupons", url: "/coupons", icon: PercentCircleIcon },
+      { title: "Banners", url: "/banners", icon: Image01Icon },
+    ],
+  },
+  {
+    label: "Customers",
+    items: [
+      { title: "Customers", url: "/customers", icon: UserMultiple02Icon },
+      { title: "Reviews", url: "/reviews", icon: StarIcon },
+      { title: "Enquiries", url: "/enquiries", icon: Mail01Icon },
+    ],
+  },
+  { label: "Payments", items: [{ title: "Payments", url: "/payments", icon: Wallet01Icon }] },
+  { label: "Insights", items: [{ title: "Analytics", url: "/analytics", icon: ChartLineData01Icon }] },
+  {
+    label: "System",
+    items: [
+      { title: "Notifications", url: "/notifications", icon: Notification01Icon },
+      {
+        ...settingsFor("experts"),
+        items: [
+          { title: "Booking page", url: "/settings/storefront" },
+          { title: "Bookings and calendar", url: "/settings/calendar" },
+          { title: "Payment and charges", url: "/settings/ordering" },
+          { title: "Location & range", url: "/settings/location" },
+          ...settingsFor("experts").items,
+        ],
+      },
+    ],
+  },
+]
+export const navExperts: NavMainItem[] = navExpertGroups.flatMap((g) => g.items)
+
 export const navCabsGroups: NavGroup[] = [
   { label: "Main", items: [{ title: n.dashboard, url: "/dashboard", icon: DashboardSquare01Icon }, { title: SHARE_TITLE, url: "/campaigns", icon: Megaphone01Icon }] },
   {
@@ -308,6 +360,15 @@ export const ADMIN_NAV: Record<IndustryKey, AdminNavSpec> = {
     inboxTab: { href: "/orders", icon: ShoppingBag01Icon, label: "Orders", isActive: (p) => under(p, "/orders") },
     tabUrls: ["/dashboard", "/menu", "/orders"],
   },
+  experts: {
+    groups: navExpertGroups,
+    items: navExperts,
+    showRecentCars: false,
+    addItem: { href: "/menu/new", label: "Add service" },
+    catalogueTab: { href: "/calendar", icon: Calendar03Icon, label: "Calendar", isActive: (p) => under(p, "/calendar") },
+    inboxTab: { href: "/orders", icon: CheckmarkBadge01Icon, label: "Bookings", isActive: (p) => under(p, "/orders") },
+    tabUrls: ["/dashboard", "/calendar", "/orders"],
+  },
   // Not selectable yet (Vertical.adminReady is false). Phase 1 replaces this with the real cab navigation.
   cabs: {
     groups: navCabsGroups,
@@ -334,7 +395,7 @@ export const userMenuPages = [
 ]
 
 const allPages: { title: string; url: string }[] = [
-  ...[...navMain, ...navRestaurant, ...navRetail, ...navCabs].flatMap((i) => [
+  ...[...navMain, ...navRestaurant, ...navRetail, ...navCabs, ...navExperts].flatMap((i) => [
     { title: i.title, url: i.url },
     ...(i.items ?? []),
   ]),

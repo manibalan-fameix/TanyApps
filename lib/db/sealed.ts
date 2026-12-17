@@ -17,6 +17,7 @@ export const SEALED_COLUMNS: Record<string, readonly string[]> = {
   orderReturns: ["shopNote", "changeReason", "refundRef"],
   returnMessages: ["body"],
   returnMedia: ["storageKey"],
+  appointments: ["note"],
 }
 
 /** A keyed hash of a phone number, to find a guest's orders without decrypting. Every spelling of a number gives the same hash. */
