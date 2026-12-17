@@ -73,7 +73,7 @@ export function Metric({
         <p className="text-sm text-muted-foreground">{title}</p>
       </div>
       <div className="mt-3 flex items-end justify-between gap-2">
-        <p className="text-2xl font-semibold tracking-tight">{value}</p>
+        <p className="type-section">{value}</p>
         <Delta value={delta} invert={invert} />
       </div>
       {note ? (
@@ -103,7 +103,7 @@ export function MixCard({
     <Card>
       <CardHeader>
         <CardDescription>{hint}</CardDescription>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         {rows.length === 0 ? (
@@ -148,7 +148,7 @@ export function FunnelCard({
     <Card>
       <CardHeader>
         <CardDescription>{hint}</CardDescription>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         {steps.map((s, i) => (
@@ -221,7 +221,7 @@ export function ListCard({
     <Card>
       <CardHeader>
         <CardDescription>{hint}</CardDescription>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col divide-y text-sm">
         {rows.length === 0 ? (

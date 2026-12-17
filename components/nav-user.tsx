@@ -34,7 +34,10 @@ function initials(text: string) {
 export function NavUser({
   user,
   minimal,
+  variant = "sidebar",
 }: {
+  /** "avatar" is the round picture in the top bar (as on Wix); "sidebar" is the full row in the sidebar footer. */
+  variant?: "sidebar" | "avatar"
   user: {
     name: string
     email: string
@@ -44,6 +47,78 @@ export function NavUser({
   minimal?: boolean
 }) {
   const { isMobile } = useSidebar()
+  const menu = (
+    <DropdownMenuContent
+      className="min-w-56 rounded-lg"
+      side={variant === "avatar" || isMobile ? "bottom" : "right"}
+      align="end"
+      sideOffset={4}
+    >
+      <DropdownMenuGroup>
+        <DropdownMenuLabel className="p-0 font-normal">
+          <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+            <Avatar>
+              {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+              <AvatarFallback>{initials(user.name || user.email)}</AvatarFallback>
+            </Avatar>
+            <div className="grid flex-1 text-left text-sm leading-tight">
+              <span className="truncate font-medium">{user.name}</span>
+              <span className="truncate text-xs">{user.email}</span>
+            </div>
+          </div>
+        </DropdownMenuLabel>
+      </DropdownMenuGroup>
+      {minimal ? <DropdownMenuSeparator /> : (
+        <>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuItem render={<Link href="/settings/plan" />}>
+          <HugeiconsIcon icon={SparklesIcon} strokeWidth={2} />
+          {copy.admin.nav.upgrade}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuItem render={<Link href="/settings/account" />}>
+          <HugeiconsIcon icon={CheckmarkBadgeIcon} strokeWidth={2} />
+          {copy.admin.nav.account}
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/settings/billing" />}>
+          <HugeiconsIcon icon={CreditCardIcon} strokeWidth={2} />
+          {copy.admin.nav.billing}
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/settings/notifications" />}>
+          <HugeiconsIcon icon={NotificationIcon} strokeWidth={2} />
+          {copy.admin.nav.notifications}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+        </>
+      )}
+      <DropdownMenuItem onClick={() => void signOutAction()}>
+        <HugeiconsIcon icon={LogoutIcon} strokeWidth={2} />
+        {copy.auth.signOut}
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  )
+
+  if (variant === "avatar") {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label="Open account menu"
+          className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        >
+          <Avatar className="size-7">
+            {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+            <AvatarFallback className="text-xs">{initials(user.name || user.email)}</AvatarFallback>
+          </Avatar>
+        </DropdownMenuTrigger>
+        {menu}
+      </DropdownMenu>
+    )
+  }
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -63,58 +138,7 @@ export function NavUser({
             </div>
             <HugeiconsIcon icon={UnfoldMoreIcon} strokeWidth={2} className="ml-auto size-4" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="min-w-56 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar>
-                    {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
-                    <AvatarFallback>{initials(user.name || user.email)}</AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{user.name}</span>
-                    <span className="truncate text-xs">{user.email}</span>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            {minimal ? <DropdownMenuSeparator /> : (
-              <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem render={<Link href="/settings/plan" />}>
-                <HugeiconsIcon icon={SparklesIcon} strokeWidth={2} />
-                {copy.admin.nav.upgrade}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem render={<Link href="/settings/account" />}>
-                <HugeiconsIcon icon={CheckmarkBadgeIcon} strokeWidth={2} />
-                {copy.admin.nav.account}
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/settings/billing" />}>
-                <HugeiconsIcon icon={CreditCardIcon} strokeWidth={2} />
-                {copy.admin.nav.billing}
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/settings/notifications" />}>
-                <HugeiconsIcon icon={NotificationIcon} strokeWidth={2} />
-                {copy.admin.nav.notifications}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-              </>
-            )}
-            <DropdownMenuItem onClick={() => void signOutAction()}>
-              <HugeiconsIcon icon={LogoutIcon} strokeWidth={2} />
-              {copy.auth.signOut}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
+          {menu}
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>

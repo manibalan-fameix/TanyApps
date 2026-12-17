@@ -37,3 +37,11 @@ export const PHASE_LABEL: Record<string, string> = {
   suspended: "Offline",
   legacy: "Legacy",
 }
+
+/**
+ * Customer details are sealed per business and the Tany team never opens them. A sealed value is shown as a neutral label,
+ * never as ciphertext; a plain (legacy) value is shown as it is.
+ */
+const sealed = (v: string) => v.startsWith("v1:") || v.startsWith("v2:")
+export const protectedName = (v: string | null | undefined) => (!v?.trim() ? "Customer" : sealed(v.trim()) ? "Protected customer" : v)
+export const protectedText = (v: string | null | undefined, max: number) => (!v ? "" : sealed(v.trim()) ? "Message protected" : v.slice(0, max))

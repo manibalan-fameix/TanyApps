@@ -53,7 +53,7 @@ export default async function PlatformPage() {
   const health = await loadSystemHealth()
   const cron = await loadCronStatus()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Platform"
         description="The Tany team and the services this deployment is connected to."
@@ -75,7 +75,7 @@ export default async function PlatformPage() {
             <CardDescription>
               Set SUPER_ADMIN_EMAILS to change this list
             </CardDescription>
-            <CardTitle className="text-base">Tany team access</CardTitle>
+            <CardTitle>Tany team access</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y text-sm">
             {team.map((e) => (
@@ -88,7 +88,7 @@ export default async function PlatformPage() {
         <Card>
           <CardHeader>
             <CardDescription>Brand and industries</CardDescription>
-            <CardTitle className="text-base">{copy.brand.name}</CardTitle>
+            <CardTitle>{copy.brand.name}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2 text-sm">
             {INDUSTRY_KEYS.map((k) => (
@@ -101,7 +101,7 @@ export default async function PlatformPage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardDescription>Rows in each table, and how fast the database answers</CardDescription>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               Database
               <Badge variant={health.dbMs == null ? "destructive" : "default"}>{health.dbMs == null ? "Unreachable" : `${health.dbMs} ms`}</Badge>
             </CardTitle>
@@ -120,7 +120,7 @@ export default async function PlatformPage() {
             <CardDescription>
               Whether each set of keys is present on this server
             </CardDescription>
-            <CardTitle className="text-base">Connected services</CardTitle>
+            <CardTitle>Connected services</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y text-sm">
             {services.map(([name, keys]) => {

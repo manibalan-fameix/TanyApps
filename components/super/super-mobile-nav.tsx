@@ -23,7 +23,7 @@ import { signOutAction } from "@/lib/auth/actions"
 import { copy } from "@/lib/copy"
 
 const isActive = (pathname: string, url: string) =>
-  url === "/super"
+  url === "/super" || url === "/super/whatsapp"
     ? pathname === url
     : pathname === url || pathname.startsWith(`${url}/`)
 const TABS = [

@@ -43,3 +43,10 @@ export function osmEmbedUrl(lat: number, lng: number, radiusKm: number | null): 
   const bbox = [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map((n) => n.toFixed(5)).join("%2C")
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`
 }
+
+/**
+ * What a business's public page may know about where it is. A professional often works from home, so their page only gets the rough
+ * area (about 1 km, to centre the customer's map) and how far they travel: never the address or the exact spot.
+ */
+export const publicServiceArea = (area: ServiceArea | null, travels: boolean): ServiceArea | null =>
+  area && travels ? { ...area, lat: Math.round(area.lat * 100) / 100, lng: Math.round(area.lng * 100) / 100, address: "" } : area

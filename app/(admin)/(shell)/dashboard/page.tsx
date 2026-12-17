@@ -27,8 +27,9 @@ import { copy } from "@/lib/copy"
 import { RestaurantDashboard } from "@/components/restaurant/restaurant-dashboard"
 import { loadDashboardStats } from "@/lib/dashboard/stats"
 import { getDealerContext } from "@/lib/auth/context"
-import { tenantUrl } from "@/lib/env"
+import { siteUrl } from "@/lib/tenant/domains"
 import { cn } from "@/lib/utils"
+import { isOrderIndustry } from "@/lib/verticals"
 
 const isRecent = (created: Date) => Date.now() - created.getTime() < 7 * 86_400_000
 
@@ -49,14 +50,14 @@ export default async function DashboardPage() {
   }
 
   const { dealer, plan } = ctx
-  if (dealer.industry === "restaurants") {
+  if (isOrderIndustry(dealer.industry)) {
     return <RestaurantDashboard dealer={dealer} role={ctx.role} />
   }
   if (dealer.industry === "cabs") return <CabsDashboard dealer={dealer} />
   const stats = ctx.dealerInDb ? await loadDashboardStats(dealer.id) : null
   const liveCount =
     stats?.statusCounts.find((s) => s.status === "live")?.count ?? 0
-  const publicUrl = tenantUrl(dealer.slug)
+  const publicUrl = await siteUrl(dealer.slug)
   const billing = billingState(dealer)
   const performance = ctx.dealerInDb
     ? await fetchPerformance(dealer.id, 7)
@@ -132,7 +133,7 @@ export default async function DashboardPage() {
   ]
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <WelcomeDialog
         dealerId={dealer.id}
         isNew={isRecent(dealer.createdAt)}
@@ -143,7 +144,7 @@ export default async function DashboardPage() {
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">
+          <h1 className="type-welcome">
             {copy.admin.dashboard.welcome(dealer.displayName)}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -202,7 +203,7 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader>
               <CardDescription>Latest enquiries</CardDescription>
-              <CardTitle className="text-base">Recent leads</CardTitle>
+              <CardTitle>Recent leads</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col divide-y text-sm">
               {stats.recentLeads.length === 0 ? (
@@ -238,7 +239,7 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader>
               <CardDescription>Needs attention</CardDescription>
-              <CardTitle className="text-base">Longest on the lot</CardTitle>
+              <CardTitle>Longest on the lot</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col divide-y text-sm">
               {stats.aging.length === 0 ? (
@@ -272,7 +273,7 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader>
             <CardDescription>{copy.admin.dashboard.plan}</CardDescription>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2">
               {plan.label}
               <Badge variant="secondary">{ctx.role}</Badge>
             </CardTitle>

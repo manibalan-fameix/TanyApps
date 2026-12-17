@@ -6,13 +6,14 @@ import * as React from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { superNavGroups } from "@/components/super/nav-config"
+import { MENU_STYLE } from "@/components/app-sidebar"
+import { SidebarTopRow } from "@/components/admin/sidebar-top-row"
+import { NavSection } from "@/components/nav-section"
 import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -20,9 +21,10 @@ import {
 } from "@/components/ui/sidebar"
 import { copy } from "@/lib/copy"
 import { DealerMark } from "@/components/dealer-mark"
+import { cn } from "@/lib/utils"
 
 const isActive = (pathname: string, url: string) =>
-  url === "/super"
+  url === "/super" || url === "/super/whatsapp"
     ? pathname === url
     : pathname === url || pathname.startsWith(`${url}/`)
 
@@ -35,8 +37,9 @@ export function SuperSidebar({
 >) {
   const pathname = usePathname()
   return (
-    <Sidebar variant="inset" {...props}>
-      <SidebarHeader>
+    <Sidebar variant="sidebar" collapsible="icon" {...props}>
+      {/* On desktop the logo and the account menu sit in the top bar, as in the store backend. */}
+      <SidebarHeader className="md:hidden">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link href="/super" />}>
@@ -49,10 +52,10 @@ export function SuperSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarTopRow />
+      <SidebarContent className={cn(MENU_STYLE, "thin-scroll group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto md:pt-3")}>
         {superNavGroups.map((g) => (
-          <SidebarGroup key={g.label}>
-            <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
+          <NavSection key={g.label} label={g.label}>
             <SidebarMenu>
               {g.items.map((item) => (
                 <SidebarMenuItem key={item.url}>
@@ -67,10 +70,10 @@ export function SuperSidebar({
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
-          </SidebarGroup>
+          </NavSection>
         ))}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="md:hidden">
         <NavUser user={user} minimal />
       </SidebarFooter>
     </Sidebar>

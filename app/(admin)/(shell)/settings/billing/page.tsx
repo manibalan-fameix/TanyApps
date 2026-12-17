@@ -6,10 +6,13 @@ import { getDealerContext } from "@/lib/auth/context"
 import { GRACE_DAYS, billingState, effectivePlanKey } from "@/lib/billing/state"
 import {
   PLANS,
+  freeTierPhrase,
+  planLimitLabel,
   type BillingCycle,
   type PlanKey,
 } from "@/lib/plans"
 import { getDealerBilling } from "@/lib/tenant/billing"
+import { getVertical } from "@/lib/verticals"
 
 export const metadata = { title: "Billing" }
 
@@ -58,19 +61,26 @@ export default async function BillingPage() {
       ? asPlan(dealer.nextPlan)
       : null
   const until = state.accessUntil ? date(state.accessUntil) : ""
+  // Worded for the business: "store page" and "products" in a shop, "showroom" and "cars" for a dealer.
+  const industry = ctx.dealer.industry
+  const page = getVertical(industry).pageNoun
+  const isCars = getVertical(industry).planLimit === "live_cars"
+  const freeLimit = isCars ? `up to ${PLANS.free.maxLiveCars} cars live at once` : freeTierPhrase(industry)
+  const planLimit = (key: PlanKey) =>
+    isCars ? `${PLANS[key].maxLiveCars} cars` : planLimitLabel(industry, key).replace(/^./, (c) => c.toLowerCase())
 
   const problem = state.paymentIssue
-    ? "Your last payment failed. Add a payment method again so your showroom is not taken offline."
+    ? `Your last payment failed. Add a payment method again so your ${page} is not taken offline.`
     : null
 
   const headline = {
-    free: `You are on the Free plan: up to ${PLANS.free.maxLiveCars} cars live at once. No card needed.`,
+    free: `You are on the Free plan: ${freeLimit}. No card needed.`,
     legacy: "Your account is on the founding plan.",
     trial: `Free trial: ${state.daysLeft} ${state.daysLeft === 1 ? "day" : "days"} left`,
     active: `Paid until ${until}`,
-    grace: `Payment pending. Your showroom stays online for ${GRACE_DAYS} days while we retry.`,
+    grace: `Payment pending. Your ${page} stays online for ${GRACE_DAYS} days while we retry.`,
     suspended:
-      "Your showroom is offline. Add a payment method to bring it back.",
+      `Your ${page} is offline. Add a payment method to bring it back.`,
     pilot: `Pilot: free use of the ${PLANS[plan].label} plan until ${until}. After that you move to a paid plan.`,
   }[state.phase]
 
@@ -79,17 +89,17 @@ export default async function BillingPage() {
     lines.push(
       state.hasPaymentMethod
         ? `Your first charge is on ${until}.`
-        : `Add a payment method before ${until} to keep your showroom online. You are not charged until then.`
+        : `Add a payment method before ${until} to keep your ${page} online. You are not charged until then.`
     )
   }
   if (upcoming && dealer.nextPlanStartsAt) {
     lines.push(
-      `Switching to ${PLANS[upcoming].label} on ${date(dealer.nextPlanStartsAt)}. Until then you keep ${PLANS[plan].label} (${PLANS[plan].maxLiveCars} cars).`
+      `Switching to ${PLANS[upcoming].label} on ${date(dealer.nextPlanStartsAt)}. Until then you keep ${PLANS[plan].label} (${planLimit(plan)}).`
     )
   }
   if (state.cancelling && state.phase !== "suspended") {
     lines.push(
-      `Your plan is cancelled. Your showroom stays online until ${until}, then goes offline. Restart below to keep it.`
+      `Your plan is cancelled. Your ${page} stays online until ${until}, then goes offline. Restart below to keep it.`
     )
   }
   const status = {
@@ -113,9 +123,9 @@ export default async function BillingPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-8">
       <div className="flex flex-col gap-4">
-        <h1 className="text-xl font-semibold">Billing</h1>
+        <h1 className="type-page">Billing</h1>
 
         {problem ? (
           <Alert variant="destructive" className="max-w-2xl">

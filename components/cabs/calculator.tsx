@@ -117,7 +117,7 @@ export function FareCalculator({ classes, data, homeState }: { classes: ClassOpt
       </FieldGroup>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-base font-semibold">Fare</h3>
+        <h3 className="type-subsection">Fare</h3>
         {out.ok ? (
           <>
             <FareBreakdown result={out.result} />

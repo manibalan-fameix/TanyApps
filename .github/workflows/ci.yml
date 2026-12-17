@@ -86,6 +86,8 @@ jobs:
       - run: npm install -g pnpm@12.4.2
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec opennextjs-cloudflare build
+      # Stage 5 (risk R1): the bundle must carry no secret; only NEXT_PUBLIC_* names may be compiled in.
+      - run: node scripts/check-bundle-secrets.ts
       - run: pnpm exec wrangler deploy -c wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/worker-out"
       - run: pnpm exec wrangler deploy -c workers/tracker/wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/tracker-out"
       - run: pnpm exec wrangler deploy -c workers/cron/wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/cron-out"

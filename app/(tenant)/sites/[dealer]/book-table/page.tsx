@@ -2,12 +2,12 @@ import { notFound } from "next/navigation"
 
 import { TableBookingForm } from "@/components/restaurant/forms"
 import { StorePage } from "@/components/restaurant/store/ui"
-import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { getPublicDealer } from "@/lib/tenant/dealer"
 
 export const metadata = { title: "Book a table" }
 
 export default async function BookTablePage({ params }: { params: Promise<{ dealer: string }> }) {
-  const dealer = await getDealerBySlug((await params).dealer)
+  const dealer = await getPublicDealer((await params).dealer)
   if (!dealer || dealer.industry !== "restaurants") notFound()
   return (
     <StorePage className="flex max-w-xl flex-col gap-6">

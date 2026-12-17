@@ -4,7 +4,7 @@ import { type StatusGraph, defineStatusGraph } from "../core/status-graph"
 import type { OrderLine } from "../db/schema/restaurant.ts"
 import { type ZoneRow, findZone, PINCODE_RE } from "./delivery"
 import { validCoords } from "./location"
-import { type Fulfilment, FULFILMENTS, type OrderSettings, PAYMENT_METHODS } from "./settings"
+import { type Fulfilment, FULFILMENTS, type OrderSettings, PAYMENT_METHODS, atCustomerPlace, enabledFulfilments } from "./settings"
 import { unitsByItem } from "./stock"
 
 export const ORDER_STATUSES = ["pending_payment", "new", "confirmed", "preparing", "ready", "out_for_delivery", "completed", "cancelled"] as const
@@ -21,6 +21,16 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 }
 
+/** How a business works an order: a restaurant cooks it (false), a shop packs it (true), a professional visits ("visit"). */
+export type WorkKind = boolean | "visit"
+export const workKind = (industry: string | null | undefined): WorkKind => (industry === "experts" ? "visit" : industry === "retail")
+
+const VISIT_LABEL: Partial<Record<OrderStatus, string>> = { out_for_delivery: "On the way", preparing: "In progress" }
+
+/** A status's name. A shop packs an order where a restaurant prepares it; a professional travels to the customer and does the work. */
+export const statusLabel = (s: OrderStatus, work: WorkKind = false): string =>
+  work === "visit" ? (VISIT_LABEL[s] ?? STATUS_LABEL[s]) : work && s === "preparing" ? "Packing" : STATUS_LABEL[s]
+
 /** What the guest reads on their tracking page. */
 export const STATUS_MESSAGE: Record<OrderStatus, string> = {
   pending_payment: "Complete your payment to place this order. Unpaid orders are released after 20 minutes.",
@@ -33,8 +43,21 @@ export const STATUS_MESSAGE: Record<OrderStatus, string> = {
   cancelled: "This order was cancelled.",
 }
 
-/** The steps shown in order, per fulfilment. Pickup and dine-in skip "out for delivery". */
+/** What a customer reads on their booking page (TanyExpert). */
+export const VISIT_MESSAGE: Record<OrderStatus, string> = {
+  pending_payment: "Complete your payment to book this time. Unpaid bookings are released after 20 minutes.",
+  new: "We have received your booking and will confirm it shortly.",
+  confirmed: "Your booking is confirmed.",
+  preparing: "Your service is in progress.",
+  ready: "Your booking is confirmed.",
+  out_for_delivery: "We are on the way to you.",
+  completed: "Service completed. Thank you!",
+  cancelled: "This booking was cancelled.",
+}
+
+/** The steps shown in order, per fulfilment. Pickup and dine-in skip "out for delivery". A visit has the journey first and the work after it. */
 export function timelineFor(fulfilment: Fulfilment): OrderStatus[] {
+  if (fulfilment === "visit") return ["new", "confirmed", "out_for_delivery", "preparing", "completed"]
   return fulfilment === "delivery"
     ? ["new", "confirmed", "preparing", "out_for_delivery", "completed"]
     : ["new", "confirmed", "preparing", "ready", "completed"]
@@ -76,6 +99,50 @@ const phone = z
   .pipe(z.string().regex(/^(\+91|91|0)?[6-9][0-9]{9}$/, "Enter a valid 10-digit mobile number."))
   .transform((v) => `+91${v.slice(-10)}`)
 
+/** GST on a taxable amount, rounded to whole rupees. The checkout screen uses the same function so it never disagrees with the server. */
+export const gstOn = (taxable: number, percent: number): number => Math.max(0, Math.round((taxable * percent) / 100))
+
+/** One line's part in the GST: what the guest pays for it before any coupon, and its GST rate in percent. */
+export type GstLine = { amount: number; rate: number }
+
+/**
+ * GST on an order's items, in whole rupees, and each line's share of it (the shares add up to the total). A restaurant adds
+ * GST on top of its prices at one rate. A shop's prices already include GST, as Indian shelf prices and MRP do, each at the
+ * product's own rate; the bill then shows how much of what the guest pays is GST. A coupon comes off every line in proportion
+ * first. The total is rounded to the nearest rupee, as the CGST Act allows. The checkout screens use this too.
+ */
+export function orderGst(lines: GstLine[], discount: number, included: boolean): { gst: number; shares: number[] } {
+  const gross = lines.reduce((n, l) => n + l.amount, 0)
+  const exact = lines.map((l) => {
+    const net = gross > 0 ? l.amount - (Math.min(discount, gross) * l.amount) / gross : 0
+    return Math.max(0, included ? (net * l.rate) / (100 + l.rate) : (net * l.rate) / 100)
+  })
+  // Rounded to a millionth first, so splitting into lines never tips an exact half the other way.
+  const gst = Math.max(0, Math.round(Math.round(exact.reduce((n, v) => n + v, 0) * 1e6) / 1e6))
+  const shares = exact.map((v) => Math.floor(v))
+  let left = gst - shares.reduce((n, v) => n + v, 0)
+  for (const { i } of exact.map((v, i) => ({ i, rest: v - Math.floor(v) })).sort((a, b) => b.rest - a.rest)) {
+    if (left <= 0) break
+    shares[i]++
+    left--
+  }
+  return { gst, shares }
+}
+
+/** The GST rate for one line: a shop uses the product's own rate (from its ERP or the Products sheet) when it has one; otherwise, and always for a restaurant, the shop's rate. */
+export const lineGstRate = (productRate: number | null | undefined, shopRate: number, included: boolean): number =>
+  included && typeof productRate === "number" && productRate >= 0 ? productRate : shopRate
+
+/** Whether an order's prices include its GST (a shop's order placed since prices became GST-inclusive). */
+export const gstIncluded = (order: { lines: OrderLine[] }): boolean => order.lines.some((l) => l.gstIncluded)
+
+/** What the guest pays for the items after the coupon, GST included. */
+export const itemsPaid = (order: { lines: OrderLine[]; subtotal: number; discount: number; gst: number }): number =>
+  Math.max(0, order.subtotal - order.discount + (gstIncluded(order) ? 0 : order.gst))
+
+/** The most a guest can tip on one order, in whole rupees. */
+export const MAX_TIP = 500
+
 export const checkoutSchema = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(60),
   phone,
@@ -88,6 +155,14 @@ export const checkoutSchema = z.object({
   longitude: z.number().nullable().default(null),
   note: z.string().trim().max(300).default(""),
   couponCode: z.string().trim().toUpperCase().max(30).default(""),
+  /** The start the customer picked for a visit, in epoch milliseconds. Checked against the calendar on the server. */
+  startsAt: z.number().int().positive().nullable().default(null),
+  /** The customer explicitly agreed to WhatsApp order updates. */
+  whatsappOptIn: z.boolean().default(false),
+  /** The shared campaign link the guest arrived from. Only used to credit the campaign: a bad value is dropped, never an error. */
+  campaign: z.object({ code: z.string().max(12), source: z.string().max(30) }).optional().catch(undefined),
+  /** Whole rupees for the delivery partner. Only counted on delivery orders. */
+  tip: z.number().int().min(0).max(MAX_TIP).default(0),
   lines: z
     .array(
       z.object({
@@ -111,6 +186,8 @@ export type PricedItem = {
   isAvailable: boolean
   /** Units left, or null when stock is not tracked. */
   stock?: number | null
+  /** The product's own GST rate in percent, when it has one. */
+  gstRate?: number | null
 }
 
 export type CouponRow = {
@@ -124,7 +201,7 @@ export type CouponRow = {
 }
 
 export type PriceResult =
-  | { ok: true; lines: OrderLine[]; subtotal: number; discount: number; deliveryFee: number; total: number; pincode: string | null; zoneName: string | null; etaMinutes: number | null }
+  | { ok: true; lines: OrderLine[]; subtotal: number; discount: number; deliveryFee: number; gst: number; tip: number; total: number; pincode: string | null; zoneName: string | null; etaMinutes: number | null }
   | { ok: false; error: string; field?: string }
 
 /** Discount a coupon gives on a subtotal, or an error for the guest. */
@@ -138,7 +215,7 @@ export function couponDiscount(coupon: CouponRow | null, subtotal: number, now =
 }
 
 export function priceOrder(
-  input: Pick<CheckoutInput, "lines" | "fulfilment" | "address"> & { pincode?: string },
+  input: Pick<CheckoutInput, "lines" | "fulfilment" | "address"> & { pincode?: string; tip?: number },
   items: PricedItem[],
   settings: OrderSettings,
   coupon: CouponRow | null,
@@ -146,22 +223,25 @@ export function priceOrder(
   now = new Date(),
   zones: ZoneRow[] = [],
   zonesRequired = true,
+  /** A shop's prices include GST at each product's rate; a restaurant's do not. */
+  pricesIncludeGst = false,
 ): PriceResult {
-  if (!settings.acceptingOrders) return { ok: false, error: "We are not taking orders right now." }
-  const enabled = input.fulfilment === "delivery" ? settings.delivery : input.fulfilment === "pickup" ? settings.pickup : settings.dineIn
-  if (!enabled) return { ok: false, error: "That option is not available. Choose another.", field: "fulfilment" }
-  if (input.fulfilment === "delivery" && input.address.length < 6) return { ok: false, error: "Enter your delivery address.", field: "address" }
+  if (!settings.acceptingOrders) return { ok: false, error: input.fulfilment === "visit" ? "We are not taking bookings right now." : "We are not taking orders right now." }
+  const visit = input.fulfilment === "visit"
+  const toCustomer = atCustomerPlace(input.fulfilment)
+  if (!enabledFulfilments(settings).includes(input.fulfilment)) return { ok: false, error: "That option is not available. Choose another.", field: "fulfilment" }
+  if (toCustomer && input.address.length < 6) return { ok: false, error: visit ? "Enter the address for the visit." : "Enter your delivery address.", field: "address" }
 
   // With delivery zones set up, a delivery address must be inside one; the zone then sets the fee and minimum.
   // When the restaurant limits delivery by distance instead (`zonesRequired` false), a matching zone still sets the
   // charge, but an address outside every zone is allowed: the distance check decides who can order.
   let zone: ZoneRow | null = null
   const pincode = (input.pincode ?? "").trim()
-  if (input.fulfilment === "delivery" && zones.some((z) => z.isActive)) {
+  if (toCustomer && zones.some((z) => z.isActive)) {
     if (zonesRequired) {
       if (!PINCODE_RE.test(pincode)) return { ok: false, error: "Enter your 6-digit pincode.", field: "pincode" }
       zone = findZone(zones, pincode)
-      if (!zone) return { ok: false, error: "Sorry, we do not deliver to that pincode yet. Try pickup or call us.", field: "pincode" }
+      if (!zone) return { ok: false, error: visit ? "Sorry, we do not visit that pincode yet. Please call us." : "Sorry, we do not deliver to that pincode yet. Try pickup or call us.", field: "pincode" }
     } else if (PINCODE_RE.test(pincode)) {
       zone = findZone(zones, pincode)
     }
@@ -176,12 +256,12 @@ export function priceOrder(
   const lines: OrderLine[] = []
   for (const l of input.lines) {
     const item = byId.get(l.itemId)
-    if (!item) return { ok: false, error: "A dish in your cart is no longer on the menu." }
-    if (!item.isAvailable) return { ok: false, error: `${item.name} is sold out right now.` }
+    if (!item) return { ok: false, error: visit ? "A service you chose is no longer offered." : "A dish in your cart is no longer on the menu." }
+    if (!item.isAvailable) return { ok: false, error: visit ? `${item.name} is not available right now.` : `${item.name} is sold out right now.` }
     let price = item.price
     if (item.portions.length > 0) {
       const portion = item.portions.find((p) => p.label === l.portion)
-      if (!portion) return { ok: false, error: `Choose a portion for ${item.name}.` }
+      if (!portion) return { ok: false, error: `Choose ${visit ? "an option" : "a portion"} for ${item.name}.` }
       price = portion.price
     }
     lines.push({ itemId: item.id, name: item.name, portion: l.portion, price, qty: l.qty })
@@ -189,7 +269,7 @@ export function priceOrder(
 
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0)
   const minOrder = zone?.minOrder ?? settings.minOrder
-  if (subtotal < minOrder) return { ok: false, error: `The minimum order${zone ? ` for ${zone.name}` : ""} is ₹${minOrder}.` }
+  if (subtotal < minOrder) return { ok: false, error: `The minimum ${visit ? "booking" : "order"}${zone ? ` for ${zone.name}` : ""} is ₹${minOrder}.` }
 
   let discount = 0
   if (couponRequested) {
@@ -198,15 +278,23 @@ export function priceOrder(
     discount = c.discount
   }
   const free = settings.freeDeliveryAbove !== null && subtotal - discount >= settings.freeDeliveryAbove
-  const deliveryFee = input.fulfilment === "delivery" && !free ? (zone ? zone.fee : settings.deliveryFee) : 0
+  const deliveryFee = toCustomer && !free ? (zone ? zone.fee : settings.deliveryFee) : 0
+  // GST is charged on the items after the coupon, in whole rupees. Delivery and the tip carry none.
+  const rates = lines.map((l) => lineGstRate(byId.get(l.itemId)?.gstRate, settings.gstPercent, pricesIncludeGst))
+  const { gst, shares } = orderGst(lines.map((l, i) => ({ amount: l.price * l.qty, rate: rates[i] })), discount, pricesIncludeGst)
+  if (pricesIncludeGst) lines.forEach((l, i) => Object.assign(l, { gstIncluded: true as const, gstRate: rates[i], gst: shares[i] }))
+  // A tip is for the delivery partner, so it only exists on delivery orders.
+  const tip = input.fulfilment === "delivery" ? Math.max(0, Math.min(MAX_TIP, Math.floor(input.tip ?? 0))) : 0
   return {
     ok: true,
     lines,
     subtotal,
     discount,
     deliveryFee,
-    total: subtotal - discount + deliveryFee,
-    pincode: input.fulfilment === "delivery" && pincode ? pincode : null,
+    gst,
+    tip,
+    total: subtotal - discount + deliveryFee + (pricesIncludeGst ? 0 : gst) + tip,
+    pincode: toCustomer && pincode ? pincode : null,
     zoneName: zone?.name ?? null,
     etaMinutes: zone?.etaMinutes ?? null,
   }
@@ -215,8 +303,8 @@ export function priceOrder(
 /** How long an unpaid online order holds its stock before it is released. */
 export const PAYMENT_WINDOW_MINUTES = 20
 
-/** The coordinates to keep on an order: only for delivery, and only when they are a real point in India. */
+/** The coordinates to keep on an order: only when the order goes to the customer, and only when they are a real point in India. */
 export function coordsToStore(fulfilment: string, lat: number | null, lng: number | null): { latitude: number | null; longitude: number | null } {
-  if (fulfilment !== "delivery" || lat === null || lng === null || !validCoords(lat, lng)) return { latitude: null, longitude: null }
+  if (!atCustomerPlace(fulfilment) || lat === null || lng === null || !validCoords(lat, lng)) return { latitude: null, longitude: null }
   return { latitude: Math.round(lat * 1e6) / 1e6, longitude: Math.round(lng * 1e6) / 1e6 }
 }

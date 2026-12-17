@@ -23,7 +23,7 @@ export default async function OrderByLocationPage({ searchParams }: { searchPara
   const delivered = areas.reduce((n, a) => n + a.orders, 0)
   const revenue = areas.reduce((n, a) => n + a.revenue, 0)
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Order by location" description="Where your delivery orders go, grouped by pincode. Pickup and dine-in orders have no address, so they are not counted.">
         <RangeSwitch path="/order-by-location" days={days} />
       </PageHeader>

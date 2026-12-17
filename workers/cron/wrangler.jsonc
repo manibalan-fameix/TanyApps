@@ -17,7 +17,10 @@
   "env": {
     "staging": {
       "name": "tanyapps-cron-staging",
-      "triggers": { "crons": ["* * * * *", "*/5 * * * *", "30 2 * * *", "30 0 1 * *"] },
+      // Staging schedules are OFF by default so the staging Neon database can scale to zero (Neon Free: 100 CU-hours a
+      // month; every-minute jobs kept it awake 24/7). Turn them on only for a testing window with
+      // ~/tany-ops/staging/staging-cron window <minutes>, or run one job with staging-cron run <job>. Production is unaffected.
+      "triggers": { "crons": [] },
       "vars": { "CRON_TARGET_URL": "https://app.tanystaging.in" }
     }
   }

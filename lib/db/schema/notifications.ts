@@ -4,7 +4,8 @@ import { dealers } from "./dealers.ts"
 
 export const notificationChannel = pgEnum("notification_channel", ["whatsapp", "sms", "push", "email", "wa_link"])
 /** link_ready: a wa.me link was prepared for a person to tap; nothing is sent by us. */
-export const notificationStatus = pgEnum("notification_status", ["pending", "sending", "sent", "failed", "link_ready", "skipped"])
+/** unknown: the send may or may not have reached the provider (timeout, crash). It is never retried automatically. */
+export const notificationStatus = pgEnum("notification_status", ["pending", "sending", "sent", "failed", "link_ready", "skipped", "unknown"])
 export const recipientType = pgEnum("recipient_type", ["customer", "driver", "operator", "staff"])
 
 /**
@@ -37,9 +38,26 @@ export const notifications = pgTable(
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** One message per business per key (order:<id>:<update>). Null for notifications that need no such rule. */
+    dedupeKey: text("dedupe_key"),
+    /** When a sender took this row. A row left "sending" too long becomes "unknown". */
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    /** After this the message is out of date and is not sent. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    /** WhatsApp's message id can contain the recipient's number, so it is sealed here (not in provider_ref), with a keyed hash to match delivery receipts. */
+    providerRefEnc: text("provider_ref_enc"),
+    providerRefHash: text("provider_ref_hash"),
+    /** The provider's delivery receipts: sent | delivered | read | failed. */
+    deliveryStatus: text("delivery_status"),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    /** The provider's numeric error code. */
+    errorCode: integer("error_code"),
   },
   (t) => [
     index("notifications_dealer_created_idx").on(t.dealerId, t.createdAt),
+    uniqueIndex("notifications_dedupe_uq").on(t.dealerId, t.dedupeKey),
+    index("notifications_provider_ref_idx").on(t.providerRefHash),
     // The sender's work queue: what is due, oldest first.
     index("notifications_due_idx").on(t.status, t.nextAttemptAt),
   ],

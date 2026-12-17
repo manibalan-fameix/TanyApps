@@ -70,13 +70,13 @@ export function WizardShell({
             logoUrl={dealer.logoUrl}
             className="size-10"
           />
-          <span className="hidden text-base font-semibold tracking-tight sm:block">
+          <span className="hidden type-subsection sm:block">
             {dealer.name}
           </span>
         </div>
         {headerTitle ? (
           <h2
-            className="min-w-0 flex-1 truncate text-center text-base font-semibold tracking-tight sm:text-lg"
+            className="min-w-0 flex-1 truncate text-center type-section"
             data-testid="wizard-header-title"
           >
             {headerTitle}
@@ -103,13 +103,13 @@ export function WizardShell({
         >
           <div className={cn("flex flex-col gap-3", hideHeading && "sr-only")}>
             <h1
-              className="text-3xl font-semibold tracking-tight sm:text-4xl"
+              className="type-welcome"
               data-testid="wizard-title"
             >
               {title}
             </h1>
             {subtitle && (
-              <p className="text-lg text-muted-foreground sm:text-xl">
+              <p className="text-sm text-muted-foreground">
                 {subtitle}
               </p>
             )}

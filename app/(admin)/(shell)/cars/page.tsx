@@ -1,6 +1,10 @@
 import { desc, inArray, sql } from "drizzle-orm"
 import Link from "next/link"
 
+import { HugeiconsIcon } from "@hugeicons/react"
+import { LinkSquare02Icon } from "@hugeicons/core-free-icons"
+
+import { PageHeader } from "@/components/restaurant/page-header"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
 import { CarsGrid, type CarRow } from "@/components/cars/cars-grid"
@@ -24,6 +28,7 @@ import { HERO_ANGLE } from "@/lib/angles"
 import { formatReg } from "@/lib/reg"
 import { tryDecrypt } from "@/lib/crypto"
 import { getStorage } from "@/lib/storage"
+import { siteUrl } from "@/lib/tenant/domains"
 import { getVariantsByIds } from "@/lib/variants/repo"
 import { cn } from "@/lib/utils"
 
@@ -126,14 +131,29 @@ export default async function CarsPage() {
     }
   })
 
+  // Retail-style summary under the title: how many cars, and how many are live, drafts or sold.
+  const tally = (status: string) => rows.filter((c) => c.status === status).length
+  const summary = [
+    `${rows.length} ${rows.length === 1 ? "car" : "cars"}`,
+    `${tally("live")} live`,
+    tally("draft") ? `${tally("draft")} ${tally("draft") === 1 ? "draft" : "drafts"}` : null,
+    tally("sold") ? `${tally("sold")} sold` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  const publicUrl = await siteUrl(ctx.dealer.slug)
+
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">{t.title}</h1>
+    <div className="flex w-full flex-col gap-6">
+      <PageHeader title={t.title} description={summary}>
+        <a href={publicUrl} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "gap-1.5")}>
+          <HugeiconsIcon icon={LinkSquare02Icon} strokeWidth={2} className="size-4" />
+          View showroom
+        </a>
         <Link href="/cars/new" className={cn(buttonVariants())}>
           {t.add}
         </Link>
-      </div>
+      </PageHeader>
 
       {rows.length === 0 ? (
         <Card>

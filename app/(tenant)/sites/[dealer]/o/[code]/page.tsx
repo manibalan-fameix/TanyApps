@@ -1,30 +1,64 @@
 import Link from "next/link"
 import { eq } from "drizzle-orm"
 import { notFound } from "next/navigation"
+import { Calendar03Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 import { StorePage } from "@/components/restaurant/store/ui"
 import { ReviewForm } from "@/components/restaurant/forms"
 import { TrackLive } from "@/components/restaurant/store/track-live"
+import { OrderSheet, StepLine } from "@/components/restaurant/store/order-sheet"
 import { PayNow } from "@/components/restaurant/store/pay-now"
 import { buttonVariants } from "@/components/ui/button"
 import { deliveryPartners, orders, reviews } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
-import { STATUS_LABEL, STATUS_MESSAGE, type OrderStatus, timelineFor } from "@/lib/restaurant/orders"
+import { tenantUrl } from "@/lib/env"
+import { googleCalendarLink } from "@/lib/experts/calendar"
+import { customerEvent } from "@/lib/experts/events"
+import { dateLabel, timeLabel } from "@/lib/experts/slots"
+import { appointmentOf } from "@/lib/experts/store"
+import { STATUS_MESSAGE, type OrderStatus, VISIT_MESSAGE, gstIncluded, timelineFor, workKind } from "@/lib/restaurant/orders"
 import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
 import { expireUnpaidOrders } from "@/lib/restaurant/payments"
-import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { getPublicDealer } from "@/lib/tenant/dealer"
 import { cn } from "@/lib/utils"
+import { isOrderIndustry, storeTerms } from "@/lib/verticals"
 
 export const metadata = { title: "Your order" }
 export const dynamic = "force-dynamic"
+
+const STATUS_HEADLINE: Record<OrderStatus, string> = {
+  pending_payment: "Awaiting payment",
+  new: "Order placed",
+  confirmed: "Order confirmed",
+  preparing: "Preparing your food",
+  ready: "Ready for you",
+  out_for_delivery: "Heading to you",
+  completed: "Delivered. Enjoy!",
+  cancelled: "Order cancelled",
+}
+
+const VISIT_HEADLINE: Record<OrderStatus, string> = {
+  pending_payment: "Awaiting payment",
+  new: "Booking received",
+  confirmed: "Booking confirmed",
+  preparing: "Service in progress",
+  ready: "Booking confirmed",
+  out_for_delivery: "On the way to you",
+  completed: "All done. Thank you!",
+  cancelled: "Booking cancelled",
+}
+
+/** A shop packs an order where a restaurant cooks it. */
+const SHOP_PREPARING = { headline: "Packing your order", message: "We are packing your order." }
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
 
 export default async function OrderPage({ params }: { params: Promise<{ dealer: string; code: string }> }) {
   const { dealer: slug, code } = await params
-  const dealer = await getDealerBySlug(slug)
-  if (!dealer || dealer.industry !== "restaurants" || !/^[A-Za-z0-9]{6}$/.test(code)) notFound()
-  await expireUnpaidOrders(dealer.id)
+  const dealer = await getPublicDealer(slug)
+  if (!dealer || !isOrderIndustry(dealer.industry) || !/^[A-Za-z0-9]{6}$/.test(code)) notFound()
+  if (!dealer.seoEnrolled) await expireUnpaidOrders(dealer.id)
   const db = scopedDb(dealer.id)
   const [order] = await db.orders.select(eq(orders.code, code.toUpperCase()), { limit: 1 })
   if (!order) notFound()
@@ -33,21 +67,35 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
   const steps = timelineFor(fulfilment)
   const at = steps.indexOf(status)
   const rider = order.partnerId && status === "out_for_delivery" ? (await db.deliveryPartners.select(eq(deliveryPartners.id, order.partnerId), { limit: 1 }))[0] : null
+  const terms = storeTerms(dealer.industry, dealer.businessType)
+  const shop = dealer.industry === "retail"
+  const visits = fulfilment === "visit"
+  const work = workKind(dealer.industry)
+  const visit = visits ? await appointmentOf(dealer.id, order.id) : null
+  const bookedEvent = visit && !["pending_payment", "completed", "cancelled"].includes(status) ? customerEvent(visit, order, { name: dealer.displayName, phone: dealer.phone }, tenantUrl(dealer.slug, `/o/${order.code}`)) : null
+  const headline = visits ? VISIT_HEADLINE[status] : status === "completed" && fulfilment !== "delivery" ? "Order completed" : shop && status === "preparing" ? SHOP_PREPARING.headline : STATUS_HEADLINE[status]
+  const message = visits ? VISIT_MESSAGE[status] : shop && status === "preparing" ? SHOP_PREPARING.message : STATUS_MESSAGE[status]
   const reviewed = status === "completed" ? (await db.reviews.count(eq(reviews.orderId, order.id))) > 0 : true
 
-  return (
-    <StorePage className="flex max-w-xl flex-col gap-6">
+  const progress = (
+    <>
       <div>
-        <p className="text-sm text-muted-foreground">{dealer.displayName}</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Order {order.code}</h1>
-        <p role="status" className="mt-1 text-sm">{STATUS_MESSAGE[status]}</p>
+        <h1 role="status" className="text-2xl font-semibold tracking-tight">{headline}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{message}</p>
       </div>
+      {status !== "cancelled" ? <StepLine steps={steps} at={at} work={work} /> : null}
+    </>
+  )
+
+  return (
+    <StorePage className="flex max-w-xl flex-col gap-0 sm:gap-6">
+      <p className="pb-4 text-sm text-muted-foreground sm:pb-0">{dealer.displayName} · {visits ? "Booking" : "Order"} {order.code}</p>
 
       {status === "pending_payment" ? <PayNow code={order.code} total={order.total} name={order.customerName} phone={order.customerPhone} color={dealer.theme.primary} /> : null}
       {order.paymentStatus === "refunded" ? (
         <p className="rounded-xl border p-4 text-sm">
           {order.refundStatus === "failed"
-            ? `We could not complete the refund of your payment of ₹${order.total.toLocaleString("en-IN")} automatically. The restaurant and Tany have been told and will sort it out; you do not need to pay again.`
+            ? `We could not complete the refund of your payment of ₹${order.total.toLocaleString("en-IN")} automatically. The ${terms.business} and Tany have been told and will sort it out; you do not need to pay again.`
             : order.refundStatus === "processed"
               ? `Your payment of ₹${order.total.toLocaleString("en-IN")} has been refunded. It can take 5 to 7 working days to show in your account.`
               : `Your payment of ₹${order.total.toLocaleString("en-IN")} is being refunded. It reaches your account in 5 to 7 working days.`}
@@ -55,21 +103,32 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
       ) : null}
 
       {order.fulfilment === "delivery" && status === "out_for_delivery" ? (
-        <TrackLive code={order.code} status={status} initialRider={rider ? { name: rider.name, phone: rider.phone } : null} />
+        <TrackLive code={order.code} status={status} initialRider={rider ? { name: rider.name, phone: rider.phone } : null}>
+          {progress}
+        </TrackLive>
+      ) : (
+        <OrderSheet className="-mx-4 rounded-none border-x-0 border-b px-4 shadow-none sm:mx-0 sm:rounded-3xl sm:border sm:p-5 sm:shadow-sm">{progress}</OrderSheet>
+      )}
+
+      {visit ? (
+        <section className="-mx-4 grid gap-3 border-b bg-card p-4 sm:mx-0 sm:rounded-3xl sm:border" aria-label="Date and time">
+          <div className="flex items-center gap-3">
+            <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} className="size-6 shrink-0 text-primary" />
+            <div>
+              <p className="font-semibold">{dateLabel(visit.startsAt)}</p>
+              <p className="text-sm text-muted-foreground">{timeLabel(visit.startsAt)} to {timeLabel(visit.endsAt)}</p>
+            </div>
+          </div>
+          {bookedEvent ? (
+            <div className="flex flex-wrap gap-2">
+              <a href={googleCalendarLink(bookedEvent)} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>Add to Google Calendar</a>
+              <a href={`/api/t/booking-calendar?code=${order.code}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>Apple or Outlook</a>
+            </div>
+          ) : null}
+        </section>
       ) : null}
 
-      {status !== "cancelled" ? (
-        <ol className="grid gap-2" aria-label="Order progress">
-          {steps.map((s, i) => (
-            <li key={s} className={cn("flex items-center gap-3 text-sm", i > at && "text-muted-foreground")}>
-              <span className={cn("flex size-6 items-center justify-center rounded-full border text-xs", i <= at && "border-primary bg-primary text-primary-foreground")}>{i <= at ? "✓" : i + 1}</span>
-              {STATUS_LABEL[s]}
-            </li>
-          ))}
-        </ol>
-      ) : null}
-
-      <section className="rounded-xl border">
+      <section className="-mx-4 border-b bg-card sm:mx-0 sm:rounded-3xl sm:border">
         <ul className="divide-y">
           {order.lines.map((l, i) => (
             <li key={i} className="flex justify-between gap-3 p-3 text-sm">
@@ -80,8 +139,10 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
         </ul>
         <dl className="grid gap-1 border-t p-3 text-sm">
           {order.discount > 0 ? <div className="flex justify-between"><dt>Discount</dt><dd>−{rupees(order.discount)}</dd></div> : null}
-          {order.deliveryFee > 0 ? <div className="flex justify-between"><dt>Delivery</dt><dd>{rupees(order.deliveryFee)}</dd></div> : null}
-          <div className="flex justify-between font-semibold"><dt>Total{order.paymentMethod === "online" ? (order.paymentStatus === "paid" ? " (paid online)" : order.paymentStatus === "refunded" ? " (refunded)" : " (to pay online)") : `, pay on ${fulfilment === "delivery" ? "delivery" : "pickup"}`}</dt><dd>{rupees(order.total)}</dd></div>
+          {order.gst > 0 ? <div className="flex justify-between"><dt>{gstIncluded(order) ? "Includes GST" : "GST"}</dt><dd>{rupees(order.gst)}</dd></div> : null}
+          {order.deliveryFee > 0 ? <div className="flex justify-between"><dt>{visits ? "Visit charge" : "Delivery"}</dt><dd>{rupees(order.deliveryFee)}</dd></div> : null}
+          {order.tip > 0 ? <div className="flex justify-between"><dt>Delivery partner tip</dt><dd>{rupees(order.tip)}</dd></div> : null}
+          <div className="flex justify-between font-semibold"><dt>Total{order.paymentMethod === "online" ? (order.paymentStatus === "paid" ? " (paid online)" : order.paymentStatus === "refunded" ? " (refunded)" : " (to pay online)") : visits ? (order.paymentStatus === "paid" ? " (paid)" : ", pay after the service") : `, pay on ${fulfilment === "delivery" ? "delivery" : "pickup"}`}</dt><dd>{rupees(order.total)}</dd></div>
         </dl>
         <p className="border-t p-3 text-xs text-muted-foreground">
           {FULFILMENT_LABEL[fulfilment]}{order.address ? ` · ${order.address}` : ""}{order.pincode ? ` · ${order.pincode}` : ""}
@@ -90,8 +151,8 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
 
       {status === "completed" && !reviewed ? <ReviewForm code={order.code} /> : null}
 
-      <div className="flex gap-2">
-        <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>Back to menu</Link>
+      <div className="flex gap-2 pt-5 sm:pt-0">
+        <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>{visits ? "See our services" : shop ? "Back to the shop" : "Back to menu"}</Link>
         {dealer.phone ? <a href={`tel:${dealer.phone}`} className={cn(buttonVariants({ variant: "outline" }))}>Call us</a> : null}
       </div>
     </StorePage>

@@ -15,3 +15,16 @@ export async function setDealerHours(dealerId: string, hours: BusinessHours): Pr
 export async function setDealerTheme(dealerId: string, theme: DealerTheme): Promise<void> {
   await unscopedDb.update(dealers).set({ theme }).where(eq(dealers.id, dealerId))
 }
+
+export async function setDealerDetails(dealerId: string, details: Partial<Pick<typeof dealers.$inferInsert, "displayName" | "city" | "phone" | "businessType" | "logoUrl">>): Promise<void> {
+  await unscopedDb.update(dealers).set(details).where(eq(dealers.id, dealerId))
+}
+
+/** The saved place and range of one business, for code that only has its id. */
+export async function dealerServiceArea(dealerId: string): Promise<unknown> {
+  return (await unscopedDb.select({ area: dealers.serviceArea }).from(dealers).where(eq(dealers.id, dealerId)).limit(1))[0]?.area ?? null
+}
+
+export async function setPublicLocation(dealerId: string, location: typeof dealers.$inferSelect.publicLocation) {
+  await unscopedDb.update(dealers).set({publicLocation:location}).where(eq(dealers.id,dealerId))
+}

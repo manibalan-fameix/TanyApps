@@ -39,7 +39,7 @@ export default async function TeamPage() {
       </ul>
       {invites.length > 0 ? (
         <section className="mt-8" aria-labelledby="open-invites">
-          <h2 id="open-invites" className="text-sm font-medium">Open invitations</h2>
+          <h2 id="open-invites" className="type-subsection">Open invitations</h2>
           <p className="text-sm text-muted-foreground">Waiting for the person to sign in with their own account and accept.</p>
           <ul className="mt-2 divide-y">
             {invites.map((i) => (

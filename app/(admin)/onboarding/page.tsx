@@ -4,6 +4,7 @@ import { getFirebaseWebConfig } from "@/lib/auth/firebase"
 import { getDealerContext } from "@/lib/auth/context"
 import { getOtherProductForUser, getUserContact } from "@/lib/tenant/user-phone"
 
+import { productForIndustry } from "@/lib/products"
 import { EnabledIndustriesProvider } from "@/components/onboarding/enabled-industries"
 import { isIndustryKey, LIVE_INDUSTRY_KEYS, industriesFor, type IndustryKey } from "@/lib/verticals"
 
@@ -49,7 +50,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         firebaseConfig={getFirebaseWebConfig()}
         testPhones={testPhones}
         initialIndustry={initialIndustry}
-        phoneNotice={productNotice ? `This number is already associated with ${productNotice}. You can continue setting up your Tany${initialIndustry === "cabs" ? "Cabs" : initialIndustry === "motors" ? "Motos" : "Eats"} account.` : undefined}
+        phoneNotice={productNotice ? `This number is already associated with ${productNotice}. You can continue setting up your ${productForIndustry(initialIndustry ?? "restaurants").name} account.` : undefined}
       />
       </EnabledIndustriesProvider>
     </main>

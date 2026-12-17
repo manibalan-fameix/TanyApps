@@ -1,15 +1,18 @@
+import { cookies } from "next/headers"
+import Link from "next/link"
+
 import { SuperSearchBox } from "@/components/super/search-box"
 import { SuperBreadcrumb } from "@/components/super/super-breadcrumb"
 import { SuperMobileNav } from "@/components/super/super-mobile-nav"
 import { SuperSidebar } from "@/components/super/super-sidebar"
+import { Logo } from "@/components/logo"
+import { NavUser } from "@/components/nav-user"
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { Separator } from "@/components/ui/separator"
 import {
   SidebarInset,
   SidebarProvider,
-  SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -28,30 +31,51 @@ export default async function SuperLayout({
   children: React.ReactNode
 }) {
   const { email } = await requireSuperAdmin()
+  // The menu stays collapsed or open between visits (the cookie is written by SidebarProvider).
+  const menuOpen = (await cookies()).get("sidebar_state")?.value !== "false"
+  const user = { name: "Tany team", email }
   return (
     <ThemeProvider>
       <TooltipProvider>
-        <SidebarProvider>
-          <SuperSidebar user={{ name: "Tany team", email }} />
-          <SidebarInset>
-            <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background/90 pt-[var(--safe-area-inset-top)] backdrop-blur max-md:border-b max-md:border-border md:static md:h-16 md:bg-transparent md:pt-0 md:backdrop-blur-none">
-              <div className="flex items-center gap-2 px-4 md:px-10">
-                <SidebarTrigger className="-ml-1 max-md:hidden" />
-                <Separator
-                  orientation="vertical"
-                  className="mr-2 max-md:hidden data-vertical:h-4 data-vertical:self-auto"
-                />
-                <SuperBreadcrumb />
-              </div>
-              <div className="ml-auto flex items-center gap-2 px-4 md:px-10">
+        {/* Same frame as the store backend: full-width white bar, white sidebar below it, grey page with a centred column. */}
+        <SidebarProvider
+          data-backend=""
+          defaultOpen={menuOpen}
+          className="flex flex-col [--header-height:--spacing(14)] md:[--header-height:--spacing(12)]"
+        >
+          <header className="sticky top-0 z-30 w-full shrink-0 border-b border-border bg-card pt-[var(--safe-area-inset-top)] md:pt-0">
+            <div className="flex h-(--header-height) w-full items-center gap-1 px-4 md:pl-2">
+              <Link
+                href="/super"
+                aria-label="Super admin home"
+                className="mr-3 ml-2 hidden shrink-0 items-center md:flex"
+              >
+                <Logo className="h-6" />
+              </Link>
+              <SuperBreadcrumb />
+              <div className="ml-auto flex items-center gap-2">
                 <SuperSearchBox className="hidden w-72 md:block" />
                 <ThemeToggle />
+                <div className="hidden items-center md:flex">
+                  <NavUser variant="avatar" minimal user={user} />
+                </div>
               </div>
-            </header>
-            <div className="flex flex-1 flex-col gap-4 p-4 pt-4 pb-[calc(5.5rem+var(--safe-area-inset-bottom))] md:px-10 md:pt-0 md:pb-8">
-              {children}
             </div>
-          </SidebarInset>
+          </header>
+          <div className="flex flex-1">
+            <SuperSidebar
+              className="md:top-(--header-height) md:h-[calc(100svh-var(--header-height))]!"
+              user={user}
+            />
+            <SidebarInset className="min-w-0 bg-(--backend-canvas)">
+              <div
+                data-backend-column
+                className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-6 p-4 pt-4 pb-[calc(5.5rem+var(--safe-area-inset-bottom))] md:px-10 md:pt-8 md:pb-12"
+              >
+                {children}
+              </div>
+            </SidebarInset>
+          </div>
           <PullToRefresh />
           <SuperMobileNav />
         </SidebarProvider>

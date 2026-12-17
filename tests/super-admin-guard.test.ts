@@ -135,7 +135,7 @@ const files = (dir: string, re: RegExp, out: string[] = []): string[] => {
 describe("every /super entry point enforces the guard on the server", () => {
   it("each exported async function in lib/super/data.ts and queries.ts calls requireSuperAdmin first", () => {
     const bad: string[] = []
-    for (const rel of ["lib/super/data.ts", "lib/super/queries.ts", "lib/super/usage.ts"]) {
+    for (const rel of ["lib/super/data.ts", "lib/super/queries.ts", "lib/super/usage.ts", "lib/super/whatsapp-totals.ts"]) {
       const s = readFileSync(path.join(ROOT, rel), "utf8")
       for (const m of s.matchAll(/export async function (\w+)[^{]*\{/g)) {
         const head = s.slice(m.index! + m[0].length, m.index! + m[0].length + 300)

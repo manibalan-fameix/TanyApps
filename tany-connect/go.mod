@@ -1,0 +1,13 @@
+module tany.in/connect
+
+go 1.20
+
+require (
+	fyne.io/systray v1.10.0
+	golang.org/x/sys v0.15.0
+)
+
+require (
+	github.com/godbus/dbus/v5 v5.0.4 // indirect
+	github.com/tevino/abool v1.2.0 // indirect
+)

@@ -7,7 +7,7 @@ export const metadata = { title: "Coupons" }
 export default async function Page() {
   const rows = await loadCoupons()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Coupons"
         description="Every discount code restaurants offer, and how often it is used."

@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea"
 import type { ShareKit } from "@/lib/cars/publish"
 import { copy } from "@/lib/copy"
 import { cropPortrait45 } from "@/lib/image/resize"
+import { facebookShareUrl } from "@/lib/share/links"
 
 const t = copy.admin.addCar.done
 
@@ -76,17 +77,17 @@ const CHANNELS: { source: Source; icon: typeof Chat01Icon; tone: string }[] = [
   {
     source: "whatsapp",
     icon: Chat01Icon,
-    tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+    tone: "bg-primary/10 text-primary",
   },
   {
     source: "instagram",
     icon: InstagramIcon,
-    tone: "bg-pink-500/15 text-pink-600 dark:text-pink-400",
+    tone: "bg-primary/10 text-primary",
   },
   {
     source: "facebook",
     icon: Facebook01Icon,
-    tone: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+    tone: "bg-primary/10 text-primary",
   },
 ]
 
@@ -189,8 +190,12 @@ export function ShareKitPanel({
   function onChannel(source: Source) {
     if (source === "instagram") return void shareToInstagram()
     if (source === "whatsapp") return void shareToWhatsapp()
-    const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(trackedLink("facebook"))}&quote=${encodeURIComponent(caption.split(kit.shortLink).join("").trim())}`
-    window.open(url, "_blank", "noopener,noreferrer")
+    // Facebook accepts only the link, so the caption is copied for pasting into the post.
+    void navigator.clipboard?.writeText(messageFor("facebook")).then(
+      () => toast.message(t.captionCopiedForFacebook),
+      () => undefined
+    )
+    window.open(facebookShareUrl(trackedLink("facebook")), "_blank", "noopener,noreferrer")
   }
 
   async function download() {
@@ -314,7 +319,7 @@ export function ShareKitPanel({
         </CardContent>
       </Card>
 
-      <div className="flex flex-col gap-4 lg:sticky lg:top-4">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--header-height,0px)+1rem)]">
         <Card>
           <CardHeader>
             <CardTitle>{t.shareNow}</CardTitle>

@@ -1,3 +1,4 @@
+import { publicPlace } from "../seo/location"
 import { eq } from "drizzle-orm"
 import { cache } from "react"
 
@@ -9,6 +10,7 @@ import { DEFAULT_THEME, dealerThemeSchema, type DealerTheme } from "../theme/tok
 
 export type DealerProfile = Omit<typeof dealers.$inferSelect, "theme"> & {
   theme: DealerTheme
+  hasDeliveryRadius?: boolean
   whiteLabel: boolean
   /** Trial over and no payment: the public showroom is offline. */
   suspended: boolean
@@ -16,7 +18,7 @@ export type DealerProfile = Omit<typeof dealers.$inferSelect, "theme"> & {
 
 function toProfile(row: typeof dealers.$inferSelect): DealerProfile {
   const parsed = dealerThemeSchema.safeParse(row.theme)
-  return { ...row, theme: parsed.success ? parsed.data : DEFAULT_THEME, whiteLabel: getPlan(effectivePlanKey(row)).whiteLabel, suspended: !billingState(row).hasAccess }
+  return { ...row, hasDeliveryRadius: typeof row.serviceArea?.radiusKm === "number", theme: parsed.success ? parsed.data : DEFAULT_THEME, whiteLabel: getPlan(effectivePlanKey(row)).whiteLabel, suspended: !billingState(row).hasAccess }
 }
 
 /** The dealers table is the tenant root, so it is looked up by slug, not scoped by dealer_id. */
@@ -26,3 +28,14 @@ export const getDealerBySlug = cache(async (slug: string): Promise<DealerProfile
 })
 
 export { resolveCustomDomain, resolveShortCode } from "./lookup"
+
+/** Public presentation never inherits operational address fields after SEO enrollment, even on rollback. */
+export const getPublicDealer = cache(async (slug: string) => {
+  const dealer = await getDealerBySlug(slug)
+  if (!dealer?.seoEnrolled) return dealer
+  const location = publicPlace(dealer.publicLocation)
+  return {
+    ...dealer, publicLocation: location, city: [location?.locality, location?.city].filter(Boolean).join(", "), serviceArea: null,
+    profile: { ...dealer.profile, address: "", mapsUrl: "" },
+  }
+})

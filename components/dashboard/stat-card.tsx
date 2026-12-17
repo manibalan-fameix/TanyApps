@@ -51,7 +51,7 @@ export function StatCard({
       </div>
       <p className="mt-5 text-sm text-muted-foreground">{label}</p>
       <div className="mt-1 flex items-end justify-between gap-2">
-        <p className="text-3xl font-semibold tracking-tight">{value}</p>
+        <p className="type-section">{value}</p>
         {pill ? (
           <Badge
             variant="secondary"

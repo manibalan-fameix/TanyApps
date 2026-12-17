@@ -12,7 +12,7 @@ export default async function PackagesPage() {
   const db = scopedDb(dealer.id)
   const [classes, pricing] = await Promise.all([loadClasses(db), loadPricing(db)])
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Tour packages" description="Multi-day tours sold at a fixed price for each vehicle class, with a day-by-day itinerary." />
       <PackagesManager rows={pricing.packages} classes={classOptions(classes)} owner={owner} />
     </div>

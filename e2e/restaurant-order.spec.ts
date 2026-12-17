@@ -14,20 +14,24 @@ test("a guest browses the menu, orders for pickup, and sees their order; another
   await page.goto(`${SHOP}/menu`)
   // A first visit asks for the guest's location; a guest who does not want to share it skips.
   await page.getByRole("button", { name: "Skip for now" }).click({ timeout: 5_000 }).catch(() => {})
-  await expect(page.getByRole("heading", { name: "Masala Dosa" })).toBeVisible()
+  // The menu lists the categories; the dishes are on each category's page.
+  await page.getByRole("link", { name: "Tiffin" }).first().click()
+  await page.waitForURL("**/category/tiffin")
+  await expect(page.getByRole("link", { name: "Masala Dosa", exact: true })).toBeVisible()
   await expect(page.getByText("₹90").first()).toBeVisible()
 
-  // Add the dish from its card on the menu, then look at the cart.
-  const card = page.getByRole("heading", { name: "Masala Dosa" }).locator("xpath=ancestor::*[.//button[normalize-space()='Add']][1]")
-  await card.getByRole("button", { name: "Add", exact: true }).click()
+  // Add the dish from its card, then look at the cart.
+  await page.getByRole("button", { name: "Add Masala Dosa" }).click()
   await page.goto(`${SHOP}/cart`)
   await expect(page.getByText("Masala Dosa").first()).toBeVisible()
 
   await page.goto(`${SHOP}/checkout`)
   await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible()
-  // The guest picks up and pays at the counter: the page defaults to delivery and online payment, so both are chosen explicitly.
+  // The guest picks up and pays at the counter. The page defaults to delivery; it offers a payment choice only when the business takes
+  // online payments, and this test business does not, so cash is chosen only if the choice is there.
   await page.getByRole("radio", { name: "Pickup" }).check()
-  await page.getByRole("radio", { name: /cash/i }).check()
+  const cash = page.getByRole("radio", { name: /cash/i })
+  if (await cash.count()) await cash.check()
   // A missing name or a bad phone number is refused with a message, and nothing is created.
   await page.getByLabel("Your name").fill("Asha")
   await page.getByLabel("Mobile number").fill("12345")
@@ -41,7 +45,10 @@ test("a guest browses the menu, orders for pickup, and sees their order; another
   expect(providerRequests, "a cash order never contacts the payment provider").toEqual([])
   const code = new URL(page.url()).pathname.split("/").pop()!
   await expect(page.getByText(code).first()).toBeVisible()
-  await expect(page.getByText("Masala Dosa").first()).toBeVisible()
+  // The phone top bar names the page; it used to show just "O", the first letter of the /o/ path.
+  await expect(page.getByRole("banner").getByRole("heading", { name: "Your order" })).toBeVisible()
+  // The order's own line, not the hidden quote of the dish name elsewhere on the page.
+  await expect(page.getByRole("listitem").filter({ hasText: "1 × Masala Dosa" })).toBeVisible()
 
   // The order page belongs to that business: the same code on another business's host is not found.
   const other = await browser.newContext()

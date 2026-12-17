@@ -5,8 +5,13 @@
   "compatibility_date": "2026-09-21",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Workers Paid (2026-12-06): per-request CPU cap, inherited by env.staging. The paid default is 30 s; the slowest request
+  // measured over 7 days was 1.6 s (p99 under 0.8 s), so 5 s leaves room for cold starts while stopping a runaway request early.
+  "limits": { "cpu_ms": 5000 },
   "vars": {
     "ROOT_DOMAIN": "tany.in",
+    // The Worker that serves this environment's shops (lib/cloudflare/domains.ts attaches shop subdomains to it).
+    "WORKER_NAME": "tanyapps",
     "CLOUDFLARE_ZONE_ID": "aa82f4018aed83289d6805c42dc02e3e",
     "AUTH_TRUST_HOST": "true",
     "FIREBASE_API_KEY": "AIzaSyDwdZSWGytJA4jgaefwFK05woapq84MTdI",
@@ -18,7 +23,10 @@
     "R2_PUBLIC_URL": "https://cdn.tany.in",
     "RC_PROVIDER": "mock",
     // Where phones open the live-location WebSocket. The ticket is signed with the TRACKER_SECRET secret, shared with the tracker.
-    "TRACKER_WS_URL": "wss://track.tany.in/ws"
+    "TRACKER_WS_URL": "wss://track.tany.in/ws",
+    // Tany Connect in the Microsoft Store (approved 2026-12-12). Windows 10/11 owners get this in ERP settings (lib/erp/downloads.ts).
+    // Production only: the Store build talks to app.tany.in, so staging keeps its own installer.
+    "TANY_CONNECT_STORE_URL": "https://apps.microsoft.com/detail/9pk4kdkfc2j5"
   },
   // Per-listing views, shared-link clicks and chats, read back by the dashboard through the Analytics Engine SQL API.
   "analytics_engine_datasets": [
@@ -53,6 +61,7 @@
       "name": "tanyapps-staging",
       "vars": {
         "ROOT_DOMAIN": "tanystaging.in",
+        "WORKER_NAME": "tanyapps-staging",
         // CLOUDFLARE_ZONE_ID (the tanystaging.in zone) is a secret on staging: see .env.staging in STAGING.md.
         "AUTH_TRUST_HOST": "true",
         // The Firebase web config (FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, FIREBASE_APP_ID) is NOT here: staging has its
@@ -61,7 +70,13 @@
         "R2_BUCKET": "tany-staging",
         "R2_PUBLIC_URL": "https://cdn.tanystaging.in",
         "RC_PROVIDER": "mock",
-        "TRACKER_WS_URL": "wss://track.tanystaging.in/ws"
+        "TRACKER_WS_URL": "wss://track.tanystaging.in/ws",
+        // Businesses' own domains (docs/custom-domains.md). Their CNAME values are <token>.<this>. The token is the secret CUSTOM_DOMAIN_API_TOKEN.
+        "CUSTOM_DOMAIN_TARGET": "customers.tanystaging.in",
+        // Staging test of custom domains: the demo Motos shop has Pro free until this date (lib/billing/pilot.ts).
+        "PILOT_DEALERS": "demo-motors:pro:2026-12-31",
+        // Tany Connect installer for staging (built for app.tanystaging.in), a GitHub pre-release. Shown as the Download button in ERP settings.
+        "TANY_CONNECT_DOWNLOAD_URL": "https://github.com/manibalan-fameix/TanyApps/releases/download/tany-connect-staging/TanyConnectSetup.exe"
       },
       "analytics_engine_datasets": [
         { "binding": "ANALYTICS", "dataset": "tany_listing_events_staging" },
@@ -77,7 +92,10 @@
       "routes": [
         { "pattern": "tanystaging.in", "custom_domain": true },
         { "pattern": "app.tanystaging.in", "custom_domain": true },
-        { "pattern": "*.tanystaging.in/*", "zone_name": "tanystaging.in" }
+        { "pattern": "*.tanystaging.in/*", "zone_name": "tanystaging.in" },
+        // Businesses' own domains arrive with their own hostname, so only this catches them (docs/custom-domains.md). The zone's
+        // cdn (no Worker) and track routes are more specific, so they win over it.
+        { "pattern": "*/*", "zone_name": "tanystaging.in" }
       ]
     }
   }

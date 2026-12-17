@@ -1,6 +1,7 @@
 import { and, asc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm"
 
 import { audit } from "../core/audit"
+import { customerPaymentsEnabled } from "../core/payments/customer-payments"
 import { countMetric } from "../core/metrics"
 import { clearException, recordException } from "../core/payment-exceptions"
 import { safeErrorMessage } from "../core/safe-error"
@@ -8,23 +9,26 @@ import { unscopedDb } from "../db/client"
 import { auditLog, orders } from "../db/schema"
 import { scopedDb } from "../db/scoped"
 import { razorpayCredentials } from "../billing/razorpay"
-import { getCapturedPaymentId, getRefundStatus, isFinalRefundFailure, refundPayment } from "../route/razorpay"
+import { getCapturedPaymentIdFor, getRefundStatusFor, refundPaymentFor } from "../route/brand-razorpay"
+import { isFinalRefundFailure } from "../route/razorpay"
+import { runStockBot } from "./auto-confirm"
 import { PAYMENT_WINDOW_MINUTES } from "./orders"
 import { cancelAndRestock } from "./stock-server"
 
 type PayoutAccount = { razorpayAccountId: string | null; razorpayAccountStatus: string | null }
 
 /** Razorpay test keys never move real money, so they may be used before a restaurant has connected a bank account. */
-export function usingTestKeys(): boolean {
-  return razorpayCredentials()?.keyId.startsWith("rzp_test_") === true
+export function usingTestKeys(brandKeyId?: string | null): boolean {
+  return (brandKeyId ?? razorpayCredentials()?.keyId)?.startsWith("rzp_test_") === true
 }
 
 /**
- * Whether guests can pay online at this restaurant: payments must be set up, and the restaurant must have an active
+ * Whether guests can pay online at this restaurant. Its own connected Razorpay account is enough; otherwise payments must be set up, and the restaurant must have an active
  * linked account to receive the money. Test keys may skip the linked account only when RAZORPAY_ALLOW_DIRECT=1.
  */
-export function onlinePaymentsAvailable(dealer: PayoutAccount): boolean {
-  if (!razorpayCredentials()) return false
+export function onlinePaymentsAvailable(dealer: PayoutAccount, brandKeyId?: string | null): boolean {
+  if (brandKeyId) return true
+  if (!customerPaymentsEnabled() || !razorpayCredentials()) return false
   if (dealer.razorpayAccountId && dealer.razorpayAccountStatus === "activated") return true
   return process.env.RAZORPAY_ALLOW_DIRECT === "1" && usingTestKeys()
 }
@@ -60,7 +64,10 @@ export async function applyOrderPayment(razorpayOrderId: string, paymentId: stri
     const rows = await db.orders
       .update({ status: "new", paymentStatus: "paid", paidAt: now, createdAt: now, updatedAt: now, razorpayPaymentId: paymentId }, and(eq(orders.id, order.id), eq(orders.status, "pending_payment"))!)
       .returning({ id: orders.id })
-    if (rows.length === 1) return { found: true, applied: true, code: order.code }
+    if (rows.length === 1) {
+      await runStockBot(order.dealerId, order.code)
+      return { found: true, applied: true, code: order.code }
+    }
   }
   // Cancelled or expired first: give the money back, once. Two events can arrive for the same payment (order.paid and
   // payment.captured), even at the same instant, so the refund is claimed with a conditional update: only the caller that
@@ -88,7 +95,7 @@ async function refundExtraOrderPayment(order: typeof orders.$inferSelect, paymen
   const [dealer] = await unscopedDb.query.dealers.findMany({ where: (d, { eq: e }) => e(d.id, order.dealerId), limit: 1 })
   countMetric("order_payment_mismatch")
   try {
-    const r = await refundPayment(paymentId, order.total, Boolean(dealer && payoutAccountFor(dealer)))
+    const r = await refundPaymentFor(order.dealerId, paymentId, order.total, Boolean(dealer && payoutAccountFor(dealer)))
     const seen = await db.auditLog.select(and(eq(auditLog.entity, "order"), eq(auditLog.entityId, order.id), eq(auditLog.action, "payment.duplicate_refunded"), sql`${auditLog.diff}->>'paymentId' = ${paymentId}`), { limit: 1 })
     if (seen.length === 0) {
       await audit(db, { actorType: "webhook", actorId: "razorpay", action: "payment.duplicate_refunded", entity: "order", entityId: order.id, diff: { paymentId, keptPaymentId: order.razorpayPaymentId, refundId: r.refundId, refundStatus: r.status } })
@@ -126,7 +133,7 @@ export async function refundOrder(
   const db = scopedDb(dealerId)
   try {
     // A payment made without a linked account (test keys) has no transfer to reverse.
-    const r = await refundPayment(order.razorpayPaymentId, order.total, Boolean(dealer && payoutAccountFor(dealer)))
+    const r = await refundPaymentFor(dealerId, order.razorpayPaymentId, order.total, Boolean(dealer && payoutAccountFor(dealer)))
     await db.orders.update(
       { paymentStatus: "refunded", refundedAt: new Date(), refundId: r.refundId, refundStatus: r.status === "processed" ? "processed" : "pending", refundError: null },
       eq(orders.id, order.id),
@@ -183,7 +190,7 @@ export async function reconcileOrderRefunds(now = new Date(), limit = 50, only: 
     try {
       const db = scopedDb(o.dealerId)
       if (o.paymentStatus === "refunded") {
-        const status = await getRefundStatus(o.refundId as string)
+        const status = await getRefundStatusFor(o.dealerId, o.refundId as string)
         if (status === "processed") {
           await db.orders.update({ refundStatus: "processed", refundError: null, updatedAt: now }, and(eq(orders.id, o.id), eq(orders.refundStatus, "pending"))!)
           await clearException("refund_stuck", o.id)
@@ -230,7 +237,7 @@ export async function expireUnpaidOrders(dealerId: string, now = new Date(), opt
     // cancelling an order the guest has paid for. If Razorpay cannot be asked, leave it for the next run (never guess with money).
     if (opts.verifyWithProvider && o.razorpayOrderId) {
       try {
-        const paymentId = await getCapturedPaymentId(o.razorpayOrderId)
+        const paymentId = await getCapturedPaymentIdFor(dealerId, o.razorpayOrderId)
         if (paymentId) {
           await applyOrderPayment(o.razorpayOrderId, paymentId, now, dealerId)
           countMetric("payment_recovered_by_poll", { product: "eats" })

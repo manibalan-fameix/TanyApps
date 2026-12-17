@@ -23,7 +23,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
   const d = await loadCustomerDetail(scopedDb(dealer.id), id)
   if (!d) notFound()
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title={d.customer.name || d.customer.phone} description={`${d.customer.phone} · ${d.customer.language === "ta" ? "Tamil" : "English"} · joined ${when(d.customer.joinedAt)}`}>
         {d.customer.verified ? <Badge>Phone verified</Badge> : <Badge variant="outline">Not verified</Badge>}
       </PageHeader>
