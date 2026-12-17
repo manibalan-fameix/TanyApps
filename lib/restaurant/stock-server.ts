@@ -3,6 +3,7 @@ import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm"
 import { coupons, menuItems, orders, stockAdjustments } from "../db/schema"
 import { scopedDb, scopedTransaction, type ScopedDb } from "../db/scoped"
 import { type Visit, TIME_TAKEN, freeTime, holdTime, isDeadlock, isTimeTaken } from "../experts/store"
+import { syncBookingsSoon } from "../experts/google-sync"
 import { newOrderCode } from "./orders"
 import { unitsByItem } from "./stock"
 import { queueSafely, whatsappActive } from "../whatsapp/queue"
@@ -124,7 +125,8 @@ export async function cancelAndRestock(
   // Cancelling an order that was never paid for tells the customer nothing. Checked before the transaction opens.
   const update = from.includes("pending_payment") ? null : updateForChange(from[0] ?? "", "cancelled", "")
   const notify = update !== null && (await whatsappActive(dealerId))
-  return scopedTransaction(dealerId, async (db, savepoint) => {
+  let visit = false
+  const cancelled = await scopedTransaction(dealerId, async (db, savepoint) => {
     const claimed = await db.orders
       .update(
         { status: "cancelled", stockReleased: true, updatedAt: set.updatedAt ?? new Date() },
@@ -133,8 +135,11 @@ export async function cancelAndRestock(
       .returning({ id: orders.id, code: orders.code, fulfilment: orders.fulfilment })
     if (claimed.length !== 1) return false
     await releaseOrderStock(dealerId, claimed[0].code, why, db)
-    if (claimed[0].fulfilment === "visit") await freeTime(db, claimed[0].id)
+    visit = claimed[0].fulfilment === "visit"
+    if (visit) await freeTime(db, claimed[0].id)
     if (notify) await queueSafely(savepoint, claimed[0].id, "cancelled")
     return true
   })
+  if (cancelled && visit) syncBookingsSoon(dealerId)
+  return cancelled
 }
