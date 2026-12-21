@@ -1,8 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 
 /**
- * Requests from the WhatsApp service to the vendor desk. The service signs a short-lived token with the secret both sides
- * already share (MESSAGING_SERVICE_SECRET). The token names this endpoint, expires within two minutes and carries a hash of
+ * Requests from the WhatsApp service to the vendor desk. The service signs a short-lived token with a key only these two
+ * share (VENDOR_DESK_SECRET here, TANY_VENDOR_DESK_SECRET on the service). The token names this endpoint, expires within two minutes and carries a hash of
  * the exact body, so it cannot be reused for another request or replayed with a different number.
  *
  *   authorization: Bearer <base64url(JSON {aud, exp, body})>.<base64url(HMAC-SHA256(payload))>
