@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { type LocateResult, locateGuest, searchGuestPlaces } from "@/app/(tenant)/sites/[dealer]/actions"
 import { PinMap } from "@/components/restaurant/store/pin-map"
 import { useGuestLocation } from "@/components/restaurant/store/location"
+import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -36,6 +37,7 @@ export function LocationPicker({ restaurant, themeVars, centre }: { restaurant: 
   const latestPick = useRef(0)
   /** Set while the pin is from a phone reading too rough to find a door, in metres. Cleared once the guest moves it. */
   const [roughM, setRoughM] = useState<number | null>(null)
+  const { visits } = useStoreTerms()
   const latestFix = useRef(0)
 
   /** Works out the address and delivery answer for a spot. Only the newest request is used, so a quick second drag wins. */
@@ -140,8 +142,8 @@ export function LocationPicker({ restaurant, themeVars, centre }: { restaurant: 
       {/* The dialog is drawn outside the themed page, so it carries the restaurant's colours itself. */}
       <DialogContent className="max-w-2xl" style={themeVars}>
         <DialogHeader>
-          <DialogTitle>Choose your delivery spot</DialogTitle>
-          <DialogDescription>Search for your place, then drag the pin (or tap the map) to your exact door. {restaurant} delivers to that spot.</DialogDescription>
+          <DialogTitle>{visits ? "Where should we come?" : "Choose your delivery spot"}</DialogTitle>
+          <DialogDescription>Search for your place, then drag the pin (or tap the map) to your exact door. {restaurant} {visits ? "comes" : "delivers"} to that spot.</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-3">
@@ -169,7 +171,7 @@ export function LocationPicker({ restaurant, themeVars, centre }: { restaurant: 
             ) : null}
           </div>
 
-          <PinMap point={point ?? centre ?? INDIA} onPick={pick} label="Map: drag the pin to your delivery spot" />
+          <PinMap point={point ?? centre ?? INDIA} onPick={pick} label={visits ? "Map: drag the pin to your door" : "Map: drag the pin to your delivery spot"} />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button type="button" variant="outline" size="sm" className="gap-2" disabled={busy} onClick={fromPhone}>
@@ -189,10 +191,10 @@ export function LocationPicker({ restaurant, themeVars, centre }: { restaurant: 
               {ok.address ? <p className="mt-0.5 text-muted-foreground">{ok.address}</p> : null}
               <p className={cn("mt-1.5 font-medium", deliverable ? "text-primary" : "text-destructive")}>
                 {deliverable
-                  ? `We deliver here${ok.etaMinutes ? ` in about ${ok.etaMinutes} min` : ""}${ok.fee !== null ? ` · ₹${ok.fee} delivery` : ""}${ok.radius?.distanceKm != null ? ` · ${formatKm(ok.radius.distanceKm)} km away` : ""}.`
+                  ? `We ${visits ? "come" : "deliver"} here${ok.etaMinutes && !visits ? ` in about ${ok.etaMinutes} min` : ""}${ok.fee !== null ? ` · ₹${ok.fee} ${visits ? "visit charge" : "delivery"}` : ""}${ok.radius?.distanceKm != null ? ` · ${formatKm(ok.radius.distanceKm)} km away` : ""}.`
                   : ok.reason === "radius" && ok.radius
-                    ? `Sorry, this is ${ok.radius.distanceKm !== null ? `about ${formatKm(ok.radius.distanceKm)} km` : "too far"} away and we deliver up to ${formatKm(ok.radius.km)} km. You can still order for pickup.`
-                    : "Sorry, we do not deliver to this area yet. You can still order for pickup."}
+                    ? `Sorry, this is ${ok.radius.distanceKm !== null ? `about ${formatKm(ok.radius.distanceKm)} km` : "too far"} away and we ${visits ? "travel" : "deliver"} up to ${formatKm(ok.radius.km)} km. ${visits ? "Please call us." : "You can still order for pickup."}`
+                    : visits ? "Sorry, we do not come to this area yet. Please call us." : "Sorry, we do not deliver to this area yet. You can still order for pickup."}
               </p>
             </div>
           ) : null}

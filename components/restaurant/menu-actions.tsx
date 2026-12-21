@@ -8,10 +8,11 @@ import { BulkPhotos, type PhotoProduct } from "@/components/restaurant/bulk-phot
 import { CategoriesManager, CategoryDialogs, useCategoryDialogs } from "@/components/restaurant/categories-manager"
 import { ImportWizard } from "@/components/restaurant/import-wizard"
 import { MenuItemForm } from "@/components/restaurant/menu-item-form"
+import type { GuideSource } from "@/lib/restaurant/service-guide"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Popup } from "@/components/restaurant/popup"
 import { cn } from "@/lib/utils"
-import { storeTerms } from "@/lib/verticals/terms"
+import { pageName, categoriesHelp, storeTerms } from "@/lib/verticals/terms"
 
 type Panel = "add" | "import" | "categories" | "photos"
 
@@ -26,6 +27,7 @@ export function MenuActions({
   atLimit,
   sample,
   products,
+  guideSources: sources = [],
 }: {
   industry: string
   businessType: string | null
@@ -33,6 +35,8 @@ export function MenuActions({
   atLimit: boolean
   sample: { name: string; category: string; price: string }[]
   products: PhotoProduct[]
+  /** TanyExpert: services whose details page can be copied into a new one. */
+  guideSources?: GuideSource[]
 }) {
   const t = storeTerms(industry, businessType)
   const router = useRouter()
@@ -63,15 +67,15 @@ export function MenuActions({
         {panel === "photos" ? <BulkPhotos products={products} itemNoun={t.item} onDone={close} /> : null}
       </Popup>
 
-      <Popup open={panel === "add"} onOpenChange={(open) => !open && close()} title={`Add ${article}`} description={`It shows on your ${industry === "retail" ? "store" : "menu"} page as soon as you save.`}>
-        {panel === "add" ? <MenuItemForm industry={industry} businessType={businessType} categories={categories.map((c) => ({ id: c.id, name: c.name }))} onDone={close} /> : null}
+      <Popup open={panel === "add"} onOpenChange={(open) => !open && close()} title={`Add ${article}`} description={`It shows on your ${pageName(industry)} page as soon as you save.`}>
+        {panel === "add" ? <MenuItemForm industry={industry} businessType={businessType} categories={categories.map((c) => ({ id: c.id, name: c.name }))} guideSources={sources} onDone={close} /> : null}
       </Popup>
       <Popup
         covered={covered}
         open={panel === "categories"}
         onOpenChange={(open) => !open && close()}
         title="Categories"
-        description={industry === "retail" ? "Departments that group your products, like Rice & Grains or Snacks." : "Sections that group your dishes, like Starters or Biryani."}
+        description={categoriesHelp(industry)}
       >
         {panel === "categories" ? <CategoriesManager industry={industry} businessType={businessType} categories={categories} dialogs={catDialogs} /> : null}
       </Popup>

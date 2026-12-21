@@ -9,6 +9,8 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        // On, connected, showing: all is well. A red dot, so it never reads as a warning.
+        live: "bg-secondary text-secondary-foreground before:size-1.5 before:shrink-0 before:rounded-full before:bg-primary",
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:

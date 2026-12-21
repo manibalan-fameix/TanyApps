@@ -12,6 +12,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { CategoryIcon } from "@/components/restaurant/category-icon"
 import { PromoBanners } from "@/components/restaurant/store/promo-banners"
 import { Input } from "@/components/ui/input"
+import { ServiceSection } from "@/components/restaurant/store/service-card"
 import { DishTile } from "@/components/restaurant/store/dish-tile"
 import { requestHref } from "@/components/restaurant/store/request-link"
 import { requestLabel } from "@/lib/i18n/request-label"
@@ -148,6 +149,8 @@ export function CategoryBrowser({
               body={query ? t("Try another search.") : t("Pick another category.")}
               action={{ href: requestHref(query), label: requestLabel(t, terms.item) }}
             />
+          ) : terms.visits ? (
+            <ServiceSection className="mt-0 px-0" dishes={shown} canOrder={canOrder} />
           ) : (
             <div className="grid grid-cols-2 gap-x-3 gap-y-5">
               {shown.map((d) => (

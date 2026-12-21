@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>You are offline</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f7f7f7; --fg: #18181b; --soft: #71717a; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #09090b; --fg: #fafafa; --soft: #a1a1aa; } }
+      body { margin: 0; min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; box-sizing: border-box; text-align: center; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+      h1 { margin: 0; font-size: 22px; }
+      p { margin: 0; max-width: 30ch; color: var(--soft); }
+      button { margin-top: 12px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: #e5270b; color: #fff; font: 600 16px system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <h1>You are offline</h1>
+    <p>Check your internet connection. Your shop is still open for customers.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+    <script>addEventListener("online", () => location.reload())</script>
+  </body>
+</html>

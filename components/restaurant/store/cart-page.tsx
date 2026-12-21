@@ -2,14 +2,16 @@
 
 import { useSelectedProducts } from "@/hooks/use-selected-products"
 import { useT } from "@/components/i18n/i18n-provider"
+import { msg } from "@/lib/i18n/translate"
 import Link from "next/link"
-import { Discount01Icon, Restaurant01Icon } from "@hugeicons/core-free-icons"
+import { Discount01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { Emphasis } from "@/components/i18n/emphasis"
 import { useCart } from "@/components/restaurant/cart-provider"
 import { DeliveryProgress } from "@/components/restaurant/store/delivery-progress"
 import { DishTrigger } from "@/components/restaurant/store/dish-popup"
+import { useItemIcon, useStoreTerms } from "@/components/restaurant/store/terms-context"
 import { buttonVariants } from "@/components/ui/button"
 import { formatRupees } from "@/lib/restaurant/menu"
 import { lineGstRate, orderGst } from "@/lib/restaurant/orders"
@@ -58,17 +60,19 @@ export function CartPage({
 }) {
   const t = useT()
   const cart = useCart()
+  const { visits, online } = useStoreTerms()
+  const itemIcon = useItemIcon()
   const selected = useSelectedProducts(dishes,cart.lines.map(line=>line.itemId))
   const byId = new Map(selected.map((d) => [d.id, d]))
   if (cart.count === 0)
     return (
       <div className="-mx-4 flex flex-col items-center gap-4 bg-card px-4 py-16 text-center sm:-mx-6">
         <div>
-          <h2 className="text-xl font-medium">{t("Your cart is empty")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{t("Add menu items to see them here.")}</p>
+          <h2 className="text-xl font-medium">{t(visits ? msg("No services chosen yet") : msg("Your cart is empty"))}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{t(visits ? online ? msg("Add a service to see it here.") : msg("Add a service to book a time.") : msg("Add menu items to see them here."))}</p>
         </div>
         <Link href="/menu" className={cn(buttonVariants({ size: "lg" }), "rounded-full")}>
-          {t("Browse Menu")}
+          {t(visits ? msg("Browse services") : msg("Browse Menu"))}
         </Link>
       </div>
     )
@@ -98,7 +102,7 @@ export function CartPage({
     <div className={popup ? "flex min-h-0 flex-col" : "contents"}>
     <div className={cn("flex flex-col gap-3 bg-muted px-3 py-3 sm:px-6", popup ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : "-mx-4 pb-[calc(11rem+var(--safe-area-inset-bottom,0px))] sm:-mx-6")}>
       <section className={cn(CARD, "grid gap-3")} aria-label={t("Items in your cart")}>
-        <h2 className={LABEL}>{t("Your order")}</h2>
+        <h2 className={LABEL}>{t(visits ? msg("Your services") : msg("Your order"))}</h2>
         <ul className="divide-y">
           {cart.lines.map((l) => {
             const dish = byId.get(l.itemId)
@@ -110,7 +114,7 @@ export function CartPage({
                     <img src={dish.imageUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
                   ) : (
                     <span className="flex size-full items-center justify-center text-muted-foreground/50">
-                      <HugeiconsIcon icon={Restaurant01Icon} strokeWidth={1.5} className="size-6" />
+                      <HugeiconsIcon icon={itemIcon} strokeWidth={1.5} className="size-6" />
                     </span>
                   )}
                 </span>
@@ -142,24 +146,24 @@ export function CartPage({
         <dl className="grid [&>div]:py-3 [&>div:first-child]:pt-1 [&>div+div]:border-t [&>div+div]:border-dashed">
           <BillRow label={t("Item total")} value={<>{offerSaved > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(cart.subtotal + offerSaved)}</span> : null}{formatRupees(cart.subtotal)}</>} />
           {gst > 0 ? <BillRow label={gstIncluded ? t("Includes GST") : t("GST ({percent}%)", { percent: gstPercent })} value={formatRupees(gst)} /> : null}
-          <BillRow
-            label={t("Delivery fee")}
-            value={free || deliveryFee === 0 ? <>{free && deliveryFee > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(deliveryFee)}</span> : null}<span className="font-semibold text-success">{t("FREE")}</span></> : t("{amount} on delivery", { amount: formatRupees(deliveryFee) })}
-          />
+          {online ? null : <BillRow
+            label={t(visits ? msg("Visit charge") : msg("Delivery fee"))}
+            value={free || deliveryFee === 0 ? <>{free && deliveryFee > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(deliveryFee)}</span> : null}<span className="font-semibold text-success">{t("FREE")}</span></> : visits ? formatRupees(deliveryFee) : t("{amount} on delivery", { amount: formatRupees(deliveryFee) })}
+          />}
           <div className="flex items-baseline justify-between gap-3 text-[15px] font-bold md:text-[17px]">
             <dt>{t("To pay")}</dt>
             <dd>{offerSaved > 0 ? <span className="mr-2 text-[13px] font-normal text-muted-foreground line-through md:text-[15px]">{formatRupees(total + offerSaved)}</span> : null}{formatRupees(total)}</dd>
           </div>
         </dl>
         {blocked}
-        {freeAbove !== null && !free ? <p className="text-xs text-muted-foreground md:text-sm">{t("Add {amount} more for free delivery.", { amount: formatRupees(freeAbove - cart.subtotal) })}</p> : null}
+        {freeAbove !== null && !free && !visits ? <p className="text-xs text-muted-foreground md:text-sm">{t("Add {amount} more for free delivery.", { amount: formatRupees(freeAbove - cart.subtotal) })}</p> : null}
       </section>
       )}
     </div>
 
       {/* Pinned at the bottom, like the checkout's pay sheet. */}
       <div className={cn("z-50 grid gap-2 rounded-t-3xl bg-card px-4 pt-3 shadow-[0_-8px_24px_rgb(0_0_0/0.08)]", popup ? "relative shrink-0 pb-3" : "fixed inset-x-0 bottom-0 mx-auto max-w-4xl pb-[calc(0.75rem+var(--safe-area-inset-bottom,0px))]")}>
-        {popup && (freeAbove !== null || deliveryFee === 0) ? <DeliveryProgress subtotal={cart.subtotal} freeAbove={freeAbove} /> : null}
+        {popup && !visits && (freeAbove !== null || deliveryFee === 0) ? <DeliveryProgress subtotal={cart.subtotal} freeAbove={freeAbove} /> : null}
         {/* The preview leaves out a saving of nothing. */}
         {popup && saved === 0 ? null : (
           <div role="note" className="flex items-center justify-center gap-2 rounded-xl bg-success/10 px-4 py-2.5 text-sm text-success md:text-base">
@@ -176,7 +180,7 @@ export function CartPage({
             aria-disabled={!checkout}
             className={cn(buttonVariants({ size: "lg" }), "h-14 rounded-full bg-info text-lg font-semibold text-background hover:bg-info/90", !checkout && "pointer-events-none opacity-50")}
           >
-            {t("Proceed to Checkout")} | {formatRupees(total)}
+            {t(visits ? online ? msg("Continue") : msg("Choose date and time") : msg("Proceed to Checkout"))} | {formatRupees(total)}
           </Link>
         ) : (
           // Signed-out guests log in first (phone number), then land on the checkout.

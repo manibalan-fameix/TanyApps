@@ -1,5 +1,6 @@
 "use client"
 
+import { ToggleChip } from "@/components/app/toggle-chip"
 import Link from "next/link"
 import { useMemo, useState } from "react"
 import { toast } from "@/lib/toast"
@@ -105,9 +106,9 @@ export function FareCalculator({ classes, data, homeState }: { classes: ClassOpt
           <FieldLabel>States entered beyond your own (for permits)</FieldLabel>
           <div className="flex flex-wrap gap-1.5">
             {STATES.filter((s) => s.gst !== homeState).map((s) => (
-              <Button key={s.code} type="button" size="xs" variant={f.statesEntered.includes(s.code) ? "default" : "outline"} aria-pressed={f.statesEntered.includes(s.code)} onClick={() => set({ statesEntered: f.statesEntered.includes(s.code) ? f.statesEntered.filter((c) => c !== s.code) : [...f.statesEntered, s.code] })}>
+              <ToggleChip key={s.code} on={f.statesEntered.includes(s.code)} onClick={() => set({ statesEntered: f.statesEntered.includes(s.code) ? f.statesEntered.filter((c) => c !== s.code) : [...f.statesEntered, s.code] })}>
                 {s.code}
-              </Button>
+              </ToggleChip>
             ))}
           </div>
         </Field>

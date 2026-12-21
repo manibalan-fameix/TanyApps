@@ -154,7 +154,7 @@ export function DetailsStep({
           <CardTitle className="flex flex-wrap items-center gap-2">
             {car.reg || t.fromVideo}
             {car.rcVerified ? (
-              <Badge>{copy.admin.cars.manage.verified}</Badge>
+              <Badge variant="live">{copy.admin.cars.manage.verified}</Badge>
             ) : null}
           </CardTitle>
           <CardDescription>

@@ -7,13 +7,14 @@ import { and, eq } from "drizzle-orm"
 
 import { safeErrorMessage } from "../core/safe-error"
 import { decrypt, encrypt } from "../crypto"
+import { blindIndex } from "../crypto/blind-index"
 import { notifications, whatsappAccounts, whatsappTemplates } from "../db/schema"
 import { scopedDb } from "../db/scoped"
-import { isPilotBusiness, metaAppConfig } from "./config"
-import { dealerIdForPhoneNumber, dealerIdsForWaba } from "./lookup"
-import { MetaError, exchangeSignupCode, inspectToken, listPhoneNumbers, subscribeApp, unsubscribeApp, type MetaPhone } from "./meta"
+import { canUseWhatsApp, metaAppConfig, webhookOverride } from "./config"
+import { businessContact, dealerIdForPhoneNumber, dealerIdsForWaba, planHasWhatsApp } from "./lookup"
+import { MetaError, PIN_MISMATCH, exchangeSignupCode, inspectToken, listPhoneNumbers, registerPhone, subscribeApp, unsubscribeApp, type MetaPhone } from "./meta"
 import { syncTemplates } from "./templates"
-import { TEMPLATE_LANGUAGE, UPDATE_KEYS, type UpdateKey } from "./updates"
+import { type MessageKind, TEMPLATE_LANGUAGE, UPDATE_KEYS, type UpdateKey, messageKind } from "./updates"
 
 /** A message that is safe and useful to show the business owner. */
 export class ConnectError extends Error {}
@@ -23,11 +24,31 @@ const numericId = (value: unknown): string => (typeof value === "string" && /^\d
 const isUniqueViolation = (e: unknown) => ((e as { cause?: { code?: string } })?.cause?.code ?? (e as { code?: string })?.code) === "23505"
 const IN_USE = "This WhatsApp number is already connected to another business on Tany."
 
+/** Always the same PIN for a number, so connecting it again works and nothing has to be stored. Not guessable without the server's key. */
+export const phonePin = (phoneNumberId: string): string => String(parseInt(blindIndex("wa_pin", phoneNumberId).slice(0, 12), 16) % 1_000_000).padStart(6, "0")
+
+async function register(phone: MetaPhone, token: string): Promise<void> {
+  if (phone.registered) return
+  try {
+    await registerPhone(phone.id, token, phonePin(phone.id))
+  } catch (error) {
+    if (error instanceof MetaError && error.code === PIN_MISMATCH) throw new ConnectError("This number already has a WhatsApp PIN. Turn off two-step verification for it in WhatsApp Manager, then connect again.")
+    throw error
+  }
+}
+
+/** Which wording this business's customers get: an order, a visit or online work. */
+async function kindOf(dealerId: string): Promise<MessageKind> {
+  const business = await businessContact(dealerId)
+  return messageKind(business?.industry, business?.businessType)
+}
+
 export const getAccount = async (dealerId: string) => (await scopedDb(dealerId).whatsappAccounts.select(undefined, { limit: 1 }))[0] ?? null
 
 export async function connectWhatsApp(dealerId: string, input: { code: string; wabaId?: string; phoneNumberId?: string }): Promise<void> {
   const app = metaAppConfig()
-  if (!app || !isPilotBusiness(dealerId)) throw new ConnectError("WhatsApp is not available for this business yet.")
+  if (!app || !canUseWhatsApp(dealerId)) throw new ConnectError("WhatsApp is not available for this business yet.")
+  if (!(await planHasWhatsApp(dealerId))) throw new ConnectError("Automatic WhatsApp updates come with the Growth plan. Upgrade, then connect your number.")
   if (!/^[A-Za-z0-9._~-]{8,4096}$/.test(input.code)) throw new ConnectError("Meta's sign-up response was not valid. Please start again.")
   const existing = await getAccount(dealerId)
   if (existing?.status === "connected") throw new ConnectError("A WhatsApp number is already connected. Disconnect it first.")
@@ -49,7 +70,8 @@ export async function connectWhatsApp(dealerId: string, input: { code: string; w
 
     const owner = await dealerIdForPhoneNumber(phone.id)
     if (owner && owner !== dealerId) throw new ConnectError(IN_USE)
-    await subscribeApp(wabaId, token)
+    await register(phone, token)
+    await subscribeApp(wabaId, token, webhookOverride())
 
     const db = scopedDb(dealerId)
     const now = new Date()
@@ -66,7 +88,7 @@ export async function connectWhatsApp(dealerId: string, input: { code: string; w
     // Templates belong to a WhatsApp account: another account means starting again.
     if (existing && existing.wabaId !== wabaId) await db.whatsappTemplates.delete(eq(whatsappTemplates.language, TEMPLATE_LANGUAGE))
     // The number is connected even if Meta cannot take the templates right now: the settings page can retry.
-    await syncTemplates(db, wabaId, token).catch((error: unknown) => console.error(`whatsapp templates not submitted: ${safeErrorMessage(error)}`))
+    await syncTemplates(db, wabaId, token, await kindOf(dealerId)).catch((error: unknown) => console.error(`whatsapp templates not submitted: ${safeErrorMessage(error)}`))
   } catch (error) {
     if (error instanceof ConnectError) throw error
     if (error instanceof MetaError) throw new ConnectError(error.message)
@@ -77,7 +99,7 @@ export async function connectWhatsApp(dealerId: string, input: { code: string; w
 export async function refreshTemplates(dealerId: string): Promise<void> {
   const account = await getAccount(dealerId)
   if (!account?.tokenEnc) throw new ConnectError("Connect WhatsApp first.")
-  await syncTemplates(scopedDb(dealerId), account.wabaId, decrypt(account.tokenEnc, dealerId))
+  await syncTemplates(scopedDb(dealerId), account.wabaId, decrypt(account.tokenEnc, dealerId), await kindOf(dealerId))
 }
 
 export async function disconnectWhatsApp(dealerId: string): Promise<void> {

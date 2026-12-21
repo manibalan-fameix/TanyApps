@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { SheetDock } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
 /**
@@ -17,7 +18,7 @@ export const POPUP_SIZE = {
   lg: "sm:max-w-6xl",
 } as const
 
-const FooterSlot = createContext<HTMLElement | null>(null)
+export const FooterSlot = createContext<HTMLElement | null>(null)
 const ToolbarSlot = createContext<HTMLElement | null>(null)
 
 /**
@@ -60,7 +61,8 @@ export function Popup({
           {/* Wait for the fixed slots, so toolbars and buttons never flash inside the scrolling part. */}
           {slot && toolbar ? (
             <ScrollArea className="-mr-4 max-h-[calc(90svh-12rem)] min-h-0">
-              <div className="pr-4">{children}</div>
+              {/* A sheet opened from inside a pop-up covers it; there is no page beside it to make room in. */}
+              <div className="@container/form pr-4"><SheetDock enabled={false}>{children}</SheetDock></div>
             </ScrollArea>
           ) : (
             <div />

@@ -31,7 +31,7 @@ export default async function OrderByLocationPage({ searchParams }: { searchPara
         <EmptyState title="No delivery orders in this period" body="Orders with a delivery pincode show up here." />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-3">
             <StatCard icon={Location01Icon} label="Areas served" value={String(areas.length)} pill={`Top: ${areas[0].pincode}`} />
             <StatCard icon={ShoppingBag01Icon} label="Delivery orders" value={String(delivered)} />
             <StatCard icon={Wallet01Icon} label="Delivery revenue" value={`₹${revenue.toLocaleString("en-IN")}`} />

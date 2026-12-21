@@ -1,17 +1,21 @@
 /**
  * What Meta tells us: delivery receipts, template and account changes, and a customer's STOP. Every entry, change and item in a
- * request is handled. Incoming message text is read to spot STOP and is never stored. Signature checking is the route's job.
+ * request is handled. Incoming messages are saved, sealed, for the Chats screen (lib/whatsapp/chats.ts). Signature checking is the route's job.
  */
-import { and, eq, gt, inArray, isNull, ne, or } from "drizzle-orm"
+import { and, eq, gt, inArray, isNull, like, ne, or } from "drizzle-orm"
 
+import { messageArrived } from "../auth/whatsapp-verify"
 import { countMetric } from "../core/metrics"
-import { rateLimit } from "../core/rate-limit"
+import { safeErrorMessage } from "../core/safe-error"
 import { normalizePhone, phoneHash } from "../crypto/blind-index"
 import { decrypt } from "../crypto"
-import { notifications, whatsappTemplates } from "../db/schema"
+import { notifications, whatsappMessageTemplates, whatsappTemplates } from "../db/schema"
 import { scopedDb, type ScopedDb } from "../db/scoped"
-import { isPilotBusiness, whatsappSendingEnabled } from "./config"
-import { STUCK_SENDING_MS, businessContact, dealerIdForPhoneNumber, dealerIdsForWaba } from "./lookup"
+import { canUseWhatsApp, whatsappSendingEnabled } from "./config"
+import { activeBot, answerWithBot, offersOff, readIncoming } from "./bot"
+import { type Conversation, applyChatReceipt, recordIncoming, recordOutgoing } from "./chats"
+import { isStopOffers } from "./bot-brain"
+import { STUCK_SENDING_MS, dealerIdForPhoneNumber, dealerIdsForWaba, planHasWhatsApp } from "./lookup"
 import { ACCOUNT_CODES, sendTextReply } from "./meta"
 import { revokeConsent } from "./queue"
 import { messageRefHash, pauseAccount } from "./sender"
@@ -31,6 +35,7 @@ async function applyReceipt(db: ScopedDb, receipt: Record<string, unknown>, now:
   const id = text(receipt.id)
   const status = text(receipt.status)
   if (!id || id.length > 300 || !["sent", "delivered", "read", "failed"].includes(status)) return true
+  await applyChatReceipt(db, id, status)
   const [row] = await db.notifications.select(and(eq(notifications.channel, "whatsapp"), eq(notifications.providerRefHash, messageRefHash(id)))!, { limit: 1 })
   if (!row) {
     // The receipt can beat the sender to the database. Ask again only while a send of this business is in flight.
@@ -57,13 +62,23 @@ async function applyReceipt(db: ScopedDb, receipt: Record<string, unknown>, now:
 }
 
 /**
- * A customer wrote to the business's number. STOP ends order updates. Anything else gets, at most once a day, a note that this
- * number only sends updates, because Tany has no inbox yet and the message would otherwise go unread without them knowing.
+ * A customer wrote to the business's number. The message is saved for the Chats screen (lib/whatsapp/chats.ts). STOP ends every
+ * message and "Stop offers" ends offers. When the owner has turned on the auto-reply bot (lib/whatsapp/bot.ts), and not turned it
+ * off for this conversation, it answers; otherwise the shop answers from Chats.
  */
-async function handleIncoming(db: ScopedDb, message: Record<string, unknown>, now: Date): Promise<void> {
+async function handleIncoming(db: ScopedDb, message: Record<string, unknown>, names: Map<string, string>, now: Date): Promise<void> {
   const phone = normalizePhone(text(message.from))
   if (!phone) return
-  const body = message.type === "button" ? text(object(message.button).text) : text(object(message.text).body)
+  // "Verify with WhatsApp": a customer sending the sign-in code shown on this shop's sign-in page. It is answered and goes no further
+  // (not to Chats, not to the bot).
+  if (await verifiedSignIn(db, phone, readIncoming(message).text, now)) return
+  let conversation: Conversation | null = null
+  try {
+    conversation = await recordIncoming(db, { phone, name: names.get(text(message.from)) ?? "", message, now })
+  } catch (error) {
+    console.error(`whatsapp chat not saved: ${safeErrorMessage(error)}`)
+  }
+  const { text: body, choice } = readIncoming(message)
   const hash = phoneHash(phone)
   if (isStopMessage(body)) {
     await revokeConsent(db, phone)
@@ -73,14 +88,57 @@ async function handleIncoming(db: ScopedDb, message: Record<string, unknown>, no
   const seconds = Number(message.timestamp)
   // Free text is only allowed within 24 hours of the customer's message.
   if (!Number.isFinite(seconds) || now.getTime() - seconds * 1000 > 23 * 60 * 60_000) return
-  if (!whatsappSendingEnabled() || !isPilotBusiness(db.dealerId)) return
+  const bot = await activeBot(db)
+  if (isStopOffers(body) && !bot) {
+    await offersOff(db, phone)
+    await db.notifications.update({ status: "skipped", error: "no_consent" }, and(eq(notifications.channel, "whatsapp"), eq(notifications.recipientHash, hash), eq(notifications.status, "pending"), like(notifications.template, "custom:%"))!)
+    return
+  }
+  if (!bot || conversation?.botOff) return
+  if (!whatsappSendingEnabled() || !canUseWhatsApp(db.dealerId)) return
   const [account] = await db.whatsappAccounts.select(undefined, { limit: 1 })
   if (!account || account.status !== "connected" || !account.phoneNumberId || !account.tokenEnc) return
-  if (!(await rateLimit(`wa-auto-reply:${db.dealerId}:${hash}`, 1, 24 * 60 * 60_000, { failClosed: true }))) return
-  const business = await businessContact(db.dealerId)
-  if (!business) return
-  const reach = business.phone ? `please call ${business.phone}` : "please contact the shop directly"
-  await sendTextReply(account.phoneNumberId, decrypt(account.tokenEnc, db.dealerId), phone, `This number only sends order updates from ${business.name}, and messages here are not read. To reach the shop, ${reach}.`)
+  if (!(await planHasWhatsApp(db.dealerId))) return
+  const id = text(message.id)
+  if (!id) return
+  const token = decrypt(account.tokenEnc, db.dealerId)
+  try {
+    await answerWithBot(db, bot, { phoneNumberId: account.phoneNumberId, token }, { id, phone, text: body, choice }, now, (sent, result) =>
+      recordOutgoing(db, { phone, direction: "bot", body: sent, result, now: new Date() }),
+    )
+  } catch (error) {
+    // One message the bot could not answer must not stop the rest of the batch.
+    console.error(`whatsapp bot failed: ${safeErrorMessage(error)}`)
+  }
+}
+
+/** Records a "Verify with WhatsApp" code sent to this shop's number and thanks the customer. True when the message was one. */
+async function verifiedSignIn(db: ScopedDb, phone: string, body: string, now: Date): Promise<boolean> {
+  let arrived
+  try {
+    arrived = await messageArrived({ from: phone, text: body, dealerId: db.dealerId }, now)
+  } catch (error) {
+    console.error(`whatsapp sign-in verification failed: ${safeErrorMessage(error)}`)
+    return false
+  }
+  if (!arrived.matched) return false
+  countMetric("whatsapp_verify", { result: arrived.ok ? "verified" : "refused", via: "shop" })
+  const [account] = await db.whatsappAccounts.select(undefined, { limit: 1 })
+  // The reply is free (the customer just wrote) and only a courtesy: the sign-in page moves on without it.
+  if (account?.status === "connected" && account.phoneNumberId && account.tokenEnc)
+    await sendTextReply(account.phoneNumberId, decrypt(account.tokenEnc, db.dealerId), phone, arrived.reply).catch(() => undefined)
+  return true
+}
+
+/** The names customers gave WhatsApp, by their number as Meta sends it. */
+function contactNames(value: Record<string, unknown>): Map<string, string> {
+  const names = new Map<string, string>()
+  for (const c of list(value.contacts)) {
+    const waId = text(c.wa_id)
+    const name = text(object(c.profile).name).trim()
+    if (waId && name) names.set(waId, name.slice(0, 120))
+  }
+  return names
 }
 
 async function applyTemplateChange(wabaId: string, field: string, value: Record<string, unknown>): Promise<void> {
@@ -92,8 +150,12 @@ async function applyTemplateChange(wabaId: string, field: string, value: Record<
       ? text(value.new_category) ? { category: text(value.new_category).toLowerCase() } : null
       : { status: templateStatusFromMeta(value.event), rejectionReason: text(value.reason) && text(value.reason) !== "NONE" ? text(value.reason).slice(0, 200) : null }
   if (!set) return
-  for (const dealerId of await dealerIdsForWaba(wabaId))
-    await scopedDb(dealerId).whatsappTemplates.update({ ...set, updatedAt: new Date() }, and(eq(whatsappTemplates.name, name), eq(whatsappTemplates.language, language))!)
+  for (const dealerId of await dealerIdsForWaba(wabaId)) {
+    const db = scopedDb(dealerId)
+    await db.whatsappTemplates.update({ ...set, updatedAt: new Date() }, and(eq(whatsappTemplates.name, name), eq(whatsappTemplates.language, language))!)
+    // The business's own templates. A draft stays a draft: only something sent for review has a Meta status.
+    await db.whatsappMessageTemplates.update({ ...set, updatedAt: new Date() }, and(eq(whatsappMessageTemplates.name, name), eq(whatsappMessageTemplates.language, language), ne(whatsappMessageTemplates.status, "draft"))!)
+  }
 }
 
 /** Meta took the account away from Tany or disabled it. */
@@ -112,7 +174,8 @@ export async function handleWhatsAppEvents(payload: unknown, now = new Date()): 
         if (!dealerId) continue
         const db = scopedDb(dealerId)
         for (const receipt of list(value.statuses)) if (!(await applyReceipt(db, receipt, now))) retry = true
-        for (const message of list(value.messages)) await handleIncoming(db, message, now)
+        const names = contactNames(value)
+        for (const message of list(value.messages)) await handleIncoming(db, message, names, now)
       } else if (field === "message_template_status_update" || field === "template_category_update") {
         await applyTemplateChange(text(entry.id), field, value)
       } else if (field === "account_update" && ACCOUNT_GONE.has(text(value.event))) {

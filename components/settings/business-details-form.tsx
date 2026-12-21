@@ -11,18 +11,17 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import type { FirebaseWebConfig } from "@/lib/firebase/client"
 import { resizeToPng } from "@/lib/image/resize"
 import { toast } from "@/lib/toast"
 import type { IndustryKey } from "@/lib/verticals/keys"
-import { retailTypeList, type RetailTypeKey } from "@/lib/verticals/retail-types"
+import { type BusinessTypeKey, businessTypesFor } from "@/lib/verticals/business-types"
 
 export type BusinessDetails = {
   displayName: string
   city: string
   /** 10 digits, or "". */
   phone: string
-  businessType: RetailTypeKey | null
+  businessType: BusinessTypeKey | null
   logoUrl: string | null
 }
 
@@ -38,15 +37,11 @@ export function BusinessDetailsForm({
   initial,
   industry,
   webAddress,
-  firebaseConfig,
-  testPhones,
   disabled,
 }: {
   initial: BusinessDetails
   industry: IndustryKey
   webAddress: string
-  firebaseConfig: FirebaseWebConfig | null
-  testPhones: string[]
   disabled: boolean
 }) {
   const router = useRouter()
@@ -61,7 +56,8 @@ export function BusinessDetailsForm({
   const [logo, setLogo] = useState<string | null | undefined>(undefined)
   const fileInput = useRef<HTMLInputElement>(null)
   const shownLogo = logo === undefined ? logoUrl : logo
-  const shopTypes = retailTypeList.map((t) => ({ value: t.key, label: t.label }))
+  const visits = industry === "experts"
+  const shopTypes = businessTypesFor(industry)?.map((t) => ({ value: t.key, label: t.label }))
 
   async function pickLogo(file: File | undefined) {
     if (!file) return
@@ -86,8 +82,8 @@ export function BusinessDetailsForm({
   }
 
   return (
-    <FieldGroup className="max-w-xl">
-      <Field>
+    <FieldGroup className="grid form-grid">
+      <Field className="form-wide">
         <FieldLabel>Logo</FieldLabel>
         <div className="flex items-center gap-3">
           <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
@@ -126,12 +122,12 @@ export function BusinessDetailsForm({
         <FieldLabel htmlFor="biz-name">Business name</FieldLabel>
         <Input id="biz-name" value={displayName} maxLength={80} disabled={disabled} onChange={(e) => setDisplayName(e.target.value)} />
       </Field>
-      {industry === "retail" ? (
+      {shopTypes ? (
         <Field>
-          <FieldLabel>Kind of shop</FieldLabel>
-          <Select items={shopTypes} value={businessType} disabled={disabled} onValueChange={(v) => setBusinessType(v as RetailTypeKey)}>
+          <FieldLabel>{visits ? "Kind of work" : "Kind of shop"}</FieldLabel>
+          <Select items={shopTypes} value={businessType} disabled={disabled} onValueChange={(v) => setBusinessType(v as BusinessTypeKey)}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Choose your kind of shop" />
+              <SelectValue placeholder={visits ? "Choose your kind of work" : "Choose your kind of shop"} />
             </SelectTrigger>
             <SelectContent>
               {shopTypes.map((t) => (
@@ -141,7 +137,7 @@ export function BusinessDetailsForm({
               ))}
             </SelectContent>
           </Select>
-          <FieldDescription>Changes the words used for your shop. Your products and categories stay as they are.</FieldDescription>
+          <FieldDescription>{visits ? "Changes the words used on your page. Your services and categories stay as they are." : "Changes the words used for your shop. Your products and categories stay as they are."}</FieldDescription>
         </Field>
       ) : null}
       <Field>
@@ -153,7 +149,7 @@ export function BusinessDetailsForm({
         {disabled ? (
           <Input id="phone" value={phone} disabled />
         ) : (
-          <PhoneVerify config={firebaseConfig} testPhones={testPhones} phone={phone} onPhone={setPhone} verified={verified} onVerified={(p) => { setPhone(p); setVerified(p) }} industry={industry} verify={verifyBusinessPhone} />
+          <PhoneVerify phone={phone} onPhone={setPhone} verified={verified} onVerified={(p) => { setPhone(p); setVerified(p) }} industry={industry} verify={verifyBusinessPhone} />
         )}
         <FieldDescription>A new number is checked with a code, then saved with the button below.</FieldDescription>
       </Field>

@@ -12,12 +12,14 @@ import {
   Scooter01Icon,
   Store01Icon,
   StoreLocation01Icon,
-  UserCircleIcon,
-} from "@hugeicons/core-free-icons"
+  UserCircleIcon, Calendar03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
+import { ShopBranch } from "@/components/restaurant/store/web-header"
+import { CreatorLinks } from "@/components/restaurant/store/creator-links"
 import { CategoryIcon } from "@/components/restaurant/category-icon"
 import { DishTile } from "@/components/restaurant/store/dish-tile"
+import { ServiceSection } from "@/components/restaurant/store/service-card"
 import { PromoBanners } from "@/components/restaurant/store/promo-banners"
 import type { StoreBanner } from "@/lib/restaurant/banners"
 import { type HomeSectionId, type Homepage, rowProducts } from "@/lib/restaurant/homepage"
@@ -31,7 +33,7 @@ import {
 } from "@/components/restaurant/store/fulfilment-pref"
 import { useGuestLocation } from "@/components/restaurant/store/location"
 import { FilterBar, useDishFilters } from "@/components/restaurant/store/filter-bar"
-import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
+import { type Fulfilment, FULFILMENT_LABEL, isBooking } from "@/lib/restaurant/settings"
 import {
   type StoreCategory,
   type StoreDish,
@@ -45,12 +47,13 @@ import { etaMinutes } from "@/lib/restaurant/tracking"
 import { cn } from "@/lib/utils"
 import { RequestPrompt } from "@/components/restaurant/store/request-prompt"
 import { useStoreTerms } from "@/components/restaurant/store/terms-context"
+import { TablesFree } from "@/components/tables/tables-free"
 
 
 const MODE_ICON = {
   delivery: Scooter01Icon,
   pickup: Store01Icon,
-  dine_in: RestaurantTableIcon,
+  dine_in: RestaurantTableIcon, visit: Calendar03Icon, online: Calendar03Icon,
 } as const
 type Props = {
   restaurant: string
@@ -86,8 +89,10 @@ export function StoreAppHome({
 }: Props) {
   const t = useT()
   const terms = useStoreTerms()
-  const modes: Fulfilment[] = fulfilments.filter((f) => f !== "dine_in")
+  const modes: Fulfilment[] = fulfilments.filter((f) => f !== "dine_in" && !isBooking(f))
   const [mode, setMode] = useState<Fulfilment | null>(modes[0] ?? null)
+  // The colour strip under the header: where to deliver or collect, or where a professional should come.
+  const showStrip = (terms.visits && !terms.online) || mode === "delivery" || mode === "pickup"
   const mainRef = useRef<HTMLElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   const brandRef = useRef<HTMLDivElement>(null)
@@ -276,6 +281,7 @@ export function StoreAppHome({
         {emptyNote}
       <FilterBar ref={filtersRef} filters={filters} className="top-[var(--head-h,10rem)]" />
       <StoreTabs
+        compact
         dishes={shown}
         categories={categories}
         canOrder={canOrder}
@@ -295,12 +301,14 @@ export function StoreAppHome({
               <span className="line-clamp-2 text-[28px] leading-tight font-bold tracking-tight text-primary [-webkit-text-stroke:0.75px_currentColor]">
                 {restaurant}
               </span>
+              <ShopBranch className="-mb-2 max-w-full pt-0.5 pb-2">
               {location ? (
                 <span className="mt-0.5 flex max-w-full items-center gap-1 text-xs font-medium text-muted-foreground">
                   <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
                   <span className="truncate">{location}</span>
                 </span>
               ) : null}
+              </ShopBranch>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -382,20 +390,22 @@ export function StoreAppHome({
       </div>
 
       {/* The delivery strip sits between two cards: the orange header above and the page below, both with rounded corners that overlap its ends. */}
-      {mode === "delivery" || mode === "pickup" ? (
+      {showStrip ? (
         <div ref={stripRef} className={cn("sticky -mt-6", stuck ? "z-30 [clip-path:inset(0_0_1.5rem_0)]" : "z-0")} style={{ top: hidden ? "calc(max(env(safe-area-inset-top), 0.5rem) - 1.5rem)" : "calc(var(--card-h, 0px) - 1.5rem)" }}>
           <DeliveryStrip origin={origin} solid={stuck} closed={hoursOpen === false ? (opensAt ?? "later") : null} pickup={mode === "pickup"} restaurant={restaurant} directionsUrl={info.directionsUrl} />
         </div>
       ) : null}
 
-      <div className="relative z-10 -mt-6 rounded-t-3xl bg-background pt-2">
+      <div className={cn("relative z-10 -mt-6 rounded-t-3xl bg-store pt-2", !showStrip && "pt-10")}>
       {/* While the strip is pinned, the page slides under it; these two corner pieces stay stuck just below it and paint the strip's colour around the card's rounded top corners, so the card keeps its shape as it scrolls. */}
-      {stuck && !filtersPinned && (mode === "delivery" || mode === "pickup") ? (
+      {stuck && !filtersPinned && showStrip ? (
         <div aria-hidden className="pointer-events-none sticky top-[var(--head-h,0px)] z-[31] -mt-2 h-0">
           <span className="absolute top-0 left-0 size-6 [background:radial-gradient(circle_at_100%_100%,transparent_calc(1.5rem-0.5px),color-mix(in_oklab,var(--primary)_30%,var(--background))_1.5rem)]" />
           <span className="absolute top-0 right-0 size-6 [background:radial-gradient(circle_at_0%_100%,transparent_calc(1.5rem-0.5px),color-mix(in_oklab,var(--primary)_30%,var(--background))_1.5rem)]" />
         </div>
       ) : null}
+      {terms.tableBookings ? <TablesFree link className="mx-4 mb-5" /> : null}
+      <CreatorLinks pages={info.creator ?? null} className="mx-4 mb-5" />
       {layout.sections.map((section) => (section.visible ? <Fragment key={section.id}>{blocks[section.id]}</Fragment> : null))}
       <RequestPrompt className="mx-4 my-8" />
       </div>
@@ -440,6 +450,7 @@ export function DeliveryStrip({
   children?: React.ReactNode
 }) {
   const t = useT()
+  const { visits } = useStoreTerms()
   const { location, setOpen } = useGuestLocation()
   const place = location
     ? location.area || location.city || location.pincode || t("your location")
@@ -480,7 +491,7 @@ export function DeliveryStrip({
         type="button"
         onClick={() => setOpen(true)}
         className="flex min-w-0 items-center gap-1"
-        aria-label={t("Change delivery location")}
+        aria-label={t(visits ? msg("Where should we come?") : msg("Change delivery location"))}
       >
         <HugeiconsIcon
           icon={Location01Icon}
@@ -489,10 +500,10 @@ export function DeliveryStrip({
         />
         {place ? (
           <span className="min-w-0 truncate">
-            <Emphasis text={t("Deliver to {place}")} name="place" value={place} rest="opacity-80" strong="font-medium" />
+            <Emphasis text={t(visits ? msg("Visit at {place}") : msg("Deliver to {place}"))} name="place" value={place} rest="opacity-80" strong="font-medium" />
           </span>
         ) : (
-          <span className="min-w-0 truncate font-medium">{t("Set your delivery location")}</span>
+          <span className="min-w-0 truncate font-medium">{t(visits ? msg("Where should we come?") : msg("Set your delivery location"))}</span>
         )}
         <HugeiconsIcon
           icon={ArrowDown01Icon}
@@ -500,7 +511,8 @@ export function DeliveryStrip({
           className="size-4 shrink-0"
         />
       </button>
-      {closed || lo !== null ? (
+      {/* A visit happens at the time the customer books, so no travel time or opening time is promised here. */}
+      {!visits && (closed || lo !== null) ? (
         <>
           <span aria-hidden className="h-5 w-px shrink-0 bg-primary-foreground/40" />
           <span className="shrink-0 font-bold">{closed ? opensText(t, closed) : t("in {from} - {to} minutes", { from: lo ?? 0, to: (lo ?? 0) + RANGE_MIN })}</span>
@@ -525,6 +537,8 @@ function Row({
   canOrder: boolean
   badge?: boolean
 }) {
+  const { visits } = useStoreTerms()
+  if (visits) return <ServiceSection layout="row" title={title} subtitle={subtitle} dishes={dishes} canOrder={canOrder} />
   return (
     <section className={cn(title ? "mt-6" : "mt-3")}>
       {title ? (

@@ -96,7 +96,7 @@ const hostOf = (url: string | undefined): string | null => {
 }
 
 /** Variables that exist only for development and testing and must never reach a deployed environment. */
-const DEV_ONLY = ["RAZORPAY_ALLOW_DIRECT", "GEO_FIXTURE", "E2E", "LOCAL_ADMIN_PASSWORD", "FIREBASE_AUTH_EMULATOR_HOST", "FIREBASE_TEST_PHONES", "TEST_DATABASE_URL", "TEST_DATABASE_MIGRATE_URL", "TEST_DATABASE_DISPOSABLE", "TEST_DATABASE_CONFIRM"]
+const DEV_ONLY = ["RAZORPAY_ALLOW_DIRECT", "LOCAL_HTTPS", "GEO_FIXTURE", "E2E", "LOCAL_ADMIN_PASSWORD", "FIREBASE_AUTH_EMULATOR_HOST", "FIREBASE_TEST_PHONES", "WHATSAPP_OTP_TEST_NUMBERS", "TEST_DATABASE_URL", "TEST_DATABASE_MIGRATE_URL", "TEST_DATABASE_DISPOSABLE", "TEST_DATABASE_CONFIRM"]
 
 // "*/*" names no domain, so it is judged by the zone it is attached to; every other route by its pattern.
 const routesOf = (c: WorkerConfig): string[] =>
@@ -130,6 +130,32 @@ export function checkTarget(target: Target, env: EnvMap, configs: Configs): Find
   else note(`Razorpay key mode: ${target === "production" ? "live" : "test"} (matches ${target})`)
   if (!env.RAZORPAY_KEY_SECRET) block("RAZORPAY_KEY_SECRET is missing.")
   if ((env.RAZORPAY_WEBHOOK_SECRET ?? "").length < 16) block("RAZORPAY_WEBHOOK_SECRET is missing or too short (the webhook for this environment's mode needs its own secret).")
+
+  // --- Connect with Razorpay (optional): same rule, the mode must match the environment ---
+  if (env.RAZORPAY_OAUTH_CLIENT_ID || env.RAZORPAY_OAUTH_CLIENT_SECRET) {
+    if (!env.RAZORPAY_OAUTH_CLIENT_ID || !env.RAZORPAY_OAUTH_CLIENT_SECRET) block("RAZORPAY_OAUTH_CLIENT_ID and RAZORPAY_OAUTH_CLIENT_SECRET must be set together.")
+    const live = env.RAZORPAY_OAUTH_MODE?.trim() === "live"
+    if (target === "production" && !live) block("RAZORPAY_OAUTH_MODE is not live. Production would not take real money.")
+    if (target === "staging" && live) block("RAZORPAY_OAUTH_MODE is live. Staging must never take real money.")
+    if ((env.RAZORPAY_OAUTH_WEBHOOK_SECRET ?? "").length < 16) block("RAZORPAY_OAUTH_WEBHOOK_SECRET is missing or too short.")
+  }
+
+  // --- WhatsApp codes for vendors: the only way codes are sent, so phone sign-in does not work without them ---
+  if (!env.WHATSAPP_OTP_BUSINESS_ID?.trim()) note("WHATSAPP_OTP_BUSINESS_ID is not set: vendors will NOT be able to sign in with their phone number.")
+  else {
+    if (!env.TANY_MESSAGING_API_URL?.startsWith("https://")) block("WhatsApp codes need TANY_MESSAGING_API_URL, an https address.")
+    if ((env.MESSAGING_SERVICE_SECRET ?? "").length < 32) block("WhatsApp codes need MESSAGING_SERVICE_SECRET (at least 32 characters, the same as on the messaging service).")
+  }
+
+  if (env.VENDOR_MESSAGES_ENABLED?.trim() === "true") {
+    if (!env.WHATSAPP_OTP_BUSINESS_ID?.trim()) block("VENDOR_MESSAGES_ENABLED needs WHATSAPP_OTP_BUSINESS_ID.")
+    if (target === "staging" && !env.VENDOR_MESSAGES_ONLY_TO?.trim()) block("VENDOR_MESSAGES_ONLY_TO is not set. Staging must never message real vendors.")
+  }
+
+  // --- new-order alerts on phones (Web Push) ---
+  const vapid = [env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY].filter((v) => v?.trim()).length
+  if (vapid === 0) note("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not set: shops cannot turn on new-order alerts.")
+  if (vapid === 1) block("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY go together. Make a pair with: node scripts/vapid-keys.ts")
 
   // --- never in a deployed environment ---
   for (const k of DEV_ONLY) if (env[k]) block(`${k} is set. It is for development and testing only and must not be deployed.`)

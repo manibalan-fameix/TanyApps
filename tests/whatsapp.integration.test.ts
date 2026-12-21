@@ -29,6 +29,10 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
   type Sent = { url: string; body: { to?: string; type?: string; text?: { body: string }; template?: { name: string; components: { parameters: { text: string }[] }[] } } }
   let sent: Sent[] = []
   let calls: string[] = []
+  let pins: string[] = []
+  /** What Meta answers when a number is registered, and how it describes the number. */
+  let registerAnswer: () => Response = () => Response.json({ success: true })
+  let platform = "NOT_APPLICABLE"
   /** What Meta answers to the next message sends. */
   let sendAnswer: () => Promise<Response> | Response
   let nextId = 0
@@ -42,7 +46,11 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
       calls.push(`${init?.method ?? "GET"} ${path}`)
       if (path === "oauth/access_token") return Response.json({ access_token: who.token })
       if (path === "debug_token") return Response.json({ data: { app_id: "123456", is_valid: true, scopes: ["whatsapp_business_management", "whatsapp_business_messaging"], granular_scopes: [{ scope: "whatsapp_business_management", target_ids: [who.waba] }] } })
-      if (path === `${who.waba}/phone_numbers`) return Response.json({ data: [{ id: who.phone, display_phone_number: "+91 90000 00000", verified_name: "Shop" }] })
+      if (path === `${who.waba}/phone_numbers`) return Response.json({ data: [{ id: who.phone, display_phone_number: "+91 90000 00000", verified_name: "Shop", platform_type: platform }] })
+      if (path === `${who.phone}/register`) {
+        pins.push(JSON.parse(String(init?.body)).pin)
+        return registerAnswer()
+      }
       if (path === `${who.waba}/subscribed_apps`) return Response.json({ success: true })
       if (path === `${who.waba}/message_templates`) return init?.method === "POST" ? Response.json({ id: `tpl${++nextId}`, status: "PENDING", category: "UTILITY" }) : Response.json({ data: [] })
       if (path.endsWith("/messages")) {
@@ -70,8 +78,8 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
     bot = await import("../lib/restaurant/auto-confirm")
     const theme = { primary: "#1d4ed8", primaryForeground: "#ffffff", accent: "#f59e0b", radius: "md" as const }
     const rows = await unscopedDb.insert(s.dealers).values([
-      { slug: `wa-a-${tag}`, displayName: "Shop A", industry: "retail", phone: "+919811111111", theme },
-      { slug: `wa-b-${tag}`, displayName: "Shop B", industry: "restaurants", theme },
+      { slug: `wa-a-${tag}`, displayName: "Shop A", industry: "retail", plan: "growth", phone: "+919811111111", theme },
+      { slug: `wa-b-${tag}`, displayName: "Shop B", industry: "restaurants", plan: "growth", theme },
     ]).returning({ id: s.dealers.id })
     A.id = rows[0].id
     B.id = rows[1].id
@@ -85,6 +93,9 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
   beforeEach(async () => {
     sent = []
     calls = []
+    pins = []
+    platform = "NOT_APPLICABLE"
+    registerAnswer = () => Response.json({ success: true })
     sendAnswer = accepted
     globalThis.fetch = fakeMeta(A)
     // Each test starts with nothing waiting.
@@ -111,12 +122,23 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
   }
   const confirm = (o: { id: string; status: string; fulfilment: string }, who = A) => moves.moveOrder(who.id, o, { status: "confirmed", updatedAt: new Date() })
 
+  it("explains a number whose PIN Tany does not know, and connects nothing", async () => {
+    registerAnswer = () => Response.json({ error: { code: 133005, message: "Two step verification PIN mismatch" } }, { status: 400 })
+    await expect(connect.connectWhatsApp(A.id, { code: "signup-code-123" })).rejects.toThrow(/two-step verification/)
+    expect(await account(A)).toBeUndefined()
+    expect(calls.some((c) => c.endsWith("/subscribed_apps"))).toBe(false)
+  })
+
   it("connects: stores the token encrypted, submits the five messages, and leaves sending off until Meta approves", async () => {
     await connect.connectWhatsApp(A.id, { code: "signup-code-123", wabaId: A.waba, phoneNumberId: A.phone })
     const row = await account(A)
     expect(row).toMatchObject({ status: "connected", wabaId: A.waba, phoneNumberId: A.phone, updatesEnabled: false })
     expect(row.tokenEnc).toMatch(/^v2:/)
     expect(JSON.stringify(row)).not.toContain(A.token)
+    // The number is turned on before Meta is asked to send Tany its events, with a PIN that is the same every time.
+    expect(pins).toEqual([connect.phonePin(A.phone)])
+    expect(pins[0]).toMatch(/^\d{6}$/)
+    expect(calls.indexOf(`POST ${A.phone}/register`)).toBeLessThan(calls.indexOf(`POST ${A.waba}/subscribed_apps`))
     const templates = await scopedDb(A.id).whatsappTemplates.select()
     expect(templates.map((t) => t.status)).toEqual(Array(5).fill("pending"))
     await expect(connect.setUpdatesEnabled(A.id, true)).rejects.toThrow(/not approved/)
@@ -148,6 +170,30 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
     const stored = JSON.stringify(rows[0])
     for (const secret of [o.phone, "Priya", "640"]) expect(stored).not.toContain(`"${secret}`)
     expect(stored).not.toContain(o.phone)
+  })
+
+  it("sends only on Growth and above: a downgrade stops updates at once and an upgrade brings them back", async () => {
+    const plan = (key: string) => unscopedDb.update(s.dealers).set({ plan: key }).where(eq(s.dealers.id, A.id))
+    const waiting = await order()
+    await confirm(waiting)
+    const [queued] = await outbox()
+    try {
+      for (const key of ["free", "starter"]) {
+        await plan(key)
+        expect(await queue.whatsappActive(A.id)).toBe(false)
+        expect(await confirm(await order())).toBe(true)
+      }
+      expect(await outbox()).toHaveLength(1)
+      // One queued before the downgrade is not sent after it.
+      expect(await sender.sendOne(scopedDb(A.id), queued.id, new Date())).toBe("skipped")
+      expect(sent).toHaveLength(0)
+      await plan("starter")
+      await expect(connect.connectWhatsApp(A.id, { code: "signup-code-123" })).rejects.toThrow(/Growth plan/)
+      await plan("pro")
+      expect(await queue.whatsappActive(A.id)).toBe(true)
+    } finally {
+      await plan("growth")
+    }
   })
 
   it("queues nothing without consent", async () => {
@@ -384,5 +430,39 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
     await connect.connectWhatsApp(B.id, { code: "signup-code-123" })
     expect((await account(B)).phoneNumberId).toBe(A.phone)
     await connect.disconnectWhatsApp(B.id)
+  })
+
+  it("sends a professional's customers booking wording with the time of the visit, and never an order message", async () => {
+    const C = { id: "", waba: `93${digits()}`, phone: `83${digits()}`, token: `token-C-${randomBytes(20).toString("hex")}` }
+    const theme = { primary: "#1d4ed8", primaryForeground: "#ffffff", accent: "#f59e0b", radius: "md" as const }
+    C.id = (await unscopedDb.insert(s.dealers).values({ slug: `wa-c-${tag}`, displayName: "Groomer C", industry: "experts", businessType: "pet_care", plan: "growth", theme }).returning({ id: s.dealers.id }))[0].id
+    const before = process.env.WHATSAPP_PILOT_DEALER_IDS
+    process.env.WHATSAPP_PILOT_DEALER_IDS = "all"
+    try {
+      globalThis.fetch = fakeMeta(C)
+      platform = "CLOUD_API"
+      await connect.connectWhatsApp(C.id, { code: "signup-code-123" })
+      expect(pins).toEqual([])
+      const db = scopedDb(C.id)
+      expect((await db.whatsappTemplates.select()).map((t) => t.name).sort()).toEqual(["tany_booking_cancelled", "tany_booking_completed", "tany_booking_confirmed", "tany_booking_on_the_way"])
+      await db.whatsappTemplates.update({ status: "approved" }, eq(s.whatsappTemplates.language, "en"))
+      await connect.setUpdatesEnabled(C.id, true)
+
+      const o = await order({ who: C, fulfilment: "visit" })
+      await db.appointments.insert({ orderId: o.id, startsAt: new Date("2026-12-20T05:00:00Z"), endsAt: new Date("2026-12-20T06:00:00Z"), busyUntil: new Date("2026-12-20T06:00:00Z") })
+      await confirm(o, C)
+      await sender.sendDueUpdates()
+      expect(sent).toHaveLength(1)
+      expect(sent[0].body.template!.name).toBe("tany_booking_confirmed")
+      expect(sent[0].body.template!.components[0].parameters.map((p) => p.text)).toEqual(["Priya", o.code, "Groomer C", expect.stringMatching(/Sun.*20 Dec.*10:30/)])
+      // Wording saved for another kind of business is not sent with values that do not fit it.
+      await db.whatsappTemplates.update({ name: "tany_order_completed" }, eq(s.whatsappTemplates.updateKey, "completed"))
+      await unscopedDb.update(s.orders).set({ status: "completed" }).where(eq(s.orders.id, o.id))
+      await queue.queueOrderUpdate(db, o.id, "completed")
+      await sender.sendDueUpdates()
+      expect(sent).toHaveLength(1)
+    } finally {
+      process.env.WHATSAPP_PILOT_DEALER_IDS = before
+    }
   })
 })

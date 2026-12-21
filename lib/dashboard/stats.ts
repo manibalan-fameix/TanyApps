@@ -2,10 +2,10 @@ import { desc, gte } from "drizzle-orm"
 
 import { leads } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
+import { LEAD_STAGES, type LeadSource, type LeadStatus } from "@/lib/leads/labels"
 import { getVariantsByIds } from "@/lib/variants/repo"
 
 const DAY = 86_400_000
-export const LEAD_STAGES = ["new", "contacted", "visited", "won", "lost"] as const
 export const CAR_STATUSES = ["live", "draft", "on_hold", "sold", "archived"] as const
 
 export type DashboardStats = {
@@ -19,7 +19,7 @@ export type DashboardStats = {
   leadsLast7: number
   /** One point per day for the last 30 days. */
   leadTrend: { date: string; leads: number }[]
-  recentLeads: { id: string; name: string; car: string; source: string; status: string; ago: string }[]
+  recentLeads: { id: string; name: string; car: string; source: LeadSource; status: LeadStatus; ago: string }[]
   /** Live cars that have sat longest without a sale. */
   aging: { id: string; title: string; days: number; price: number | null }[]
   avgDaysLive: number | null

@@ -2,8 +2,8 @@
 import { whatsappTemplates } from "../db/schema"
 import type { ScopedDb } from "../db/scoped"
 import { safeErrorMessage } from "../core/safe-error"
-import { MetaError, createUtilityTemplate, findTemplate, getTemplate, type MetaTemplate } from "./meta"
-import { TEMPLATES, TEMPLATE_LANGUAGE, UPDATE_KEYS, type UpdateKey } from "./updates"
+import { MetaError, createAuthTemplate, createUtilityTemplate, findTemplate, getTemplate, type MetaTemplate } from "./meta"
+import { type MessageKind, TEMPLATE_LANGUAGE, templateFor, updatesFor } from "./updates"
 
 export type TemplateStatus = "not_submitted" | "pending" | "approved" | "rejected"
 
@@ -31,13 +31,45 @@ async function save(db: ScopedDb, row: Saved): Promise<void> {
     .onConflictDoUpdate({ target: [whatsappTemplates.dealerId, whatsappTemplates.updateKey, whatsappTemplates.language], set })
 }
 
+/**
+ * The business's own Authentication template, used to send its customers their sign-in codes from its own number (Growth and up),
+ * so Tany pays for no SMS. Kept in the same table as the order updates under its own key.
+ */
+export const LOGIN_CODE_KEY = "login_code"
+export const LOGIN_CODE_TEMPLATE = "tany_sign_in_code"
+/** Matches the life of a code (lib/auth/whatsapp-otp.ts OTP_TTL_MS). */
+export const LOGIN_CODE_MINUTES = 5
+
+/** Submits the sign-in code template if it is missing, or asks Meta about it again. */
+export async function syncLoginTemplate(db: ScopedDb, wabaId: string, token: string): Promise<void> {
+  const [saved] = (await db.whatsappTemplates.select()).filter((t) => t.updateKey === LOGIN_CODE_KEY && t.language === TEMPLATE_LANGUAGE)
+  const base = { updateKey: LOGIN_CODE_KEY, language: TEMPLATE_LANGUAGE, name: LOGIN_CODE_TEMPLATE, updatedAt: new Date() }
+  const authOnly = (meta: MetaTemplate) => ({ ...fromMeta(meta), category: meta.category.toLowerCase() || "authentication" })
+  try {
+    if (saved?.metaTemplateId) {
+      await save(db, { ...base, ...authOnly(await getTemplate(saved.metaTemplateId, token)) })
+      return
+    }
+    // Already on the account (an earlier connection). Meta writes the words of every Authentication template, so any one will do.
+    const found = await findTemplate(wabaId, token, LOGIN_CODE_TEMPLATE, TEMPLATE_LANGUAGE)
+    const meta = found ?? (await createAuthTemplate(wabaId, token, { name: LOGIN_CODE_TEMPLATE, language: TEMPLATE_LANGUAGE, expiresMinutes: LOGIN_CODE_MINUTES }))
+    await save(db, { ...base, ...authOnly(meta) })
+  } catch (error) {
+    if (!(error instanceof MetaError)) console.error(`whatsapp sign-in template sync failed: ${safeErrorMessage(error)}`)
+    if (!saved?.metaTemplateId)
+      await save(db, { ...base, metaTemplateId: null, status: "not_submitted", category: "authentication", rejectionReason: error instanceof MetaError ? error.message : "Tany could not reach Meta. Try again." })
+  }
+}
+
 /** Submits what is missing and refreshes the rest. One template's failure does not stop the others. */
-export async function syncTemplates(db: ScopedDb, wabaId: string, token: string): Promise<void> {
+export async function syncTemplates(db: ScopedDb, wabaId: string, token: string, kind: MessageKind): Promise<void> {
   const existing = new Map((await db.whatsappTemplates.select()).filter((t) => t.language === TEMPLATE_LANGUAGE).map((t) => [t.updateKey, t]))
-  for (const key of UPDATE_KEYS) {
-    const definition = TEMPLATES[key as UpdateKey]
+  for (const key of updatesFor(kind)) {
+    const definition = templateFor(kind, key)
     const base = { updateKey: key, language: TEMPLATE_LANGUAGE, name: definition.name, updatedAt: new Date() }
-    const row = existing.get(key)
+    // A business that changed what it does needs other wording, so a message under another name is submitted afresh.
+    const saved = existing.get(key)
+    const row = saved?.name === definition.name ? saved : undefined
     try {
       if (row?.metaTemplateId) {
         await save(db, { ...base, ...fromMeta(await getTemplate(row.metaTemplateId, token)) })
@@ -57,4 +89,5 @@ export async function syncTemplates(db: ScopedDb, wabaId: string, token: string)
       if (!row?.metaTemplateId) await save(db, { ...base, metaTemplateId: null, status: "not_submitted", category: "utility", rejectionReason: why })
     }
   }
+  await syncLoginTemplate(db, wabaId, token)
 }

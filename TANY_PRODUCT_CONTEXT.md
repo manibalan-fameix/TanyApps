@@ -72,7 +72,7 @@ During sign-up, Tany can also suggest a product from a business's description or
 | 3 | **TanyCabs** | Taxi and cab operators | **Working product with major gaps** |
 | 4 | **TanyRetail** | Shops and supermarkets | **Working product** |
 | 5 | TanyEcom | Online stores | Listed only |
-| 6 | TanyExpert | Consultants and professionals | Listed only |
+| 6 | **TanyExpert** | Professionals who visit customers: pet groomers, makeup and mehandi artists, plumbers, electricians | **Working product** |
 | 7 | TanyGaming | Gaming cafes and game stores | Listed only |
 | 8 | TanyGarage | Garages and service centres | Listed only |
 | 9 | TanyMeat | Meat and fish shops | Listed only |
@@ -299,7 +299,7 @@ An online menu and ordering system for food businesses.
 | Phone orders are missed or misheard | Guests place orders online | Chooses items at their own pace |
 | New orders go unnoticed | Pop-up and sound alerts in the dashboard | Order can be handled sooner |
 | Delivery is hard to manage | Delivery areas, riders and tracking | Can follow the order |
-| Table requests come at busy times | Online table requests | Can ask without calling first |
+| Table requests come at busy times | Online table booking | Can pick a time and a table without calling |
 
 ### What guests can do
 
@@ -318,7 +318,7 @@ An online menu and ordering system for food businesses.
 | Send a photo to find a matching dish | Needs setup (AI service) |
 | Track an order with its code | Built |
 | See the rider on a map | Needs setup (rider must share location) |
-| Request a table | Built. The restaurant calls to confirm |
+| Book a table: pick the time and the table on a seating plan | Built. Needs the restaurant's tables and opening hours; without them it is a request and the restaurant calls to confirm |
 | Review a completed order, with photos or video | Built (sign-in needed; media storage needs setup) |
 | Report a problem as a return chat | Built, off until the owner turns it on |
 | View store information and send enquiries | Built |
@@ -341,7 +341,7 @@ An online menu and ordering system for food businesses.
 | WhatsApp | Ready-written messages to guests and riders, sent by a person | Built |
 | Guests | Customer list grouped by mobile number | Built |
 | Feedback | Approve reviews, view enquiries, handle returns with quick replies | Built |
-| Tables | View table requests and update them | Built |
+| Tables | Set up tables by area and booking rules, see bookings, add phone and walk-in bookings, move or update them | Built |
 | Money | Collected and pending payments, refunds by the owner | Built (online refunds need setup) |
 | Insights | Sales analytics and orders by pincode | Built |
 
@@ -469,18 +469,18 @@ Dealer screens also describe a **100+ cars** option with custom pricing ("Talk t
 | Plan | Monthly | Yearly | Menu item limit |
 | --- | --- | --- | --- |
 | Free | ₹0 | ₹0 | 50 |
-| Starter | ₹2,999 | ₹32,989 | 200 |
-| Growth | ₹4,999 | ₹54,989 | 500 |
-| Pro | ₹8,999 | ₹98,989 | Unlimited |
+| Starter | ₹1,499 | ₹16,489 | 200 |
+| Growth | ₹1,999 | ₹21,989 | 500 |
+| Pro | ₹2,999 | ₹32,989 | Unlimited |
 
 ### TanyRetail
 
 | Plan | Monthly | Yearly | Product limit |
 | --- | --- | --- | --- |
 | Free | ₹0 | ₹0 | 100 |
-| Starter | ₹2,999 | ₹32,989 | 1,000 |
-| Growth | ₹4,999 | ₹54,989 | 5,000 |
-| Pro | ₹8,999 | ₹98,989 | Unlimited |
+| Starter | ₹1,499 | ₹16,489 | 1,000 |
+| Growth | ₹1,999 | ₹21,989 | 5,000 |
+| Pro | ₹2,999 | ₹32,989 | Unlimited |
 
 ### TanyCabs (no free plan)
 
@@ -498,10 +498,13 @@ Vehicle and driver limits block new additions. The booking limit does not turn a
 - **Yearly:** pay for 11 months and get 12.
 - Plans renew automatically after a payment method is authorised.
 - A business can cancel. Access continues to the end of the covered period.
+- **Branches** (TanyEats and TanyRetail): one owner account can run several branches. Each needs its own paid plan at full price, with a **7-day** trial and no Free plan. A brand page (`/branches`) suggests the nearest branch to customers, and the main branch's address or own domain can open it first. The owner sees all branches' sales together, can send products and prices to other branches, and can make a teammate the manager of a branch. Built 2026-12-18, not released yet: do not advertise it until it is live.
 - If a renewal fails, a business with an active payment authorisation gets a **3-day** grace period.
 - The Free plan does not expire and needs no payment method.
 - **Pro** includes own domain and removal of the Tany mark.
 - **Voice car entry** needs Growth or Pro in TanyMotos.
+- **Automatic WhatsApp updates** to customers need Growth or Pro (TanyEats, TanyRetail and TanyExpert). Meta charges the business for messages separately. Not yet open to every business: do not advertise it as available until Tany turns it on.
+- TanyEats and TanyRetail have their own lower prices, set 2026-12-18. TanyExpert uses the same prices as TanyMotos.
 
 ### Resolve before publishing prices
 
@@ -639,7 +642,7 @@ The current app already has Home, About, Pricing, Contact, Terms of Service, Pri
 | Say | Instead of |
 | --- | --- |
 | "Request a ride" | "Book instantly" |
-| "Request a table; the restaurant confirms by phone" | "Instant table reservation" |
+| "Pick your table online" for restaurants that set up their tables; otherwise "Request a table; the restaurant confirms by phone" | "Instant table reservation" for every restaurant |
 | "Share on WhatsApp" | "Automated WhatsApp" |
 | "Import a stock file" | "Integrates with Tally" |
 | "Tany Score from listing details" | "Certified quality score" |

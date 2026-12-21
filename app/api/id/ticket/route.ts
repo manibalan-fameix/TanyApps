@@ -15,7 +15,7 @@ import { getRootDomain, protocolFor } from "@/lib/env"
 
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } })
 
-const body = z.object({ provider: z.enum(["firebase", "msg91"]).default("firebase"), idToken: z.string().min(20).max(4096), host: z.string().min(3).max(253), state: z.string().min(16).max(64), next: z.string().max(300).optional(), name: z.string().trim().min(2).max(60).optional(), link: z.string().max(2000).optional() })
+const body = z.object({ provider: z.enum(["firebase", "msg91", "demo", "whatsapp"]).default("firebase"), idToken: z.string().min(20).max(4096), host: z.string().min(3).max(253), state: z.string().min(16).max(64), next: z.string().max(300).optional(), name: z.string().trim().min(2).max(60).optional(), link: z.string().max(2000).optional() })
 
 /**
  * Central login, last step: the browser proved a phone number to Firebase and sends the proof here, from the app host.
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   const target = await resolveLoginHost(parsed.data.host, LOGIN_INDUSTRIES)
   if (!target) return json({ ok: false, error: "unknown_site" }, 404)
   // +91 only: the verifier returns null for any other country, so a proof for a foreign number is no proof.
-  const phone = await otpServer(parsed.data.provider).verify(parsed.data.idToken)
+  const phone = await otpServer(parsed.data.provider).verify(parsed.data.idToken, target.dealerId)
   if (!phone) return json({ ok: false, error: "invalid_proof" }, 401)
   if (!(await rateLimit(`id-ticket:phone:${phone}`, 10, 10 * 60_000, { failClosed: true }))) return json({ ok: false, error: "slow_down" }, 429)
 

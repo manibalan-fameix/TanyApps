@@ -21,11 +21,12 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   // The e2e run uses its own build dir so it never fights a dev server you already have open.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
-  // The dev badge floats over the bottom-left corner, where the camera's Skip button sits.
-  ...(process.env.E2E === "1" ? { devIndicators: false as const } : {}),
+  // The dev badge covers the app bar's title and back arrow on a phone. Build errors still show.
+  devIndicators: false,
   // Dev only: lets a phone on the same Wi-Fi load dev assets and HMR from the Mac's LAN IP, or from a dev server reached over
-  // Tailscale (no effect in production builds).
-  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "100.*.*.*", "**.nip.io", "**.ts.net", "**.localtest.me"],
+  // Tailscale (no effect in production builds). dev.tany.in is a tany.in name pointed at 127.0.0.1 in /etc/hosts, so
+  // Razorpay accepts test payments; without it here the dev server withholds its scripts and no page hydrates.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "100.*.*.*", "**.nip.io", "**.ts.net", "**.localtest.me", "dev.tany.in", "**.dev.tany.in"],
   // The Cloudflare (workerd) bundle resolves pg's socket shim through this condition; tracing
   // would otherwise keep only the empty Node stub and the bundle step fails.
   outputFileTracingIncludes: { "/*": ["./node_modules/pg-cloudflare/**/*"] },

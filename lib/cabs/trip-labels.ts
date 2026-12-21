@@ -17,17 +17,17 @@ export const OPERATOR_STATUS: Record<TripStatus, string> = {
   no_show: "No show",
 }
 
-export const STATUS_TONE: Record<TripStatus, "default" | "secondary" | "destructive" | "outline"> = {
+export const STATUS_TONE: Record<TripStatus, "default" | "live" | "secondary" | "destructive"> = {
   requested: "default",
-  confirmed: "secondary",
-  assigned: "secondary",
-  driver_en_route: "secondary",
-  arrived: "secondary",
-  in_trip: "secondary",
-  completed: "outline",
-  closed: "outline",
+  confirmed: "live",
+  assigned: "live",
+  driver_en_route: "live",
+  arrived: "live",
+  in_trip: "live",
+  completed: "secondary",
+  closed: "secondary",
   rejected: "destructive",
-  cancelled: "outline",
+  cancelled: "destructive",
   expired: "destructive",
   no_show: "destructive",
 }

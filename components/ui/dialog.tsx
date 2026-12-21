@@ -4,6 +4,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "@animate-ui/react/primitives/base-ui/dialog"
 import { cn } from "cn"
 
+import { BackCloses } from "@/components/app/back-closes"
 import { Button } from "@/components/ui/button"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
@@ -60,6 +61,7 @@ function DialogContent({
         {...props}
       >
         {children}
+        <BackCloses />
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"

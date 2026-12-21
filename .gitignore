@@ -56,3 +56,4 @@ next-env.d.ts
 
 # Duplicate agent skills
 .agents/
+certificates/

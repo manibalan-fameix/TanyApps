@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   BILLING_CYCLES,
   PLANS,
@@ -22,37 +22,31 @@ export function PlanPicker({
   onPlan,
   onCycle,
   industry = "motors",
+  paidOnly = false,
 }: {
   plan: SignupPlanKey
   cycle: BillingCycle
   onPlan: (p: SignupPlanKey) => void
   onCycle: (c: BillingCycle) => void
   industry?: string
+  /** Leaves out the free plan (an added branch is always paid for). */
+  paidOnly?: boolean
 }) {
   return (
     <>
       {plan === "free" ? null : (
-        <div
-          className="grid grid-cols-2 gap-1 rounded-lg border p-1"
-          role="group"
-          aria-label="Billing period"
-        >
-          {BILLING_CYCLES.map((c) => (
-            <Button
-              key={c}
-              type="button"
-              size="sm"
-              variant={cycle === c ? "default" : "ghost"}
-              aria-pressed={cycle === c}
-              onClick={() => onCycle(c)}
-            >
-              {c === "monthly" ? "Monthly" : "Yearly · 1 month free"}
-            </Button>
-          ))}
-        </div>
+        <Tabs value={cycle} onValueChange={(v) => onCycle(v as BillingCycle)}>
+          <TabsList aria-label="Billing period" className="w-full">
+            {BILLING_CYCLES.map((c) => (
+              <TabsTrigger key={c} value={c}>
+                {c === "monthly" ? "Monthly" : "Yearly · 1 month free"}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       )}
       <div className="grid gap-3" role="radiogroup" aria-label="Plan">
-        {SIGNUP_PLAN_KEYS.filter((k) => getVertical(industry).offeredPlans.includes(k)).map((key) => {
+        {SIGNUP_PLAN_KEYS.filter((k) => getVertical(industry).offeredPlans.includes(k) && !(paidOnly && k === "free")).map((key) => {
           const p = PLANS[key]
           const selected = plan === key
           return (

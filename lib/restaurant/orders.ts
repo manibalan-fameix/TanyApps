@@ -4,7 +4,7 @@ import { type StatusGraph, defineStatusGraph } from "../core/status-graph"
 import type { OrderLine } from "../db/schema/restaurant.ts"
 import { type ZoneRow, findZone, PINCODE_RE } from "./delivery"
 import { validCoords } from "./location"
-import { type Fulfilment, FULFILMENTS, type OrderSettings, PAYMENT_METHODS } from "./settings"
+import { type Fulfilment, FULFILMENTS, type OrderSettings, PAYMENT_METHODS, atCustomerPlace, enabledFulfilments, isBooking } from "./settings"
 import { unitsByItem } from "./stock"
 
 export const ORDER_STATUSES = ["pending_payment", "new", "confirmed", "preparing", "ready", "out_for_delivery", "completed", "cancelled"] as const
@@ -21,8 +21,15 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 }
 
-/** A status's name. A shop packs an order where a restaurant prepares it. */
-export const statusLabel = (s: OrderStatus, shop = false): string => (shop && s === "preparing" ? "Packing" : STATUS_LABEL[s])
+/** How a business works an order: a restaurant cooks it (false), a shop packs it (true), a professional takes bookings ("visit", also for work done online). */
+export type WorkKind = boolean | "visit"
+export const workKind = (industry: string | null | undefined): WorkKind => (industry === "experts" ? "visit" : industry === "retail")
+
+const VISIT_LABEL: Partial<Record<OrderStatus, string>> = { out_for_delivery: "On the way", preparing: "In progress" }
+
+/** A status's name. A shop packs an order where a restaurant prepares it; a professional travels to the customer and does the work. */
+export const statusLabel = (s: OrderStatus, work: WorkKind = false): string =>
+  work === "visit" ? (VISIT_LABEL[s] ?? STATUS_LABEL[s]) : work && s === "preparing" ? "Packing" : STATUS_LABEL[s]
 
 /** What the guest reads on their tracking page. */
 export const STATUS_MESSAGE: Record<OrderStatus, string> = {
@@ -36,12 +43,42 @@ export const STATUS_MESSAGE: Record<OrderStatus, string> = {
   cancelled: "This order was cancelled.",
 }
 
-/** The steps shown in order, per fulfilment. Pickup and dine-in skip "out for delivery". */
+/** What a customer reads on their booking page (TanyExpert). */
+export const VISIT_MESSAGE: Record<OrderStatus, string> = {
+  pending_payment: "Complete your payment to book this time. Unpaid bookings are released after 20 minutes.",
+  new: "We have received your booking and will confirm it shortly.",
+  confirmed: "Your booking is confirmed.",
+  preparing: "Your service is in progress.",
+  ready: "Your booking is confirmed.",
+  out_for_delivery: "We are on the way to you.",
+  completed: "Service completed. Thank you!",
+  cancelled: "This booking was cancelled.",
+}
+
+/** The same for a booking done online (an influencer), where nobody travels and there is no time slot. */
+export const ONLINE_MESSAGE: Record<OrderStatus, string> = {
+  ...VISIT_MESSAGE,
+  pending_payment: "Complete your payment to send this booking. Unpaid bookings are released after 20 minutes.",
+  new: "We have received your booking. We will read your brief and reply shortly.",
+  preparing: "We are working on it.",
+  out_for_delivery: "We are working on it.",
+  completed: "Work completed. Thank you!",
+}
+
+/**
+ * The steps shown in order, per fulfilment. A visit has the journey first and the work after it. Pickup and dine-in skip "out for delivery". A delivery order is "ready" once it is
+ * cooked or packed and waiting for whoever takes it out (a delivery partner or the shop's own staff).
+ */
 export function timelineFor(fulfilment: Fulfilment): OrderStatus[] {
+  if (fulfilment === "visit") return ["new", "confirmed", "out_for_delivery", "preparing", "completed"]
+  if (fulfilment === "online") return ["new", "confirmed", "preparing", "completed"]
   return fulfilment === "delivery"
-    ? ["new", "confirmed", "preparing", "out_for_delivery", "completed"]
+    ? ["new", "confirmed", "preparing", "ready", "out_for_delivery", "completed"]
     : ["new", "confirmed", "preparing", "ready", "completed"]
 }
+
+/** The guest's tracking message for a ready delivery order, which is waiting to go out rather than to be collected. */
+export const DELIVERY_READY_MESSAGE = "Your order is ready and will be on its way soon."
 
 /**
  * The order lifecycle for one kind of fulfilment: each step moves to the next one on its timeline, any unfinished order
@@ -133,8 +170,11 @@ export const checkoutSchema = z.object({
   /** Live location from the guest's phone, for delivery. Optional; ignored unless it is a real point in India. */
   latitude: z.number().nullable().default(null),
   longitude: z.number().nullable().default(null),
-  note: z.string().trim().max(300).default(""),
+  /** Long enough for a brand's brief to an influencer; the other checkouts stop at 300 on screen. */
+  note: z.string().trim().max(1000).default(""),
   couponCode: z.string().trim().toUpperCase().max(30).default(""),
+  /** The start the customer picked for a visit, in epoch milliseconds. Checked against the calendar on the server. */
+  startsAt: z.number().int().positive().nullable().default(null),
   /** The customer explicitly agreed to WhatsApp order updates. */
   whatsappOptIn: z.boolean().default(false),
   /** The shared campaign link the guest arrived from. Only used to credit the campaign: a bad value is dropped, never an error. */
@@ -204,21 +244,22 @@ export function priceOrder(
   /** A shop's prices include GST at each product's rate; a restaurant's do not. */
   pricesIncludeGst = false,
 ): PriceResult {
-  if (!settings.acceptingOrders) return { ok: false, error: "We are not taking orders right now." }
-  const enabled = input.fulfilment === "delivery" ? settings.delivery : input.fulfilment === "pickup" ? settings.pickup : settings.dineIn
-  if (!enabled) return { ok: false, error: "That option is not available. Choose another.", field: "fulfilment" }
-  if (input.fulfilment === "delivery" && input.address.length < 6) return { ok: false, error: "Enter your delivery address.", field: "address" }
+  if (!settings.acceptingOrders) return { ok: false, error: isBooking(input.fulfilment) ? "We are not taking bookings right now." : "We are not taking orders right now." }
+  const visit = isBooking(input.fulfilment)
+  const toCustomer = atCustomerPlace(input.fulfilment)
+  if (!enabledFulfilments(settings).includes(input.fulfilment)) return { ok: false, error: "That option is not available. Choose another.", field: "fulfilment" }
+  if (toCustomer && input.address.length < 6) return { ok: false, error: visit ? "Enter the address for the visit." : "Enter your delivery address.", field: "address" }
 
   // With delivery zones set up, a delivery address must be inside one; the zone then sets the fee and minimum.
   // When the restaurant limits delivery by distance instead (`zonesRequired` false), a matching zone still sets the
   // charge, but an address outside every zone is allowed: the distance check decides who can order.
   let zone: ZoneRow | null = null
   const pincode = (input.pincode ?? "").trim()
-  if (input.fulfilment === "delivery" && zones.some((z) => z.isActive)) {
+  if (toCustomer && zones.some((z) => z.isActive)) {
     if (zonesRequired) {
       if (!PINCODE_RE.test(pincode)) return { ok: false, error: "Enter your 6-digit pincode.", field: "pincode" }
       zone = findZone(zones, pincode)
-      if (!zone) return { ok: false, error: "Sorry, we do not deliver to that pincode yet. Try pickup or call us.", field: "pincode" }
+      if (!zone) return { ok: false, error: visit ? "Sorry, we do not visit that pincode yet. Please call us." : "Sorry, we do not deliver to that pincode yet. Try pickup or call us.", field: "pincode" }
     } else if (PINCODE_RE.test(pincode)) {
       zone = findZone(zones, pincode)
     }
@@ -233,12 +274,12 @@ export function priceOrder(
   const lines: OrderLine[] = []
   for (const l of input.lines) {
     const item = byId.get(l.itemId)
-    if (!item) return { ok: false, error: "A dish in your cart is no longer on the menu." }
-    if (!item.isAvailable) return { ok: false, error: `${item.name} is sold out right now.` }
+    if (!item) return { ok: false, error: visit ? "A service you chose is no longer offered." : "A dish in your cart is no longer on the menu." }
+    if (!item.isAvailable) return { ok: false, error: visit ? `${item.name} is not available right now.` : `${item.name} is sold out right now.` }
     let price = item.price
     if (item.portions.length > 0) {
       const portion = item.portions.find((p) => p.label === l.portion)
-      if (!portion) return { ok: false, error: `Choose a portion for ${item.name}.` }
+      if (!portion) return { ok: false, error: `Choose ${visit ? "an option" : "a portion"} for ${item.name}.` }
       price = portion.price
     }
     lines.push({ itemId: item.id, name: item.name, portion: l.portion, price, qty: l.qty })
@@ -246,7 +287,7 @@ export function priceOrder(
 
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0)
   const minOrder = zone?.minOrder ?? settings.minOrder
-  if (subtotal < minOrder) return { ok: false, error: `The minimum order${zone ? ` for ${zone.name}` : ""} is ₹${minOrder}.` }
+  if (subtotal < minOrder) return { ok: false, error: `The minimum ${visit ? "booking" : "order"}${zone ? ` for ${zone.name}` : ""} is ₹${minOrder}.` }
 
   let discount = 0
   if (couponRequested) {
@@ -255,7 +296,7 @@ export function priceOrder(
     discount = c.discount
   }
   const free = settings.freeDeliveryAbove !== null && subtotal - discount >= settings.freeDeliveryAbove
-  const deliveryFee = input.fulfilment === "delivery" && !free ? (zone ? zone.fee : settings.deliveryFee) : 0
+  const deliveryFee = toCustomer && !free ? (zone ? zone.fee : settings.deliveryFee) : 0
   // GST is charged on the items after the coupon, in whole rupees. Delivery and the tip carry none.
   const rates = lines.map((l) => lineGstRate(byId.get(l.itemId)?.gstRate, settings.gstPercent, pricesIncludeGst))
   const { gst, shares } = orderGst(lines.map((l, i) => ({ amount: l.price * l.qty, rate: rates[i] })), discount, pricesIncludeGst)
@@ -271,7 +312,7 @@ export function priceOrder(
     gst,
     tip,
     total: subtotal - discount + deliveryFee + (pricesIncludeGst ? 0 : gst) + tip,
-    pincode: input.fulfilment === "delivery" && pincode ? pincode : null,
+    pincode: toCustomer && pincode ? pincode : null,
     zoneName: zone?.name ?? null,
     etaMinutes: zone?.etaMinutes ?? null,
   }
@@ -280,8 +321,8 @@ export function priceOrder(
 /** How long an unpaid online order holds its stock before it is released. */
 export const PAYMENT_WINDOW_MINUTES = 20
 
-/** The coordinates to keep on an order: only for delivery, and only when they are a real point in India. */
+/** The coordinates to keep on an order: only when the order goes to the customer, and only when they are a real point in India. */
 export function coordsToStore(fulfilment: string, lat: number | null, lng: number | null): { latitude: number | null; longitude: number | null } {
-  if (fulfilment !== "delivery" || lat === null || lng === null || !validCoords(lat, lng)) return { latitude: null, longitude: null }
+  if (!atCustomerPlace(fulfilment) || lat === null || lng === null || !validCoords(lat, lng)) return { latitude: null, longitude: null }
   return { latitude: Math.round(lat * 1e6) / 1e6, longitude: Math.round(lng * 1e6) / 1e6 }
 }

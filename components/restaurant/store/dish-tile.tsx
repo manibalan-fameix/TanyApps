@@ -2,10 +2,11 @@
 
 import { useT } from "@/components/i18n/i18n-provider"
 import { DishTrigger } from "@/components/restaurant/store/dish-popup"
-import { Restaurant01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { AddControl } from "@/components/restaurant/store/add-control"
+import { useItemIcon } from "@/components/restaurant/store/terms-context"
+import { durationLabel } from "@/lib/experts/settings"
 import { formatRupees } from "@/lib/restaurant/menu"
 import { type StoreDish, offerPercent } from "@/lib/restaurant/storefront"
 import { cn } from "@/lib/utils"
@@ -16,6 +17,7 @@ export type TileSize = "sm" | "lg"
 /** A tile: photo with an ADD button over it, a price pill, then a two-line name and a quiet line below. */
 export function DishTile({ dish, canOrder, badge, size = "sm" }: { dish: StoreDish; canOrder: boolean; badge?: boolean; size?: TileSize }) {
   const t = useT()
+  const itemIcon = useItemIcon()
   const lg = size === "lg"
   const off = offerPercent(dish)
   const from = dish.portions.length ? Math.min(...dish.portions.map((p) => p.price)) : dish.price
@@ -31,7 +33,7 @@ export function DishTile({ dish, canOrder, badge, size = "sm" }: { dish: StoreDi
             <img src={dish.imageUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
           ) : (
             <span className="flex size-full items-center justify-center text-muted-foreground/50">
-              <HugeiconsIcon icon={Restaurant01Icon} strokeWidth={1.5} className={lg ? "size-10" : "size-7"} />
+              <HugeiconsIcon icon={itemIcon} strokeWidth={1.5} className={lg ? "size-10" : "size-7"} />
             </span>
           )}
         </DishTrigger>
@@ -51,7 +53,7 @@ export function DishTile({ dish, canOrder, badge, size = "sm" }: { dish: StoreDi
       <DishTrigger id={dish.id} className={cn("mt-1 line-clamp-2 text-left leading-snug font-bold", lg ? "text-base" : "text-xs")}>
         {dish.name}
       </DishTrigger>
-      {dish.categoryName ? <p className={cn("mt-0.5 truncate text-muted-foreground", lg ? "text-sm" : "text-[11px]")}>{dish.categoryName}</p> : null}
+      {dish.details.durationMinutes || dish.categoryName ? <p className={cn("mt-0.5 truncate text-muted-foreground", lg ? "text-sm" : "text-[11px]")}>{dish.details.durationMinutes ? durationLabel(dish.details.durationMinutes) : dish.categoryName}</p> : null}
     </div>
   )
 }

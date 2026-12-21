@@ -8,7 +8,7 @@ export function HomeScreens({ location, origin, ...shared }: AppProps) {
   return (
     <>
       <StoreAppHome {...shared} location={location} origin={origin} />
-      <StoreWebHome dishes={shared.dishes} categories={shared.categories} banners={shared.banners} canOrder={shared.canOrder} couponHint={shared.couponHint} layout={shared.layout} />
+      <StoreWebHome dishes={shared.dishes} categories={shared.categories} banners={shared.banners} canOrder={shared.canOrder} couponHint={shared.couponHint} creator={shared.info.creator ?? null} layout={shared.layout} />
     </>
   )
 }

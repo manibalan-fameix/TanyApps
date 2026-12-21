@@ -5,12 +5,13 @@ import Credentials from "next-auth/providers/credentials"
 import { unscopedDb } from "../db/client"
 import { accounts, users } from "../db/schema"
 import { firebaseProjectId, verifyFirebaseIdToken } from "./firebase"
-import { findOrCreateFirebaseUser } from "./firebase-user"
+import { findOrCreateFirebaseUser, findOrCreatePhoneUser } from "./firebase-user"
 import { applySignInClaims, exposeClaims, identityMaySignIn, withVerifiedClaims } from "./session-claims"
 import { authenticateTeammate } from "./teammate-login"
+import { provenPhone } from "./whatsapp-otp"
 
-// Sign-in happens in the browser with Firebase (Google, phone OTP, email + password). The browser
-// sends the Firebase ID token here; we verify it ourselves and start a normal app session.
+// Google, Facebook and email sign-in happen in the browser with Firebase: it sends the ID token here, we verify it ourselves and
+// start a normal app session. Phone sign-in is a WhatsApp code that Tany sends and checks itself (./whatsapp-otp.ts).
 // Keys come from env: AUTH_SECRET, FIREBASE_PROJECT_ID (+ FIREBASE_API_KEY, FIREBASE_APP_ID for the browser).
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: DrizzleAdapter(unscopedDb, { usersTable: users, accountsTable: accounts }),
@@ -25,8 +26,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const identity = await verifyFirebaseIdToken(String(credentials?.idToken ?? ""))
         if (!identity) return null
         if (!identityMaySignIn(identity)) return null
+        // Vendors' codes go by WhatsApp only, so an SMS sign-in made directly with Firebase is not accepted.
+        if (identity.provider === "phone") return null
         const user = await findOrCreateFirebaseUser(identity)
         return user ? withVerifiedClaims(user, identity) : null
+      },
+    }),
+    Credentials({
+      id: "whatsapp",
+      credentials: { proof: {} },
+      async authorize(credentials) {
+        const phone = await provenPhone(credentials?.proof, "login")
+        const user = phone ? await findOrCreatePhoneUser(phone) : null
+        // The number is the only thing this sign-in proves.
+        return user ? { ...user, verifiedEmail: null, verifiedUid: null, verifiedPhone: phone } : null
       },
     }),
     Credentials({

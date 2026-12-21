@@ -5,7 +5,7 @@ import { resolveCustomDomain } from "@/lib/tenant/lookup"
 import type { IndustryKey } from "@/lib/verticals"
 
 /** Businesses whose customers sign in with a phone OTP: cab operators, and the shops that offer monthly groceries. */
-export const LOGIN_INDUSTRIES = ["cabs", "restaurants", "retail"] as const satisfies readonly IndustryKey[]
+export const LOGIN_INDUSTRIES = ["cabs", "restaurants", "retail", "experts"] as const satisfies readonly IndustryKey[]
 
 export type LoginHost = { host: string; slug: string; dealerId: string }
 

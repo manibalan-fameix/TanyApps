@@ -1,5 +1,7 @@
 "use client"
 
+import { PageHeader } from "@/components/admin/page-header"
+import { ToggleChip } from "@/components/app/toggle-chip"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useNewParam } from "@/hooks/use-new-param"
@@ -50,9 +52,9 @@ export function DriverForm({ initial, id, onDone }: { initial?: DriverRow; id: s
         <legend className="mb-1 text-sm font-medium">Languages spoken</legend>
         <div className="flex flex-wrap gap-2">
           {LANGUAGES.map((l) => (
-            <Button key={l} type="button" size="sm" variant={v.languages.includes(l) ? "default" : "outline"} aria-pressed={v.languages.includes(l)} onClick={() => toggle(l)}>
+            <ToggleChip key={l} on={v.languages.includes(l)} onClick={() => toggle(l)}>
               {l}
-            </Button>
+            </ToggleChip>
           ))}
         </div>
       </fieldset>
@@ -64,7 +66,7 @@ export function DriverForm({ initial, id, onDone }: { initial?: DriverRow; id: s
   )
 }
 
-export function DriversGrid({ rows, usage }: { rows: DriverRow[]; usage: { used: number; limit: number } }) {
+export function DriversGrid({ header, rows, usage }: { header: { title: string; description: string }; rows: DriverRow[]; usage: { used: number; limit: number } }) {
   const router = useRouter()
   const [adding, setAdding] = useState(false)
   const full = usage.used >= usage.limit
@@ -84,14 +86,14 @@ export function DriversGrid({ rows, usage }: { rows: DriverRow[]; usage: { used:
             </div>
           ) : null,
       },
-      { field: "employment", headerName: "Employment", width: 130, cellClass: "capitalize" },
+      { field: "employment", headerName: "Employment", width: 130, valueFormatter: (p) => String(p.value ?? "").replace(/^./, (c) => c.toUpperCase()) },
       { field: "licenceStatus", headerName: "Licence", width: 150, cellRenderer: ({ data }: CustomCellRendererProps<DriverRow>) => (data ? <ExpiryBadge status={data.licenceStatus} /> : null) },
       { field: "docs", headerName: "Documents", width: 200, sortable: false, cellRenderer: ({ data }: CustomCellRendererProps<DriverRow>) => (data ? <ExpirySummary {...data.docs} /> : null) },
       {
         field: "status",
         headerName: "Status",
         width: 140,
-        cellRenderer: ({ data }: CustomCellRendererProps<DriverRow>) => (data ? <Badge variant={data.status === "available" ? "default" : "secondary"}>{STATUS_LABEL[data.status]}</Badge> : null),
+        cellRenderer: ({ data }: CustomCellRendererProps<DriverRow>) => (data ? <Badge variant={data.status === "available" ? "live" : "secondary"}>{STATUS_LABEL[data.status]}</Badge> : null),
         ...(optionsFilter({ options: ["available", "on_trip", "off", "inactive"] }) as Partial<ColDef<DriverRow>>),
       },
       rowActionsColumn<DriverRow>((r) => ({ label: `Actions for ${r.name}`, actions: [{ label: "View", href: `/cabs/drivers/${r.id}` }] })),
@@ -99,7 +101,10 @@ export function DriversGrid({ rows, usage }: { rows: DriverRow[]; usage: { used:
     [],
   )
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
+      <PageHeader {...header}>
+        <Button disabled={full} onClick={() => setAdding(true)}>Add driver</Button>
+      </PageHeader>
       {full ? (
         <Alert>
           <AlertTitle>You are using all {usage.limit} drivers on your plan</AlertTitle>
@@ -114,7 +119,6 @@ export function DriversGrid({ rows, usage }: { rows: DriverRow[]; usage: { used:
         tabs={[{ key: "all", label: "All" }, { key: "available", label: "Available" }, { key: "on_trip", label: "On a trip" }, { key: "off", label: "Off duty" }]}
         searchPlaceholder="Search drivers…"
         noMatches="No drivers match your filters."
-        toolbar={<Button disabled={full} onClick={() => setAdding(true)}>Add driver</Button>}
       />
       <Sheet open={adding} onOpenChange={setAdding}>
         <SheetContent className="overflow-y-auto">
@@ -122,7 +126,7 @@ export function DriversGrid({ rows, usage }: { rows: DriverRow[]; usage: { used:
             <SheetTitle>Add driver</SheetTitle>
             <SheetDescription>{usage.used} of {usage.limit} drivers used on your plan. Add documents after saving.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">{adding ? <DriverForm id={null} onDone={(id) => { setAdding(false); if (id) router.push(`/cabs/drivers/${id}`) }} /> : null}</div>
+          <div className="px-6 pb-6">{adding ? <DriverForm id={null} onDone={(id) => { setAdding(false); if (id) router.push(`/cabs/drivers/${id}`) }} /> : null}</div>
         </SheetContent>
       </Sheet>
     </div>
@@ -198,7 +202,7 @@ export function DutyLog({ rows }: { rows: DutyRow[] }) {
           columns={[{ title: "Started" }, { title: "Ended" }]}
           rows={rows.map((r) => ({
             id: r.id,
-            cells: [istDateTime(r.startedAt), r.endedAt ? istDateTime(r.endedAt) : <Badge key="on">On duty now</Badge>],
+            cells: [istDateTime(r.startedAt), r.endedAt ? istDateTime(r.endedAt) : <Badge key="on" variant="live">On duty now</Badge>],
           }))}
         />
       </div>

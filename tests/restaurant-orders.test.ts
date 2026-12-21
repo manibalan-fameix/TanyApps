@@ -121,7 +121,9 @@ describe("order status flow", () => {
 
   it("moves forward one step at a time and can always be cancelled until done", () => {
     expect(nextStatuses("new", "delivery")).toEqual(["confirmed", "cancelled"])
-    expect(nextStatuses("preparing", "delivery")).toEqual(["out_for_delivery", "cancelled"])
+    expect(nextStatuses("preparing", "delivery")).toEqual(["ready", "cancelled"])
+    expect(nextStatuses("ready", "delivery")).toEqual(["out_for_delivery", "cancelled"])
+    expect(nextStatuses("out_for_delivery", "delivery")).toEqual(["completed", "cancelled"])
     expect(nextStatuses("preparing", "pickup")).toEqual(["ready", "cancelled"])
     expect(nextStatuses("completed", "pickup")).toEqual([])
     expect(nextStatuses("cancelled", "delivery")).toEqual([])

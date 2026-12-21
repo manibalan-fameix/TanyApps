@@ -1,5 +1,6 @@
 import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import { getStoreT } from "@/lib/i18n/server"
+import { msg } from "@/lib/i18n/translate"
 import Link from "next/link"
 import { Call02Icon, Location01Icon, Mail01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -9,6 +10,8 @@ import { requestHref } from "@/components/restaurant/store/request-link"
 import { formatKm } from "@/lib/restaurant/service-area"
 import { mapsUrl } from "@/lib/restaurant/location"
 import { PoweredBy } from "@/components/tenant/powered-by"
+import { BRANCHES_PATH, canHaveBranches } from "@/lib/dealers/branches"
+import { brandPage } from "@/lib/tenant/branches"
 import type { DealerProfile } from "@/lib/tenant/dealer"
 import type { Storefront } from "@/lib/restaurant/storefront-data"
 import { cn } from "@/lib/utils"
@@ -27,7 +30,7 @@ export async function StoreFooter({ dealer, store, hidePoweredBy }: { dealer: De
           <h2 className="text-lg font-semibold tracking-tight">{dealer.displayName}</h2>
           {profile.tagline ? <p className="mt-1 text-sm font-medium text-primary">{profile.tagline}</p> : null}
           <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-            {t("Order online from {name}.", { name: dealer.city ? `${dealer.displayName}, ${dealer.city}` : dealer.displayName })}
+            {t(terms.online ? msg("Book {name} for your brand.") : terms.visits ? msg("Book a visit from {name}.") : msg("Order online from {name}."), { name: dealer.city && !terms.online ? `${dealer.displayName}, ${dealer.city}` : dealer.displayName })}
           </p>
         </div>
         <div>
@@ -49,11 +52,12 @@ export async function StoreFooter({ dealer, store, hidePoweredBy }: { dealer: De
             {profile.email ? (
               <li><a href={`mailto:${profile.email}`} className="inline-flex items-center gap-2 hover:text-foreground"><HugeiconsIcon icon={Mail01Icon} strokeWidth={2} className="size-4" />{profile.email}</a></li>
             ) : null}
-            <li><Link href="/contact" className="inline-flex items-center gap-2 hover:text-foreground"><HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-4" />{profile.address || dealer.city}</Link></li>
-            {store.serviceArea ? (
+            <li><Link href="/contact" className="inline-flex items-center gap-2 hover:text-foreground"><HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-4" />{terms.online ? dealer.city : profile.address || dealer.city}</Link></li>
+            {store.serviceArea && !terms.visits ? (
               <li><a href={mapsUrl(store.serviceArea.lat, store.serviceArea.lng)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-foreground"><HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-4" />{t("Get directions")}{store.serviceArea.radiusKm !== null ? ` · ${t("delivers up to {km} km", { km: formatKm(store.serviceArea.radiusKm) })}` : ""}</a></li>
             ) : null}
-            <li><Link href="/track-order" className="hover:text-foreground">{t("Track an order")}</Link></li>
+            {(canHaveBranches(dealer.industry) && (await brandPage(dealer.id))) ? <li><a href={BRANCHES_PATH} className="hover:text-foreground">{t("Our branches")}</a></li> : null}
+            <li><Link href="/track-order" className="hover:text-foreground">{t(terms.visits ? msg("Find my booking") : msg("Track an order"))}</Link></li>
             <li><Link href={requestHref()} className="hover:text-foreground">{requestLabel(t, terms.item)}</Link></li>
             <li><Link href="/contact?type=question" className="hover:text-foreground">{t("Ask a question")}</Link></li>
           </ul>

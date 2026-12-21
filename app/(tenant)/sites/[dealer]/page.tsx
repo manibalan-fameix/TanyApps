@@ -12,6 +12,9 @@ import { CabsHome } from "@/components/cabs/tenant/home"
 import { StoreHome } from "@/components/restaurant/store/home"
 import { loadStorefront } from "@/lib/restaurant/storefront-data"
 import { loadShowroomListing } from "@/lib/cars/storefront"
+import { BRANCHES_PATH, canHaveBranches } from "@/lib/dealers/branches"
+import { shouldChooseBranch } from "@/lib/tenant/branch-choice"
+import { brandPage } from "@/lib/tenant/branches"
 import { getPublicDealer } from "@/lib/tenant/dealer"
 import { isOrderIndustry } from "@/lib/verticals"
 
@@ -29,6 +32,7 @@ export default async function DealerHome({
 }) {
   const dealer = await getPublicDealer((await params).dealer)
   if (!dealer || dealer.suspended && dealer.seoEnrolled) notFound()
+  if (canHaveBranches(dealer.industry) && !pilotEnabled(dealer) && (await brandPage(dealer.id))?.asksFirst && (await shouldChooseBranch(await searchParams))) redirect(BRANCHES_PATH)
   if (isOrderIndustry(dealer.industry)) return <>{pilotEnabled(dealer) && <Link href="/menu" className={buttonVariants({variant:"link"})}>Browse all products</Link>}<StoreHome dealer={dealer} store={await loadStorefront(dealer)} /></>
   if (dealer.industry === "cabs") return <CabsHome dealer={dealer} search={await searchParams} />
 

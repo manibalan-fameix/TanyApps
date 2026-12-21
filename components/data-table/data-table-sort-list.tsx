@@ -15,10 +15,10 @@ export function DataTableSortList<TData>({ table, labels }: { table: Table<TData
   const sorting = table.getState().sorting
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="h-8 rounded-md" />}>
+      <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
         <HugeiconsIcon icon={ArrowUpDownIcon} strokeWidth={2} className="size-4" />
         Sort
-        {sorting.length ? <Badge variant="secondary" className="rounded-sm px-1.5 font-mono">{sorting.length}</Badge> : null}
+        {sorting.length ? <Badge variant="secondary" className="tabular-nums">{sorting.length}</Badge> : null}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         {columns.map((column) => {

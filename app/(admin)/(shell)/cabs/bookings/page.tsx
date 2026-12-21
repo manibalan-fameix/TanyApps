@@ -1,3 +1,4 @@
+import { SegmentLink, Segments } from "@/components/admin/segments"
 import Link from "next/link"
 
 import { PageHeader, EmptyState } from "@/components/restaurant/page-header"
@@ -27,14 +28,16 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Bookings" description="Requests from your website and bookings you take yourself.">
         <Link href="/cabs/bookings/new" className={cn(buttonVariants())} data-testid="new-manual-booking">New booking</Link>
       </PageHeader>
-      <nav className="flex flex-wrap gap-2" aria-label="Booking views">
-        {INBOX_TABS.map((t) => (
-          <Link key={t} href={`/cabs/bookings?tab=${t}`} data-testid={`inbox-${t}`} className={cn(buttonVariants({ variant: t === tab ? "default" : "outline", size: "sm" }), "gap-2")}>
-            {INBOX_LABEL[t]}
-            <span className="tabular-nums opacity-80">{counts[t]}</span>
-          </Link>
-        ))}
-      </nav>
+      <div className="app-chips -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <Segments label="Booking views">
+          {INBOX_TABS.map((t) => (
+            <SegmentLink key={t} href={`/cabs/bookings?tab=${t}`} active={t === tab} testId={`inbox-${t}`}>
+              {INBOX_LABEL[t]}
+              <span className="ml-1.5 tabular-nums opacity-70">{counts[t]}</span>
+            </SegmentLink>
+          ))}
+        </Segments>
+      </div>
       {rows.length === 0 ? (
         <EmptyState title="Nothing here" body={tab === "new" ? "New requests from customers appear here the moment they are made." : "No bookings in this view."} />
       ) : (

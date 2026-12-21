@@ -32,10 +32,23 @@ export { resolveCustomDomain, resolveShortCode } from "./lookup"
 /** Public presentation never inherits operational address fields after SEO enrollment, even on rollback. */
 export const getPublicDealer = cache(async (slug: string) => {
   const dealer = await getDealerBySlug(slug)
-  if (!dealer?.seoEnrolled) return dealer
+  return dealer && publicFields(dealer)
+})
+
+/** The same public presentation for a row read another way. */
+export const toPublicDealer = (row: typeof dealers.$inferSelect): DealerProfile => publicFields(toProfile(row))
+
+function publicFields(dealer: DealerProfile): DealerProfile {
+  if (!dealer.seoEnrolled) return dealer
   const location = publicPlace(dealer.publicLocation)
   return {
     ...dealer, publicLocation: location, city: [location?.locality, location?.city].filter(Boolean).join(", "), serviceArea: null,
     profile: { ...dealer.profile, address: "", mapsUrl: "" },
   }
-})
+}
+
+/** One business's own row, for a caller that has already checked the signed-in user may act for it. */
+export async function getDealerById(id: string): Promise<typeof dealers.$inferSelect | null> {
+  const [row] = await unscopedDb.select().from(dealers).where(eq(dealers.id, id)).limit(1)
+  return row ?? null
+}

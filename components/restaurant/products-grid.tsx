@@ -1,8 +1,8 @@
 "use client"
 
-import { Clock01Icon, Copy01Icon, Delete02Icon, Image01Icon, PencilEdit02Icon, Share08Icon } from "@hugeicons/core-free-icons"
+import { Clock01Icon, Copy01Icon, Delete02Icon, Image01Icon, PencilEdit02Icon, Share08Icon, Store01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import type { ColumnDef } from "@tanstack/react-table-v9"
+import { type ColumnDef, Subscribe } from "@tanstack/react-table-v9"
 import { useRouter } from "next/navigation"
 import { useMemo, useRef, useState, useTransition } from "react"
 
@@ -15,8 +15,13 @@ import { DataGridRowHeightMenu } from "@/components/data-grid/data-grid-row-heig
 import { getDataGridSelectColumn } from "@/components/data-grid/data-grid-select-column"
 import { DataGridSortMenu } from "@/components/data-grid/data-grid-sort-menu"
 import { DataGridViewMenu } from "@/components/data-grid/data-grid-view-menu"
+import { usePhone } from "@/components/app/phone"
+import { ProductsPhone } from "@/components/restaurant/products-phone"
 import { CategoryIcon } from "@/components/restaurant/category-icon"
 import { MenuItemForm, type CategoryOption } from "@/components/restaurant/menu-item-form"
+import type { ServiceGuide } from "@/lib/db/schema/menu"
+import { guideSources } from "@/lib/restaurant/service-guide"
+import { SendToBranches } from "@/components/restaurant/send-to-branches"
 import { type StockChange, StockPanel } from "@/components/restaurant/stock-panel"
 import { QuickShareSheet } from "@/components/share/quick-share"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -31,6 +36,7 @@ import type { ProductDetails } from "@/lib/restaurant/bulk-import"
 import { type CellEdit, DETAIL_TEXT, DETAIL_TEXT_FIELDS, type DetailTextField, GRID_FIELDS, type GridField, MAX_CELL_EDITS } from "@/lib/restaurant/grid-edit"
 import type { MenuItemDraft } from "@/lib/restaurant/menu"
 import { toast } from "@/lib/toast"
+import { DEFAULT_SERVICE_MINUTES } from "@/lib/experts/settings"
 import { storeTerms } from "@/lib/verticals/terms"
 
 export type MenuRow = {
@@ -46,7 +52,7 @@ export type MenuRow = {
   isAvailable: boolean
   isFeatured: boolean
   description: string
-  details: ProductDetails
+  details: ProductDetails & { guide?: ServiceGuide }
   history: StockChange[]
   draft: MenuItemDraft
 }
@@ -64,6 +70,7 @@ type Line = {
   bestseller: boolean
   description: string
   gst: number | null
+  duration: number | null
 } & Record<DetailTextField, string>
 
 const NONE = "none"
@@ -83,10 +90,11 @@ const toLine = (r: MenuRow): Line => ({
   bestseller: r.isFeatured,
   description: r.description,
   gst: r.details.gst ?? null,
+  duration: r.details.durationMinutes ?? null,
   ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, r.details[f] ?? ""])) as Record<DetailTextField, string>),
 })
 
-const FIELD_NAME: Record<GridField, string> = { name: "Name", categoryId: "Category", price: "Price", mrp: "Original price", stock: "Stock", status: "Status", diet: "Type", bestseller: "Bestseller", description: "Description", gst: "GST %", ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, DETAIL_TEXT[f].label])) as Record<DetailTextField, string>) }
+const FIELD_NAME: Record<GridField, string> = { name: "Name", categoryId: "Category", price: "Price", mrp: "Original price", stock: "Stock", status: "Status", diet: "Type", bestseller: "Bestseller", description: "Description", gst: "GST %", duration: "Time needed", ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, DETAIL_TEXT[f].label])) as Record<DetailTextField, string>) }
 
 const toEdits = (changes: CellChange[]): CellEdit[] =>
   changes.flatMap((c) =>
@@ -101,11 +109,12 @@ const categoryBadgeIcon = (name: string) =>
     return <CategoryIcon name={name} className="size-4 rounded-sm" iconClassName="size-3" />
   }
 
-/** The catalogue as a spreadsheet (the tablecn data grid): type in a cell and it saves. Photos, descriptions and sizes are under Edit. */
-export function ProductsGrid({ rows, categories, industry, businessType, canAdd }: { rows: MenuRow[]; categories: CategoryOption[]; industry?: string; businessType?: string | null; canAdd: boolean }) {
+/** The catalogue as a spreadsheet (the tablecn data grid), or as a list on a phone: type in a cell and it saves. Photos, descriptions and sizes are under Edit. */
+export function ProductsGrid({ rows, categories, industry, businessType, canAdd, canSend = false }: { /** The owner has other branches to send products to. */ canSend?: boolean; rows: MenuRow[]; categories: CategoryOption[]; industry?: string; businessType?: string | null; canAdd: boolean }) {
   const t = storeTerms(industry, businessType)
   const router = useRouter()
   const [pending, start] = useTransition()
+  const phone = usePhone()
 
   // What is on screen: the saved products, plus lines still being filled in. It follows the server whenever the list is reloaded.
   const [data, setData] = useState<Line[]>(() => rows.map(toLine))
@@ -121,6 +130,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [stockId, setStockId] = useState<string | null>(null)
   const [sharingId, setSharingId] = useState<string | null>(null)
+  const [sending, setSending] = useState<string[] | null>(null)
   const editing = rows.find((r) => r.id === editingId) ?? null
   const stocking = rows.find((r) => r.id === stockId) ?? null
 
@@ -148,7 +158,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
       return
     }
     if (details.addedRows.some((l) => !isNew(l.id))) {
-      toast.error("A deleted product cannot be brought back.")
+      toast.error(`A deleted ${t.item} cannot be brought back.`)
       reset()
       return
     }
@@ -165,7 +175,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
   const shown = (field: GridField, value: unknown) => {
     if (value === null || value === "" || value === undefined) return "empty"
     if (field === "categoryId") return categoryOptions.find((o) => o.value === value)?.label ?? "No category"
-    if (field === "status") return value === "available" ? "Available" : "Sold out"
+    if (field === "status") return value === "available" ? "Available" : t.visits ? "Paused" : "Sold out"
     if (field === "diet") return value === "veg" ? "Veg" : "Non-veg"
     if (typeof value === "boolean") return value ? "Yes" : "No"
     return String(value)
@@ -225,17 +235,21 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
       column("categoryId", "Category", { variant: "select", options: categoryOptions }, 200),
       column("price", "Price (₹)", { variant: "number", min: 0 }, 130),
       column("mrp", "Original price (₹)", { variant: "number", min: 1 }, 170),
-      column("stock", "Stock", { variant: "number", min: 0 }, 120),
-      column("status", "Status", { variant: "select", options: [{ value: "available", label: "Available" }, { value: "sold_out", label: "Sold out" }] }, 150),
+      ...(t.online ? [] : t.visits ? [column("duration", "Time (minutes)", { variant: "number", min: 5 }, 160)] : [column("stock", "Stock", { variant: "number", min: 0 }, 120)]),
+      column("status", "Status", { variant: "select", options: [{ value: "available", label: "Available" }, { value: "sold_out", label: t.visits ? "Paused" : "Sold out" }] }, 150),
       ...(t.diet ? [column("diet", "Type", { variant: "select", options: [{ value: "veg", label: "Veg" }, { value: "nonveg", label: "Non-veg" }] }, 130)] : []),
       column("bestseller", "Bestseller", { variant: "boolean" }, 130),
-      column("unit", DETAIL_TEXT.unit.label, { variant: "text" }, 110),
+      ...(t.visits ? [] : [column("unit", DETAIL_TEXT.unit.label, { variant: "text" }, 110)]),
       column("description", "Description", { variant: "long-text" }, 280),
+      ...(t.visits ? [] : [
       column("barcode", DETAIL_TEXT.barcode.label, { variant: "text" }, 160),
       column("hsn", DETAIL_TEXT.hsn.label, { variant: "text" }, 130),
+      ]),
       column("gst", "GST %", { variant: "number", min: 0, max: 100 }, 110),
+      ...(t.visits ? [] : [
       column("shelfLife", DETAIL_TEXT.shelfLife.label, { variant: "text" }, 150),
       column("origin", DETAIL_TEXT.origin.label, { variant: "text" }, 180),
+      ]),
       getDataGridActionsColumn<Line>({
         actions: ({ row, table }) => (
           <>
@@ -249,10 +263,18 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
                   <HugeiconsIcon icon={Share08Icon} strokeWidth={2} />
                   Share
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setStockId(row.id)}>
-                  <HugeiconsIcon icon={Clock01Icon} strokeWidth={2} />
-                  Stock history
-                </DropdownMenuItem>
+                {canSend ? (
+                  <DropdownMenuItem onClick={() => setSending([row.id])}>
+                    <HugeiconsIcon icon={Store01Icon} strokeWidth={2} />
+                    Send to branches
+                  </DropdownMenuItem>
+                ) : null}
+                {t.visits ? null : (
+                  <DropdownMenuItem onClick={() => setStockId(row.id)}>
+                    <HugeiconsIcon icon={Clock01Icon} strokeWidth={2} />
+                    Stock history
+                  </DropdownMenuItem>
+                )}
               </>
             )}
             {canAdd ? (
@@ -271,9 +293,9 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
         ),
       }),
     ]
-  }, [t.Item, t.diet, industry, categoryOptions, canAdd, photos])
+  }, [t.Item, t.diet, t.visits, t.online, industry, categoryOptions, canAdd, canSend, photos])
 
-  const blankLine = (): Line => ({ id: newId(), name: "", categoryId: NONE, price: null, mrp: null, stock: null, status: "available", diet: "veg", bestseller: false, description: "", gst: null, ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, ""])) as Record<DetailTextField, string>) })
+  const blankLine = (): Line => ({ id: newId(), name: "", categoryId: NONE, price: null, mrp: null, stock: null, status: "available", diet: "veg", bestseller: false, description: "", gst: null, duration: t.visits && !t.online ? DEFAULT_SERVICE_MINUTES : null, ...(Object.fromEntries(DETAIL_TEXT_FIELDS.map((f) => [f, ""])) as Record<DetailTextField, string>) })
 
   const grid = useDataGrid<Line>({
     data,
@@ -301,6 +323,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
           isAvailable: line.status === "available",
           isVeg: line.diet === "veg",
           isFeatured: line.bestseller,
+          ...(line.duration !== null ? { durationMinutes: line.duration } : {}),
         })
         if (!res.ok) {
           toast.error(`${line.name}: ${res.error}`)
@@ -335,11 +358,47 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
       router.refresh()
     })
 
+  const setAvailable = (id: string, on: boolean) => {
+    const line = data.find((l) => l.id === id)
+    if (!line) return
+    const value = on ? "available" : "sold_out"
+    setData((current) => current.map((l) => (l.id === id ? { ...l, status: value } : l)))
+    save([{ id, field: "status", previous: line.status, value }])
+  }
+
   return (
+    <>
+      {phone ? (
+        <ProductsPhone
+          items={data.filter((l) => !isNew(l.id)).map((l) => ({ id: l.id, name: l.name, imageUrl: photos.get(l.id) ?? null, categoryId: l.categoryId, price: l.price, mrp: l.mrp, stock: l.stock, available: l.status === "available" }))}
+          categories={categories}
+          itemsNoun={t.items}
+          offLabel={t.visits ? "Paused" : "Sold out"}
+          onOpen={setEditingId}
+          onAvailable={setAvailable}
+          actions={(id) => [
+            { label: "Edit", onClick: () => setEditingId(id) },
+            { label: "Share", onClick: () => setSharingId(id) },
+            canSend && { label: "Send to branches", onClick: () => setSending([id]) },
+            !t.visits && { label: "Stock history", onClick: () => setStockId(id) },
+            { label: "Delete", destructive: true, onClick: () => setRemoving([id]) },
+          ]}
+        />
+      ) : (
     <div className="flex w-full min-w-0 flex-col gap-3 rounded-(--card-radius) bg-card p-4 shadow-(--card-shadow) ring-1 ring-(--card-ring) dark:ring-foreground/10">
       <div role="toolbar" aria-label="Grid tools" className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">Double-click a cell to edit. It saves when you leave it. Search with ⌘F or Ctrl+F.</p>
         <div className="flex flex-wrap items-center gap-2">
+          {canSend ? (
+            // Ticking rows redraws only what listens for it, not this whole screen. The grid drops its ticks on a press
+            // outside it, except on what carries data-grid-popover.
+            <Subscribe source={grid.table.atoms.rowSelection}>
+              {(ticked) => {
+                const ids = rows.filter((r) => ticked[r.id]).map((r) => r.id)
+                return ids.length ? <Button data-grid-popover="" size="sm" onClick={() => setSending(ids)}>Send {ids.length} to branches</Button> : null
+              }}
+            </Subscribe>
+          ) : null}
           <DataGridKeyboardShortcuts enableSearch enablePaste enableRowCreation={canAdd} enableRowDeletion />
           <DataGridFilterMenu table={grid.table} />
           <DataGridSortMenu table={grid.table} />
@@ -364,13 +423,15 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
       ) : null}
 
       <DataGrid {...grid} stretchColumns height={Math.min(640, 44 + 37 * Math.max(data.length, 6))} aria-label={t.catalogue} />
+    </div>
+      )}
 
       <AlertDialog open={review !== null} onOpenChange={(open) => { if (!open) { setReview(null); reset() } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{review && review.length > 1 ? `Save ${review.length} changes?` : "Save this change?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              {review && review.length > MAX_CELL_EDITS ? `That is too many at once. Change at most ${MAX_CELL_EDITS} cells at a time.` : "They show in your store as soon as they are saved. Emptying a stock count stops counting that product."}
+              {review && review.length > MAX_CELL_EDITS ? `That is too many at once. Change at most ${MAX_CELL_EDITS} cells at a time.` : t.visits ? "They show on your booking page as soon as they are saved." : "They show in your store as soon as they are saved. Emptying a stock count stops counting that product."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ul className="max-h-60 divide-y overflow-y-auto rounded-md border text-sm">
@@ -415,17 +476,18 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
         </AlertDialogContent>
       </AlertDialog>
 
-      <Sheet open={editing !== null} onOpenChange={(open) => { if (!open) setEditingId(null) }}>
+      <Sheet dock={false} open={editing !== null} onOpenChange={(open) => { if (!open) setEditingId(null) }}>
         <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-2xl">
           <SheetHeader>
             <SheetTitle>{`Edit ${t.item}`}</SheetTitle>
             <SheetDescription>{editing?.name}</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">
-            {editing ? <MenuItemForm key={editing.id} industry={industry} businessType={businessType} itemId={editing.id} categories={categories} initial={editing.draft} onDone={() => setEditingId(null)} /> : null}
+          <div className="px-6 pb-6">
+            {editing ? <MenuItemForm key={editing.id} industry={industry} businessType={businessType} itemId={editing.id} categories={categories} initial={editing.draft} guideSources={guideSources(rows.map((r) => ({ id: r.id, name: r.name, guide: r.details.guide })), editing.id)} onDone={() => setEditingId(null)} /> : null}
           </div>
         </SheetContent>
       </Sheet>
+      <SendToBranches ids={sending} itemsNoun={sending?.length === 1 ? nameOf(sending[0]) : `${sending?.length ?? 0} ${t.items}`} onClose={() => setSending(null)} />
       <QuickShareSheet target={sharingId ? { type: "item", id: sharingId } : null} onClose={() => setSharingId(null)} />
       <Sheet open={stocking !== null} onOpenChange={(open) => { if (!open) setStockId(null) }}>
         <SheetContent className="overflow-y-auto">
@@ -433,9 +495,9 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd 
             <SheetTitle>{stocking?.name}</SheetTitle>
             <SheetDescription>Stock levels and changes</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">{stocking ? <StockPanel key={stocking.id} row={stocking} item={t.item} onDone={() => setStockId(null)} /> : null}</div>
+          <div className="px-6 pb-6">{stocking ? <StockPanel key={stocking.id} row={stocking} item={t.item} onDone={() => setStockId(null)} /> : null}</div>
         </SheetContent>
       </Sheet>
-    </div>
+    </>
   )
 }

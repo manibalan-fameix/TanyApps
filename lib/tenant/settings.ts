@@ -20,6 +20,11 @@ export async function setDealerDetails(dealerId: string, details: Partial<Pick<t
   await unscopedDb.update(dealers).set(details).where(eq(dealers.id, dealerId))
 }
 
+/** The saved place and range of one business, for code that only has its id. */
+export async function dealerServiceArea(dealerId: string): Promise<unknown> {
+  return (await unscopedDb.select({ area: dealers.serviceArea }).from(dealers).where(eq(dealers.id, dealerId)).limit(1))[0]?.area ?? null
+}
+
 export async function setPublicLocation(dealerId: string, location: typeof dealers.$inferSelect.publicLocation) {
   await unscopedDb.update(dealers).set({publicLocation:location}).where(eq(dealers.id,dealerId))
 }

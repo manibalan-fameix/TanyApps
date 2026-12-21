@@ -1,10 +1,11 @@
-import { and, asc, inArray, isNotNull, lt, or, isNull } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNotNull, lt, or, isNull } from "drizzle-orm"
 
 import { applySubscription } from "../../billing/service"
 import { getSubscription } from "../../billing/razorpay"
 import type { RazorpaySubscription } from "../../billing/razorpay"
 import { unscopedDb } from "../../db/client"
-import { dealers } from "../../db/schema"
+import { auditLog, dealers } from "../../db/schema"
+import { WHATSAPP_LINK_ACTION, catchUpWhatsAppLinks } from "../../vendor-desk/catch-up"
 import { countMetric } from "../metrics"
 import { safeErrorMessage } from "../safe-error"
 import type { Job } from "../scheduler"
@@ -64,6 +65,33 @@ export async function reconcileSubscriptions(deps: { fetchSubscription?: (id: st
     } catch (error) {
       out.failed++
       console.error(`subscription reconcile failed for one business: ${safeErrorMessage(error)}`)
+    }
+  }
+  // Payment links sent on WhatsApp in the last week: a business that paid on one but whose webhook was lost is not yet on the
+  // subscription asked about above, so its links are asked about here.
+  const linked = await unscopedDb
+    .selectDistinct({ id: auditLog.dealerId })
+    .from(auditLog)
+    .where(and(eq(auditLog.action, WHATSAPP_LINK_ACTION), gt(auditLog.at, new Date(clock().getTime() - 7 * 86_400_000))))
+    .limit(deps.maxPerRun ?? MAX_PER_RUN)
+  // One budget for the whole run: what was asked above counts, and each link asked about counts too.
+  const max = deps.maxPerRun ?? MAX_PER_RUN
+  let asked = out.checked + out.unknown + out.failed
+  const countedFetch = async (id: string) => {
+    if (asked >= max) return null
+    asked++
+    return fetchSubscription(id)
+  }
+  for (const d of linked) {
+    if (asked >= max || Date.now() - started > (deps.budgetMs ?? TIME_BUDGET_MS)) {
+      out.deferred++
+      continue
+    }
+    try {
+      if (await catchUpWhatsAppLinks(d.id, { now: clock(), withinMs: 7 * 86_400_000, fetchSubscription: countedFetch })) out.updated++
+    } catch (error) {
+      out.failed++
+      console.error(`whatsapp link reconcile failed for one business: ${safeErrorMessage(error)}`)
     }
   }
   if (out.failed) countMetric("subscription_reconcile_failed", { n: String(out.failed) })

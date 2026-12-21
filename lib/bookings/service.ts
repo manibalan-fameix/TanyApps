@@ -7,6 +7,7 @@ import { safeErrorMessage } from "../core/safe-error"
 import { unscopedDb } from "../db/client"
 import { auditLog, bookings, cars, leads } from "../db/schema"
 import { scopedDb, scopedTransaction, type ScopedDb } from "../db/scoped"
+import { pushNewLeadSoon } from "../push/new-lead"
 import { getCapturedPaymentIdFor, getRefundStatusFor, refundPaymentFor } from "../route/brand-razorpay"
 import { RefundError, type RefundResult } from "../route/razorpay"
 import { getDealerRouteAccountByAccountId, updateDealerRouteAccount } from "../tenant/route"
@@ -83,6 +84,7 @@ async function settle(booking: Booking, paymentId: string, depth: number): Promi
   if (depth > 2) throw new Error("booking could not be settled")
 
   const now = new Date()
+  let leadId: string | null = null
   let outcome: "applied" | "car_taken" | "raced" | "closed"
   try {
     outcome = await scopedTransaction(booking.dealerId, async (db) => {
@@ -104,6 +106,7 @@ async function settle(booking: Booking, paymentId: string, depth: number): Promi
         .insert({ carId: booking.carId, name: booking.buyerName, phone: booking.buyerPhone, source: "hold", status: "won", consentAt: now })
         .returning({ id: leads.id })
       await db.bookings.update({ leadId: lead.id }, eq(bookings.id, booking.id))
+      leadId = lead.id
       return "applied"
     })
   } catch (error) {
@@ -111,7 +114,10 @@ async function settle(booking: Booking, paymentId: string, depth: number): Promi
     outcome = "raced" // the one-paid-booking index or a concurrent claim got there first: look again
   }
 
-  if (outcome === "applied") return { applied: true, status: "applied" }
+  if (outcome === "applied") {
+    if (leadId) pushNewLeadSoon(booking.dealerId, leadId)
+    return { applied: true, status: "applied" }
+  }
   const [fresh] = await scopedDb(booking.dealerId).bookings.select(eq(bookings.id, booking.id), { limit: 1 })
   if (!fresh) throw new Error("booking disappeared")
   return settle(fresh, paymentId, depth + 1)

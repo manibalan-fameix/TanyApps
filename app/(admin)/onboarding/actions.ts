@@ -3,7 +3,7 @@
 import { cookies } from "next/headers"
 
 import { ACTIVE_BUSINESS_COOKIE } from "@/lib/auth/active-business"
-import { verifyFirebaseIdToken } from "@/lib/auth/firebase"
+import { provenPhone } from "@/lib/auth/whatsapp-otp"
 import { claimVerifiedPhone, getOtherProductForUser, getUserContact, getUserPhone } from "@/lib/tenant/user-phone"
 import { mapDealerSubdomain } from "@/lib/cloudflare/domains"
 import { isFreePlan } from "@/lib/plans"
@@ -14,10 +14,13 @@ import { tenantUrl } from "@/lib/env"
 import { storeLogo } from "@/lib/dealers/logo"
 import { parseGatewayInput } from "@/lib/core/payments/gateway-profiles"
 import { rateLimit } from "@/lib/core/rate-limit"
+import { type GstLookup, lookupGstin } from "@/lib/gst/lookup"
+import { clearHeldGst, heldGst, holdGst } from "@/lib/gst/store"
 import { BrokenLinkError, recommendProduct } from "@/lib/ai/recommend-product"
-import type { ProductKey } from "@/lib/products"
+import { type ProductKey, productForIndustry } from "@/lib/products"
 import { createDealerForOwner, isSlugTaken } from "@/lib/tenant/create-dealer"
-import { saveDealerPaymentGateway } from "@/lib/tenant/payment-gateway"
+import { clearHeldRazorpay, heldRazorpay } from "@/lib/core/payments/pending-razorpay"
+import { saveDealerPaymentGateway, saveRazorpayOAuth } from "@/lib/tenant/payment-gateway"
 import { canCreateVertical } from "@/lib/verticals"
 import type { IndustryKey } from "@/lib/verticals/keys"
 
@@ -35,11 +38,28 @@ export async function checkSlug(raw: string): Promise<SlugStatus> {
 }
 
 /**
- * Records a phone number the browser just proved by OTP. The proof is a Firebase ID token, checked here:
- * the number comes from the signed token, never from the request. Returns the 10 digits.
+ * "Fill from GST": looks the number up in the GST register so the owner does not type their name and address.
+ * Each lookup is paid, so it is for signed-in users without a business for this product, and rate limited.
+ */
+export async function findGstDetails(raw: string, industry: IndustryKey): Promise<GstLookup> {
+  const ctx = await getDealerContext(industry)
+  if (ctx.status !== "no-dealer") return { ok: false, error: "Please sign in again." }
+  if (!(await rateLimit(`gst-lookup:${ctx.user.id}`, 8, 60 * 60_000, { failClosed: true })))
+    return { ok: false, error: "Too many lookups. Fill in your details below." }
+  const found = await lookupGstin(String(raw).slice(0, 30))
+  if (found.ok && !found.details.active)
+    return { ok: false, error: `This GST number is ${found.details.status.toLowerCase() || "not active"}. Fill in your details below.` }
+  // Held on the server side, encrypted, until the business is created: signup saves this, not what the browser sends back.
+  if (found.ok) await holdGst(ctx.user.id, found.details)
+  return found
+}
+
+/**
+ * Records a phone number the browser just proved by OTP. The proof comes from a WhatsApp code and is
+ * checked here: the number comes from the signed proof, never from the request. Returns the 10 digits.
  */
 export async function verifyDealerPhone(
-  idToken: string,
+  proof: string,
   industry: IndustryKey,
 ): Promise<{ ok: true; phone: string; notice?: string } | { ok: false; error: string }> {
   const ctx = await getDealerContext(industry)
@@ -50,13 +70,13 @@ export async function verifyDealerPhone(
       ok: false,
       error: "Too many attempts. Try again in a few minutes.",
     }
-  const identity = await verifyFirebaseIdToken(idToken)
-  if (!identity || identity.provider !== "phone" || !identity.phone)
+  const proven = await provenPhone(proof, "number")
+  if (!proven)
     return {
       ok: false,
       error: "We could not verify that number. Please try again.",
     }
-  const claim = await claimVerifiedPhone(ctx.user.id, identity.phone, industry)
+  const claim = await claimVerifiedPhone(ctx.user.id, proven, industry)
   if (!claim.ok)
     return {
       ok: false,
@@ -65,9 +85,9 @@ export async function verifyDealerPhone(
   const product = claim.associatedProduct ?? (await getOtherProductForUser(ctx.user.id, industry))
   return {
     ok: true,
-    phone: identity.phone.replace(/\D/g, "").slice(-10),
+    phone: proven.replace(/\D/g, "").slice(-10),
     notice: product
-      ? `This number is already associated with ${product}. You can continue setting up your Tany${industry === "cabs" ? "Cabs" : industry === "motors" ? "Motos" : industry === "retail" ? "Retail" : "Eats"} account.`
+      ? `This number is already associated with ${product}. You can continue setting up your ${productForIndustry(industry).name} account.`
       : undefined,
   }
 }
@@ -83,7 +103,9 @@ export async function createDealership(
   draft: unknown,
   logoDataUrl?: string | null,
   /** The owner's own payment gateway, or nothing when they skipped that step. */
-  gatewayInput?: unknown
+  gatewayInput?: unknown,
+  /** Use the Razorpay account the owner connected on the payments step. */
+  useHeldRazorpay = false
 ): Promise<CreateResult> {
   const signedIn = await getDealerContext()
   if (signedIn.status === "anonymous") return { ok: false, error: "Please sign in again." }
@@ -146,7 +168,9 @@ export async function createDealership(
   let dealerId: string
   try {
     // The dealer id is never taken from the request: the new dealer is linked to the signed-in user only.
-    dealerId = await createDealerForOwner(ctx.user.id, parsed.data, logoUrl)
+    const gst = parsed.data.gstin ? await heldGst(ctx.user.id, parsed.data.gstin) : null
+    dealerId = await createDealerForOwner(ctx.user.id, parsed.data, logoUrl, gst)
+    if (gst) await clearHeldGst()
   } catch (error) {
     const code =
       (error as { code?: string; cause?: { code?: string } }).cause?.code ??
@@ -177,6 +201,18 @@ export async function createDealership(
     } catch (error) {
       // Only the error's name: a database error message can repeat the values being saved.
       console.error(`onboarding payment gateway failed: ${error instanceof Error ? error.name : "unknown"}`)
+      gatewayResult = "failed"
+    }
+  }
+
+  if (useHeldRazorpay) {
+    try {
+      const tokens = await heldRazorpay(ctx.user.id)
+      if (tokens) await saveRazorpayOAuth(dealerId, tokens)
+      gatewayResult = tokens ? "connected" : "failed"
+      await clearHeldRazorpay()
+    } catch (error) {
+      console.error(`onboarding razorpay connection failed: ${error instanceof Error ? error.name : "unknown"}`)
       gatewayResult = "failed"
     }
   }

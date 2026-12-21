@@ -42,13 +42,14 @@ export function ConnectCard({ config, disabled }: { config: SignupConfig; disabl
     start(async () => {
       const chosen = await signup
       if (!chosen) {
+        console.warn("whatsapp connect: Meta's window closed without a sign-up code")
         toast.info("Meta's window was closed before setup finished. If no window appeared, allow pop-ups and try again.")
         return
       }
       const result = await connectAction(chosen)
       if (!result.ok) toast.error(result.error)
       else {
-        toast.success("WhatsApp connected.", { description: "Meta now reviews your order messages." })
+        toast.success("WhatsApp connected.", { description: "Now add your payment method in Meta." })
         router.refresh()
       }
     })
@@ -59,9 +60,8 @@ export function ConnectCard({ config, disabled }: { config: SignupConfig; disabl
       <Alert>
         <AlertTitle>Before you connect</AlertTitle>
         <AlertDescription>
-          <p>The number you connect may stop working in the WhatsApp Business app on your phone. Tany only sends order updates: it has no inbox, so you will not see what customers reply.</p>
-          <p>Use a number you do not need for chatting. A customer who replies is told once a day to call your business number.</p>
-          <p>Meta may charge your WhatsApp account for messages.</p>
+          <p>The number you connect may stop working in the WhatsApp Business app on your phone. You read and answer customers&apos; messages on the Chats tab here instead.</p>
+          <p>Chats are kept for 90 days.</p>
         </AlertDescription>
       </Alert>
       <Field orientation="horizontal">

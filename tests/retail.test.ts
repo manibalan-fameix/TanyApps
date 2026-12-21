@@ -29,8 +29,8 @@ const base = {
 }
 
 describe("TanyRetail vertical", () => {
-  it("shares the ordering engine with TanyEats and nothing else", () => {
-    expect([...ORDER_INDUSTRIES]).toEqual(["restaurants", "retail"])
+  it("shares the ordering engine with TanyEats and TanyExpert and nothing else", () => {
+    expect([...ORDER_INDUSTRIES]).toEqual(["restaurants", "retail", "experts"])
     expect(isOrderIndustry("retail")).toBe(true)
     expect(isOrderIndustry("restaurants")).toBe(true)
     expect(isOrderIndustry("cabs")).toBe(false)

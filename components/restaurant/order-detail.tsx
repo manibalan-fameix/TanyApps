@@ -6,24 +6,29 @@ import { z } from "zod"
 
 import { ActionButton } from "@/components/restaurant/action-button"
 import { AssignPartner } from "@/components/restaurant/assign-partner"
+import { SendWithRapido } from "@/components/restaurant/send-with-rapido"
 import { BillDetails, BillRow, BillTotal } from "@/components/restaurant/bill-details"
 import { PopupFooter } from "@/components/restaurant/popup"
 import { StepLine, stepIcon } from "@/components/restaurant/store/order-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { OrderWhatsAppUpdates } from "@/components/whatsapp/order-updates"
+import { Reschedule } from "@/components/experts/reschedule"
+import { dateLabel, istClock, istDate, timeLabel, visitLabel } from "@/lib/experts/slots"
+import { appointmentOf } from "@/lib/experts/store"
 import { deliveryPartners, orders } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { setOrderStatus, setPaymentStatus } from "@/lib/restaurant/admin-actions"
 import { heldReasons } from "@/lib/restaurant/auto-confirm"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { mapsUrl } from "@/lib/restaurant/location"
-import { type OrderStatus, gstIncluded, nextStatuses, statusLabel, timelineFor } from "@/lib/restaurant/orders"
-import { FULFILMENT_LABEL, type Fulfilment } from "@/lib/restaurant/settings"
+import { type OrderStatus, gstIncluded, nextStatuses, statusLabel, timelineFor, workKind } from "@/lib/restaurant/orders"
+import { FULFILMENT_LABEL, type Fulfilment, atCustomerPlace, isBooking } from "@/lib/restaurant/settings"
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
 import { OrderReturnsBox } from "@/components/returns/order-returns-box"
 import { returnsConfigured } from "@/lib/returns/rules"
+import { kindOfOrder } from "@/lib/whatsapp/updates"
 
 /** One of the signed-in business's orders, or a 404. */
 export async function loadOrder(params: Promise<{ id: string }>) {
@@ -50,17 +55,25 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
   const status = o.status as OrderStatus
   const fulfilment = o.fulfilment as Fulfilment
   const closed = status === "completed" || status === "cancelled"
-  const shop = dealer.industry === "retail"
+  const work = workKind(dealer.industry)
+  const online = fulfilment === "online"
+  const visits = isBooking(fulfilment)
+  // An influencer reads the brief and says yes or no, so the first step is worded that way.
+  const deciding = online && status === "new"
+  const visit = visits && !online ? await appointmentOf(dealer.id, o.id) : null
+  const noun = visits ? "booking" : "order"
+  const Noun = visits ? "Booking" : "Order"
   const next = nextStatuses(status, fulfilment)
+  const cashDue = o.paymentMethod === "cod" && o.paymentStatus !== "paid"
   const held = await heldReasons(dealer.id, o)
-  const waText = encodeURIComponent(`Hi ${o.customerName}, this is ${dealer.displayName} about your order ${o.code}.`)
+  const waText = encodeURIComponent(`Hi ${o.customerName}, this is ${dealer.displayName} about your ${noun} ${o.code}${visit ? ` on ${visitLabel(visit.startsAt, visit.endsAt)}` : ""}.`)
   return (
     <div className="grid gap-4">
-      {status !== "cancelled" ? <StepLine steps={timelineFor(fulfilment)} at={timelineFor(fulfilment).indexOf(status)} shop={shop} /> : null}
+      {status !== "cancelled" ? <StepLine steps={timelineFor(fulfilment)} at={timelineFor(fulfilment).indexOf(status)} work={work} /> : null}
       {status === "completed" && returnsConfigured(dealer.profile) ? <OrderReturnsBox dealerId={dealer.id} orderId={o.id} total={o.total} /> : null}
       {held.length > 0 ? (
         <Alert variant="destructive">
-          <AlertTitle>Not confirmed automatically: check inventory</AlertTitle>
+          <AlertTitle>{visits ? "Not confirmed automatically: check the address" : "Not confirmed automatically: check inventory"}</AlertTitle>
           <AlertDescription>
             {held.map((reason) => (
               <p key={reason}>{reason}</p>
@@ -68,15 +81,25 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
           </AlertDescription>
         </Alert>
       ) : null}
+      {visit ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+          <div>
+            <p className="font-semibold">{dateLabel(visit.startsAt)}</p>
+            <p className="text-muted-foreground">{timeLabel(visit.startsAt)} to {timeLabel(visit.endsAt)}</p>
+          </div>
+          {status === "new" || status === "confirmed" ? <Reschedule key={visit.sequence} orderId={o.id} date={istDate(visit.startsAt.getTime())} time={istClock(visit.startsAt.getTime())} /> : null}
+        </div>
+      ) : null}
       {o.fulfilment === "delivery" ? (
         <div className="grid gap-2 rounded-lg border p-3 text-sm">
           <p className="font-medium">Delivery partner</p>
           {partners.length === 0 && !rider ? (
-            <p className="text-muted-foreground">No active delivery partners. Add one under Delivery Partners.</p>
+            <p className="text-muted-foreground">No active delivery partners. You can send this order out with your own staff, or add a partner under Delivery Partners for a rider link and live tracking.</p>
           ) : (
             <AssignPartner orderId={o.id} current={o.partnerId} disabled={closed} partners={[...partners, ...(rider && !partners.some((p) => p.id === rider.id) ? [rider] : [])].map((p) => ({ id: p.id, label: `${p.name} (${p.code})` }))} />
           )}
           {rider ? <p className="text-muted-foreground">{rider.name} · <a className="underline" href={`tel:${rider.phone}`}>{rider.phone}</a>{rider.vehicleNumber ? ` · ${rider.vehicleNumber}` : ""}</p> : null}
+          {!closed ? <SendWithRapido pin={o.latitude !== null && o.longitude !== null ? { lat: o.latitude, lng: o.longitude } : null} phone={o.customerPhone} address={[o.address, o.pincode].filter(Boolean).join(", ")} /> : null}
         </div>
       ) : null}
       <div className="text-sm">
@@ -85,29 +108,29 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
         {o.address ? <p className="text-muted-foreground">{o.address}{o.pincode ? ` · ${o.pincode}` : ""}{o.zoneName ? ` (${o.zoneName})` : ""}</p> : null}
         {o.latitude !== null && o.longitude !== null ? (
           <p>
-            <a className="underline" target="_blank" rel="noreferrer" href={mapsUrl(o.latitude, o.longitude)}>Open the guest&apos;s delivery pin in Maps</a>
+            <a className="underline" target="_blank" rel="noreferrer" href={mapsUrl(o.latitude, o.longitude)}>{visits ? "Directions to the customer" : "Open the guest's delivery pin in Maps"}</a>
           </p>
         ) : null}
-        {o.note ? <p className="mt-1 rounded-md bg-muted p-2">Note: {o.note}</p> : null}
+        {o.note ? <p className="mt-1 rounded-md bg-muted p-2 break-words whitespace-pre-line">{online ? <span className="block font-medium">Brief</span> : "Note: "}{o.note}</p> : null}
       </div>
-      <OrderWhatsAppUpdates dealerId={dealer.id} orderId={o.id} />
+      <OrderWhatsAppUpdates dealerId={dealer.id} orderId={o.id} kind={kindOfOrder(o.fulfilment)} />
       <ul className="divide-y rounded-lg border text-sm">
         {o.lines.map((l, i) => (
           <li key={i} className="flex justify-between gap-3 p-3"><span>{l.qty} × {l.name}{l.portion ? ` (${l.portion})` : ""}</span><span>{rupees(l.price * l.qty)}</span></li>
         ))}
       </ul>
       <BillDetails id={`bill-${o.id}`} className="rounded-lg border p-3">
-        <BillRow label="Item total" value={rupees(o.subtotal)} />
+        <BillRow label={visits ? "Services total" : "Item total"} value={rupees(o.subtotal)} />
         {o.discount > 0 ? <BillRow label={`Coupon ${o.couponCode ?? ""}`} value={`−${rupees(o.discount)}`} tone="success" /> : null}
         {o.gst > 0 ? <BillRow label={gstIncluded(o) ? "Includes GST" : "GST"} value={rupees(o.gst)} /> : null}
         {fulfilment === "delivery" ? <BillRow label="Delivery partner tip" value={rupees(o.tip)} /> : null}
-        {fulfilment === "delivery" ? <BillRow label="Delivery fee" value={o.deliveryFee === 0 ? <span className="font-semibold text-success">FREE</span> : rupees(o.deliveryFee)} /> : null}
+        {atCustomerPlace(fulfilment) ? <BillRow label={visits ? "Visit charge" : "Delivery fee"} value={o.deliveryFee === 0 ? <span className="font-semibold text-success">FREE</span> : rupees(o.deliveryFee)} /> : null}
         <BillTotal label={o.paymentStatus === "paid" ? "Paid" : o.paymentStatus === "refunded" ? "Refunded" : "To pay"}>{rupees(o.total)}</BillTotal>
       </BillDetails>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
         <span>
-          Payment: <Badge variant={o.paymentStatus === "paid" ? "default" : "secondary"} className="ml-1 capitalize">{o.paymentStatus}</Badge>{" "}
-          <span className="text-muted-foreground">{o.paymentMethod === "online" ? `Online (Razorpay)${o.razorpayPaymentId ? ` · ${o.razorpayPaymentId}` : ""}` : "Cash"}</span>
+          Payment: <Badge variant={o.paymentStatus === "paid" ? "live" : "secondary"} className="ml-1 capitalize">{o.paymentStatus}</Badge>{" "}
+          <span className="text-muted-foreground">{o.paymentMethod === "online" ? `Online (Razorpay)${o.razorpayPaymentId ? ` · ${o.razorpayPaymentId}` : ""}` : online ? "Pays you directly" : visits ? "After the service" : "Cash"}</span>
           {o.paymentStatus === "refunded" && o.refundedAt ? <span className="text-muted-foreground"> · refunded {o.refundedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span> : null}
         </span>
         {o.paymentMethod === "cod" && o.status !== "cancelled" ? (
@@ -117,25 +140,40 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
         ) : null}
       </div>
       {o.paymentMethod === "online" && o.paymentStatus === "paid" && o.status !== "completed" && o.status !== "cancelled" ? (
-        <p className="text-xs text-muted-foreground">Cancelling this order refunds the guest in full and takes the amount back from your payouts.</p>
+        <p className="text-xs text-muted-foreground">{deciding ? "Declining" : "Cancelling"} this {noun} refunds the {visits ? "customer" : "guest"} in full and takes the amount back from your payouts.</p>
       ) : null}
       {next.length > 0 ? (
         <PopupFooter>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {next.map((s) => (
-              <ActionButton
-                key={s}
-                action={setOrderStatus.bind(null, o.id, s)}
-                variant={s === "cancelled" ? "destructive" : "default"}
-                size="lg"
-                className="min-w-44"
-                confirm={s === "cancelled" ? "Cancel this order?" : undefined}
-                success={`Order marked ${statusLabel(s, shop).toLowerCase()}`}
-              >
-                <HugeiconsIcon icon={s === "cancelled" ? Cancel01Icon : stepIcon(s, shop)} data-icon="inline-start" />
-                {s === "cancelled" ? "Cancel order" : `Mark ${statusLabel(s, shop).toLowerCase()}`}
-              </ActionButton>
-            ))}
+          <div className="flex flex-wrap items-center justify-center gap-3 max-md:grid max-md:w-full max-md:grid-cols-1 max-md:gap-2">
+            {next.flatMap((s) => {
+              if (s === "completed" && cashDue) {
+                // A cash order: completing it usually means the money was collected, so that is the main button.
+                return [
+                  <ActionButton key="completed-paid" action={setOrderStatus.bind(null, o.id, s, true)} variant="default" size="lg" className="min-w-44" success={`${Noun} completed and marked paid`}>
+                    <HugeiconsIcon icon={stepIcon(s, work)} data-icon="inline-start" />
+                    {online ? "Complete, payment received" : "Complete, cash received"}
+                  </ActionButton>,
+                  <ActionButton key="completed-unpaid" action={setOrderStatus.bind(null, o.id, s, false)} size="lg" className="min-w-44" success={`${Noun} completed, still unpaid`}>
+                    Complete, not paid yet
+                  </ActionButton>,
+                ]
+              }
+              const selfDelivery = fulfilment === "delivery" && s === "out_for_delivery" && !o.partnerId
+              return [
+                <ActionButton
+                  key={s}
+                  action={setOrderStatus.bind(null, o.id, s, false)}
+                  variant={s === "cancelled" ? "destructive" : "default"}
+                  size="lg"
+                  className="min-w-44"
+                  confirm={s === "cancelled" ? `${deciding ? "Decline" : "Cancel"} this ${noun}?` : selfDelivery ? "No delivery partner is assigned. Send this order out with your own staff?" : undefined}
+                  success={deciding ? (s === "cancelled" ? "Booking declined" : "Booking accepted") : `${Noun} marked ${statusLabel(s, work).toLowerCase()}`}
+                >
+                  <HugeiconsIcon icon={s === "cancelled" ? Cancel01Icon : stepIcon(s, work)} data-icon="inline-start" />
+                  {deciding ? (s === "cancelled" ? "Decline booking" : "Accept booking") : s === "cancelled" ? `Cancel ${noun}` : `Mark ${statusLabel(s, work).toLowerCase()}`}
+                </ActionButton>,
+              ]
+            })}
           </div>
         </PopupFooter>
       ) : null}

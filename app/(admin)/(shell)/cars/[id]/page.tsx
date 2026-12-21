@@ -4,8 +4,6 @@ import { z } from "zod"
 
 import { desc, eq } from "drizzle-orm"
 
-import { ComingSoon } from "@/components/admin/coming-soon"
-import { isPlaceholderPath } from "@/components/admin/nav-config"
 import { BookingRefundButton } from "@/components/cars/booking-refund-button"
 import { ShareKitPanel } from "@/components/cars/share-kit-panel"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -34,7 +32,6 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
-// A car's page. Non-id paths under /cars (e.g. /cars/sold) fall through to the coming-soon screen.
 /** What a refund that is not finished looks like to the dealer. Refunded appears only once Razorpay says it was sent. */
 function refundLabel(status: string | null): string {
   if (status === "pending") return "Refund in progress"
@@ -48,11 +45,7 @@ export default async function CarPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success) {
-    if (isPlaceholderPath(`/cars/${id}`))
-      return <ComingSoon path={`/cars/${id}`} />
-    notFound()
-  }
+  if (!z.string().uuid().safeParse(id).success) notFound()
 
   const ctx = await getDealerContext()
   if (ctx.status !== "ok" || !ctx.dealerInDb) {
@@ -80,7 +73,7 @@ export default async function CarPage({
           </h1>
           <p className="text-sm text-muted-foreground">{car.reg}</p>
         </div>
-        <Badge variant={car.status === "live" ? "default" : "secondary"}>
+        <Badge variant={car.status === "live" ? "live" : "secondary"}>
           {copy.admin.cars.status[car.status]}
         </Badge>
       </div>

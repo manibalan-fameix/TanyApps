@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation"
 
-import { Popup } from "@/components/restaurant/popup"
+import { SidePanel } from "@/components/admin/side-panel"
 
-/** The popup an order opens in over the orders table (/orders?order=<id>). Closing it returns to the plain table. */
+/** The panel an order opens in beside the orders list (/orders?order=<id>). Closing it returns to the plain list. */
 export function OrderPopup({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   const router = useRouter()
   return (
-    <Popup open onOpenChange={(open) => !open && router.replace("/orders", { scroll: false })} title={title} description={description}>
-      {children}
-    </Popup>
+    <SidePanel open wide onOpenChange={(open) => !open && router.replace("/orders", { scroll: false })} title={title} description={description}>
+      <div className="p-6">{children}</div>
+    </SidePanel>
   )
 }

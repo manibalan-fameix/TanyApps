@@ -10,6 +10,9 @@ import { DEV_BYPASS_COOKIE, DEV_DEALER, DEV_USER, isDevBypassEnabled } from "./d
 import { LOCAL_LOGIN_COOKIE, emailFromLocalLoginCookie, getLocalDealerContext, isLocalPasswordLoginEnabled } from "./local-login"
 import { effectivePlanKey } from "../billing/state"
 import { getPlan } from "../plans"
+import type { TeamRole } from "../core/permissions"
+import { branchInfo } from "../tenant/branches"
+import { isManager } from "../tenant/managers"
 import type { IndustryKey } from "../verticals/keys"
 
 export type DealerContext =
@@ -19,7 +22,7 @@ export type DealerContext =
       status: "ok"
       user: { id: string; name?: string | null; email?: string | null }
       dealer: typeof dealers.$inferSelect
-      role: "owner" | "staff"
+      role: TeamRole
       plan: ReturnType<typeof getPlan>
       /** Dev-only demo session (no Google sign-in). */
       devBypass?: boolean
@@ -33,8 +36,8 @@ export type DealerContext =
 
 /**
  * Resolves the signed-in user to their dealer. When an industry is supplied,
- * the lookup is scoped to that product so one Tany account can own one dealer
- * per product. Everything downstream must use
+ * the lookup is scoped to that product so one Tany account can sign up
+ * once per product (more branches of it are added from the admin, not by signing up again). Everything downstream must use
  * `scopedDb(ctx.dealer.id)`; the dealer id never comes from the request.
  * Without an industry, the business picked this session (see `ACTIVE_BUSINESS_COOKIE`) wins, else the oldest one.
  */
@@ -81,7 +84,8 @@ export const getDealerContext = cache(async (industry?: IndustryKey): Promise<De
     .where(eq(dealerUsers.userId, user.id))
     .orderBy(asc(dealers.createdAt))
 
-  const businesses: BusinessSummary[] = memberships.map((m) => ({ id: m.dealer.id, name: m.dealer.displayName, industry: m.dealer.industry, logoUrl: m.dealer.logoUrl }))
+  const branches = memberships.length > 1 ? await branchInfo(memberships.map((m) => m.dealer.id)) : null
+  const businesses: BusinessSummary[] = memberships.map((m) => ({ id: m.dealer.id, name: m.dealer.displayName, industry: m.dealer.industry, logoUrl: m.dealer.logoUrl, branch: branches?.get(m.dealer.id) }))
   const chosenId = cookieStore.get(ACTIVE_BUSINESS_COOKIE)?.value
   const chosen = industry ? undefined : memberships.find((m) => m.dealer.id === chosenId)
   const row = industry ? memberships.find((m) => m.dealer.industry === industry) : (chosen ?? memberships[0])
@@ -91,7 +95,7 @@ export const getDealerContext = cache(async (industry?: IndustryKey): Promise<De
     status: "ok",
     user,
     dealer: row.dealer,
-    role: row.role,
+    role: row.role === "staff" && (await isManager(row.dealer.id, user.id)) ? "manager" : row.role,
     plan: getPlan(effectivePlanKey(row.dealer)),
     dealerInDb: true,
     businesses,

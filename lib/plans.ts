@@ -11,6 +11,8 @@ export type PlanConfig = {
   customDomain: boolean
   /** "Add a car by voice". Growth and above. */
   voiceEntry: boolean
+  /** Automatic WhatsApp order or booking updates to customers, from the business's own number. Growth and above. */
+  whatsappUpdates: boolean
   /** Monthly price in rupees. Null for plans that are not sold in the self-serve flow. */
   monthlyPrice: number | null
 }
@@ -28,6 +30,8 @@ export type BillingCycle = (typeof BILLING_CYCLES)[number]
 
 /** Every paid plan starts with a free trial of this many days. The free plan has no trial: it never expires. */
 export const TRIAL_DAYS = 30
+/** A branch added to a business is always on a paid plan, with a shorter trial to set it up. */
+export const BRANCH_TRIAL_DAYS = 7
 /** A yearly plan is billed for this many months: the twelfth is free. */
 export const YEARLY_PAID_MONTHS = 11
 
@@ -47,7 +51,7 @@ export function priceFor(industry: string, key: SellablePlanKey, cycle: BillingC
   return cycle === "yearly" ? monthly * yearlyMonthsFor(industry) : monthly
 }
 
-/** Price in rupees for one billing period on the shared plan table (cars and restaurants). */
+/** Price in rupees for one billing period on the shared plan table (cars and experts). */
 export function planPrice(key: SellablePlanKey, cycle: BillingCycle): number {
   const monthly = PLANS[key].monthlyPrice as number
   return cycle === "yearly" ? monthly * YEARLY_PAID_MONTHS : monthly
@@ -55,11 +59,11 @@ export function planPrice(key: SellablePlanKey, cycle: BillingCycle): number {
 
 // Live-car cap, feature flags and the price shown at onboarding.
 export const PLANS: Record<PlanKey, PlanConfig> = {
-  free: { label: "Free", maxLiveCars: 5, whiteLabel: false, customDomain: false, voiceEntry: false, monthlyPrice: 0 },
-  starter: { label: "Starter", maxLiveCars: 25, whiteLabel: false, customDomain: false, voiceEntry: false, monthlyPrice: 2999 },
-  growth: { label: "Growth", maxLiveCars: 50, whiteLabel: false, customDomain: false, voiceEntry: true, monthlyPrice: 4999 },
-  pro: { label: "Pro", maxLiveCars: 100, whiteLabel: true, customDomain: true, voiceEntry: true, monthlyPrice: 8999 },
-  scale: { label: "100+ cars", maxLiveCars: 1000, whiteLabel: true, customDomain: true, voiceEntry: true, monthlyPrice: null },
+  free: { label: "Free", maxLiveCars: 5, whiteLabel: false, customDomain: false, voiceEntry: false, whatsappUpdates: false, monthlyPrice: 0 },
+  starter: { label: "Starter", maxLiveCars: 25, whiteLabel: false, customDomain: false, voiceEntry: false, whatsappUpdates: false, monthlyPrice: 2999 },
+  growth: { label: "Growth", maxLiveCars: 50, whiteLabel: false, customDomain: false, voiceEntry: true, whatsappUpdates: true, monthlyPrice: 4999 },
+  pro: { label: "Pro", maxLiveCars: 100, whiteLabel: true, customDomain: true, voiceEntry: true, whatsappUpdates: true, monthlyPrice: 8999 },
+  scale: { label: "100+ cars", maxLiveCars: 1000, whiteLabel: true, customDomain: true, voiceEntry: true, whatsappUpdates: true, monthlyPrice: null },
 }
 
 /** Menu items a restaurant can list, per plan. Null means unlimited. Scale is not sold to restaurants, so it is unlimited too. */
@@ -80,9 +84,18 @@ export const RETAIL_PRODUCT_LIMITS: Record<PlanKey, number | null> = {
   scale: null,
 }
 
-/** Catalogue entries (dishes or products) a business may list on a plan. Null means unlimited. */
-export const catalogueLimit = (industry: string, key: PlanKey): number | null => (industry === "retail" ? RETAIL_PRODUCT_LIMITS[key] : RESTAURANT_MENU_LIMITS[key])
-const catalogueWord = (industry: string) => (industry === "retail" ? "products" : "menu items")
+/** Services a professional can list, per plan. One person offers far fewer services than a shop has products. Null means unlimited. */
+export const EXPERT_SERVICE_LIMITS: Record<PlanKey, number | null> = {
+  free: 10,
+  starter: 50,
+  growth: 200,
+  pro: null,
+  scale: null,
+}
+
+/** Catalogue entries (dishes, products or services) a business may list on a plan. Null means unlimited. */
+export const catalogueLimit = (industry: string, key: PlanKey): number | null => (industry === "retail" ? RETAIL_PRODUCT_LIMITS : industry === "experts" ? EXPERT_SERVICE_LIMITS : RESTAURANT_MENU_LIMITS)[key]
+const catalogueWord = (industry: string) => (industry === "retail" ? "products" : industry === "experts" ? "services" : "menu items")
 
 /** The headline limit of a plan, worded for the industry: "Up to 50 menu items" or "Up to 25 cars live at once". */
 export function planLimitLabel(industry: string, key: PlanKey): string {

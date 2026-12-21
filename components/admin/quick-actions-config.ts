@@ -1,6 +1,7 @@
 import type { IconSvgElement } from "@hugeicons/react"
 import {
   Calendar03Icon,
+  CalendarSyncIcon,
   Car01Icon,
   ChartLineData01Icon,
   Clock01Icon,
@@ -14,6 +15,7 @@ import {
   PercentCircleIcon,
   Restaurant01Icon,
   RouteIcon,
+  SparklesIcon,
   Store01Icon,
   Upload04Icon,
   UserAdd01Icon,
@@ -43,7 +45,7 @@ const business: QuickActionGroup = {
 
 const ordering = (item: string, itemIcon: IconSvgElement, items: string): QuickActionGroup[] => [
   {
-    title: "Catalog",
+    title: items[0].toUpperCase() + items.slice(1),
     description: `Add ${items} and arrange them for customers.`,
     actions: [
       { title: `Add a ${item}`, href: "/menu/new", icon: itemIcon },
@@ -88,6 +90,20 @@ export const QUICK_ACTIONS: Record<IndustryKey, QuickActionGroup[]> = {
   ],
   restaurants: ordering("dish", Restaurant01Icon, "dishes"),
   retail: ordering("product", Store01Icon, "products"),
+  experts: [
+    {
+      title: "Services",
+      description: "What you offer, and when you are free.",
+      actions: [
+        { title: "Add a service", href: "/menu/new", icon: SparklesIcon },
+        { title: "Add a category", href: "/categories", icon: Folder01Icon },
+        { title: "Block time", href: "/calendar?new=1", icon: Calendar03Icon },
+        { title: "Connect my calendar", href: "/settings/calendar", icon: CalendarSyncIcon },
+      ],
+    },
+    ordering("service", SparklesIcon, "services").find((g) => g.title === "Offers and marketing")!,
+    business,
+  ],
   cabs: [
     {
       title: "Bookings",
@@ -115,4 +131,14 @@ export const QUICK_ACTIONS: Record<IndustryKey, QuickActionGroup[]> = {
     { title: "Marketing", description: "Share your business and bring riders in.", actions: [campaign] },
     business,
   ],
+}
+
+/** What one business is offered. A professional who works online has no hours, calendar or time to block. */
+export function quickActions(industry: IndustryKey, online = false): QuickActionGroup[] {
+  if (!online || industry !== "experts") return QUICK_ACTIONS[industry]
+  return QUICK_ACTIONS.experts.map((g) => ({
+    ...g,
+    description: g.title === "Services" ? "What you offer, and for how much." : g.title === "Your business" ? "Keep your details and team up to date." : g.description,
+    actions: g.actions.filter((a) => !/^\/(calendar|settings\/(calendar|hours))/.test(a.href)),
+  }))
 }

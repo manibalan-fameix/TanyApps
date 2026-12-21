@@ -23,8 +23,8 @@ export default async function DriverPage({ params }: { params: Promise<{ id: str
   return (
     <div className="flex w-full flex-col gap-6">
       <div>
-        <Link href="/cabs/drivers" className="text-sm text-muted-foreground underline">All drivers</Link>
-        <PageHeader title={driver.name} description={`+91 ${driver.phone}`} />
+        <Link href="/cabs/drivers" className="text-sm text-muted-foreground underline max-md:hidden">All drivers</Link>
+        <PageHeader title={driver.name} detail={`+91 ${driver.phone}`} />
       </div>
       <DriverActions id={driver.id} status={driver.status} name={driver.name} />
       <DriverEditCard driver={driver} />

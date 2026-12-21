@@ -1,5 +1,4 @@
 import { PackagesManager } from "@/components/cabs/packages"
-import { PageHeader } from "@/components/restaurant/page-header"
 import { classOptions, loadClasses, loadPricing } from "@/lib/cabs/page-data"
 import { requireIndustry } from "@/lib/core/guards"
 import { scopedDb } from "@/lib/db/scoped"
@@ -13,8 +12,7 @@ export default async function PackagesPage() {
   const [classes, pricing] = await Promise.all([loadClasses(db), loadPricing(db)])
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title="Tour packages" description="Multi-day tours sold at a fixed price for each vehicle class, with a day-by-day itinerary." />
-      <PackagesManager rows={pricing.packages} classes={classOptions(classes)} owner={owner} />
+      <PackagesManager header={{ title: "Tour packages", description: "Multi-day tours sold at a fixed price for each vehicle class, with a day-by-day itinerary." }} rows={pricing.packages} classes={classOptions(classes)} owner={owner} />
     </div>
   )
 }

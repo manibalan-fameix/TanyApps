@@ -13,7 +13,7 @@ export function DataTableViewOptions<TData>({ table, labels }: { table: Table<TD
   if (columns.length === 0) return null
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="ml-auto hidden h-8 rounded-md sm:flex" />}>
+      <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="ml-auto hidden sm:flex" />}>
         <HugeiconsIcon icon={Settings02Icon} strokeWidth={2} className="size-4" />
         View
       </DropdownMenuTrigger>

@@ -3,13 +3,13 @@ import { and, asc, eq, sql } from "drizzle-orm"
 import { Badge } from "@/components/ui/badge"
 import { notifications } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
-import { isPilotBusiness } from "@/lib/whatsapp/config"
+import { canUseWhatsApp } from "@/lib/whatsapp/config"
 import { messageView } from "@/lib/whatsapp/status-view"
-import { UPDATE_LABEL, isUpdateKey } from "@/lib/whatsapp/updates"
+import { type MessageKind, isUpdateKey, updateLabel } from "@/lib/whatsapp/updates"
 
 /** The WhatsApp updates queued for one order. Nothing at all for businesses without WhatsApp. */
-export async function OrderWhatsAppUpdates({ dealerId, orderId }: { dealerId: string; orderId: string }) {
-  if (!isPilotBusiness(dealerId)) return null
+export async function OrderWhatsAppUpdates({ dealerId, orderId, kind }: { dealerId: string; orderId: string; kind: MessageKind }) {
+  if (!canUseWhatsApp(dealerId)) return null
   const rows = await scopedDb(dealerId).notifications.select(and(eq(notifications.channel, "whatsapp"), sql`${notifications.payload}->>'orderId' = ${orderId}`), { orderBy: [asc(notifications.createdAt)] })
   if (rows.length === 0) return null
   return (
@@ -21,7 +21,7 @@ export async function OrderWhatsAppUpdates({ dealerId, orderId }: { dealerId: st
           return (
             <li key={row.id} className="grid gap-0.5">
               <div className="flex items-center justify-between gap-3">
-                <span>{isUpdateKey(row.template) ? UPDATE_LABEL[row.template] : row.template}</span>
+                <span>{isUpdateKey(row.template) ? updateLabel(kind, row.template) : row.template}</span>
                 <Badge variant={view.tone}>{view.label}</Badge>
               </div>
               {view.reason ? <p className="text-xs text-muted-foreground">{view.reason}</p> : null}

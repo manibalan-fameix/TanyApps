@@ -1,17 +1,13 @@
 "use server"
 
-import { eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { getDealerContext } from "@/lib/auth/context"
+import { planChangeProblem, subscriptionStartFor } from "@/lib/billing/checkout"
 import { applySubscription } from "@/lib/billing/service"
 import { cancelSubscription, createSubscription, getSubscription, verifySubscriptionSignature } from "@/lib/billing/razorpay"
-import { billingState } from "@/lib/billing/state"
-import { cars } from "@/lib/db/schema"
-import { scopedDb } from "@/lib/db/scoped"
-import { cabLimitsFor } from "@/lib/cabs/limits"
-import { BILLING_CYCLES, PLANS, SELLABLE_PLAN_KEYS } from "@/lib/plans"
+import { BILLING_CYCLES, SELLABLE_PLAN_KEYS } from "@/lib/plans"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { getDealerBilling, updateDealerBilling } from "@/lib/tenant/billing"
 
@@ -33,35 +29,17 @@ export async function startCheckout(input: unknown): Promise<{ ok: true; checkou
 
   const dealer = await getDealerBilling(ctx.dealer.id)
   if (!dealer) return { ok: false, error: "Dealership not found." }
-  const { accessUntil, hasAccess, phase } = billingState(dealer)
-  // An upgrade on a paid plan is charged now and takes effect at once. Everything else waits for the covered period.
-  const isUpgrade = phase === "active" && (PLANS[parsed.data.plan].monthlyPrice ?? 0) > (PLANS[dealer.plan as keyof typeof PLANS]?.monthlyPrice ?? 0)
-
-  // A cab operator's smaller plan must still fit the vehicles and drivers they already have.
-  if (ctx.dealer.industry === "cabs") {
-    const limits = cabLimitsFor(parsed.data.plan)
-    const db = scopedDb(dealer.id)
-    const [vehicleCount, driverCount] = await Promise.all([db.vehicles.count(), db.drivers.count()])
-    if (limits && vehicleCount > limits.vehicles) return { ok: false, error: `You have ${vehicleCount} vehicles and ${PLANS[parsed.data.plan].label} allows ${limits.vehicles}. Remove ${vehicleCount - limits.vehicles} first.` }
-    if (limits && driverCount > limits.drivers) return { ok: false, error: `You have ${driverCount} drivers and ${PLANS[parsed.data.plan].label} allows ${limits.drivers}. Remove ${driverCount - limits.drivers} first.` }
-  }
-
-  // A smaller plan must still fit the cars that are already live.
-  const cap = PLANS[parsed.data.plan].maxLiveCars
-  const live = await scopedDb(dealer.id).cars.count(eq(cars.status, "live"))
-  if (live > cap) {
-    const extra = live - cap
-    return { ok: false, error: `You have ${live} live cars and ${PLANS[parsed.data.plan].label} allows ${cap}. Mark or archive ${extra} ${extra === 1 ? "car" : "cars"} first.` }
-  }
+  const problem = await planChangeProblem(dealer.id, ctx.dealer.industry, parsed.data.plan)
+  if (problem) return { ok: false, error: problem }
   try {
     const checkout = await createSubscription({
       dealerId: dealer.id,
       industry: ctx.dealer.industry,
       ...parsed.data,
-      startAt: hasAccess && accessUntil && !isUpgrade ? Math.floor(accessUntil.getTime() / 1000) : undefined,
+      startAt: subscriptionStartFor(dealer, parsed.data.plan),
     })
     if (!checkout) return { ok: false, error: "Payments are not set up yet." }
-    return { ok: true, checkout }
+    return { ok: true, checkout: { subscriptionId: checkout.subscriptionId, keyId: checkout.keyId } }
   } catch (error) {
     console.error(`checkout failed: ${error instanceof Error ? error.message : "unknown"}`)
     return { ok: false, error: "Could not start payment. Please try again." }

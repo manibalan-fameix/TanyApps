@@ -5,7 +5,7 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
-import { Location01Icon, Restaurant01Icon, RestaurantTableIcon, Scooter01Icon, Search01Icon, ShoppingBag01Icon, Store01Icon, StoreLocation01Icon, UserCircleIcon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, Location01Icon, Restaurant01Icon, RestaurantTableIcon, Scooter01Icon, Search01Icon, ShoppingBag01Icon, Store01Icon, StoreLocation01Icon, UserCircleIcon, Calendar03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { useCart } from "@/components/restaurant/cart-provider"
@@ -16,10 +16,11 @@ import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 import type { StoreInfo } from "@/components/restaurant/store/store-tabs"
 import type { Locale } from "@/lib/i18n/config"
 import { isOpenAt, nextOpeningLabel } from "@/lib/hours"
-import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
+import { type Fulfilment, FULFILMENT_LABEL, isBooking } from "@/lib/restaurant/settings"
+import { BRANCHES_PATH } from "@/lib/dealers/branches"
 import { cn } from "@/lib/utils"
 
-const MODE_ICON = { delivery: Scooter01Icon, pickup: Store01Icon, dine_in: Restaurant01Icon } as const
+const MODE_ICON = { delivery: Scooter01Icon, pickup: Store01Icon, dine_in: Restaurant01Icon, visit: Calendar03Icon, online: Calendar03Icon } as const
 
 /** One tab beside the name: a soft glow of the product colour behind it when active, a filled icon, bold text, a short underline (the phone's tabs). */
 const TAB = "group relative isolate flex w-20 lg:w-24 flex-col items-center justify-center gap-0.5 px-2 text-sm font-medium text-muted-foreground transition-colors before:absolute before:inset-y-0 before:left-1/2 before:w-full before:-translate-x-1/2 before:-z-10 before:rounded-t-2xl before:bg-linear-to-t before:from-transparent before:to-[var(--duo)] before:opacity-0 hover:text-foreground aria-checked:before:opacity-25 aria-checked:font-semibold aria-checked:text-foreground focus-visible:outline-none aria-[current=page]:before:opacity-25 aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
@@ -37,6 +38,8 @@ type WebHeaderData = {
   schedule: StoreInfo["schedule"]
   /** Where the shop is, shown under its name. */
   location: string | null
+  /** This branch's name when the brand has others to choose from. Shown in place of the location, and leads to them. */
+  branch?: string | null
   /** Things to suggest in the search box, one after another. */
   searchHints: string[]
   /** Where the restaurant is, so the strip can estimate a delivery time. */
@@ -52,7 +55,7 @@ type WebHeaderState = WebHeaderData & {
   setMode: (m: Fulfilment) => void
   hoursOpen: boolean | null
   closed: string | null
-  /** The delivery strip is showing under the header. */
+  /** The delivery strip (for a professional: where to come) is showing under the header. */
   strip: boolean
   account: ReturnType<typeof useSignedIn>
 }
@@ -62,7 +65,7 @@ const WebHeaderContext = createContext<WebHeaderState | null>(null)
 /** Order type, opening hours and whether the strip shows. Shared by the web header and the home page under it. */
 export function WebHeaderProvider({ data, children }: { data: WebHeaderData; children: React.ReactNode }) {
   const { fulfilments, schedule } = data
-  const modes = useMemo(() => fulfilments.filter((f) => f !== "dine_in"), [fulfilments])
+  const modes = useMemo(() => fulfilments.filter((f) => f !== "dine_in" && !isBooking(f)), [fulfilments])
   const [mode, setModeState] = useState<Fulfilment | null>(modes[0] ?? null)
   const [inHours, setInHours] = useState<boolean | null>(null)
   const [opensAt, setOpensAt] = useState<string | null>(null)
@@ -80,7 +83,7 @@ export function WebHeaderProvider({ data, children }: { data: WebHeaderData; chi
   useEffect(() => {
     const saved = readFulfilmentPref()
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved && saved !== "dine_in" && modes.includes(saved)) setModeState(saved)
+    if (saved && modes.some((m) => m === saved)) setModeState(saved)
   }, [modes])
 
   const account = useSignedIn()
@@ -95,10 +98,28 @@ export function WebHeaderProvider({ data, children }: { data: WebHeaderData; chi
     },
     hoursOpen,
     closed: hoursOpen === false ? (opensAt ?? "later") : null,
-    strip: mode === "delivery" || mode === "pickup",
+    strip: mode === "delivery" || mode === "pickup" || fulfilments.includes("visit"),
     account,
   }
   return <WebHeaderContext.Provider value={value}>{children}</WebHeaderContext.Provider>
+}
+
+/** The open branch under the shop's name. Leads to the brand's other branches, on a page outside this shop, so it is a full load. */
+function BranchLink({ name, className }: { name: string; className?: string }) {
+  const t = useT()
+  return (
+    <a href={BRANCHES_PATH} aria-label={`${name}. ${t("Change branch")}`} className={cn("flex items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none", className)}>
+      <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
+      <span className="truncate">{name}</span>
+      <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
+    </a>
+  )
+}
+
+/** The same link for the phone's home page, or nothing when the brand has no other branch. */
+export function ShopBranch({ className, children }: { className?: string; /** Shown instead when there is no other branch. */ children: React.ReactNode }) {
+  const { branch } = useWebHeader()
+  return branch ? <BranchLink name={branch} className={className} /> : children
 }
 
 function useWebHeader() {
@@ -144,10 +165,10 @@ export function StoreWebHeader() {
   const t = useT()
   const terms = useStoreTerms()
   const cart = useCart()
-  const { name, logoUrl, canOrder, location, searchHints, origin, directionsUrl, modes, mode, setMode, hoursOpen, closed, strip, account, languages = [] } = useWebHeader()
+  const { name, logoUrl, canOrder, location, branch, searchHints, origin, directionsUrl, modes, mode, setMode, hoursOpen, closed, strip, account, languages = [] } = useWebHeader()
   const pathname = usePathname()
   const router = useRouter()
-  const booking = pathname === "/book-table"
+  const booking = pathname.startsWith("/book-table")
   // The checkout is a focused page with its own pinned top, so the site header and the strip beside it step aside.
   if (pathname === "/cart" || pathname.startsWith("/checkout")) return null
 
@@ -157,21 +178,24 @@ export function StoreWebHeader() {
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40">
         <header className="pointer-events-auto relative z-10 rounded-b-3xl border-x border-b border-foreground/10 bg-background shadow-sm">
           <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-4">
-            <Link href="/" aria-label={t("{name} home", { name })} className="mr-1 lg:mr-6 flex min-w-0 shrink-0 items-center gap-2.5">
+            <div className="relative mr-1 lg:mr-6 flex min-w-0 shrink-0 items-center gap-2.5">
               {logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={logoUrl} alt="" className="size-9 shrink-0 rounded-full bg-muted object-contain" />
               ) : null}
               <span className="flex min-w-0 flex-col">
-                <span className="max-w-[8rem] lg:max-w-[12rem] xl:max-w-[16rem] truncate text-2xl leading-tight font-bold tracking-tight text-primary [-webkit-text-stroke:0.6px_currentColor]">{name}</span>
-                {location ? (
+                {/* The link covers the logo and the line below; the branch link sits above it. */}
+                <Link href="/" aria-label={t("{name} home", { name })} className="max-w-[8rem] lg:max-w-[12rem] xl:max-w-[16rem] truncate text-2xl leading-tight font-bold tracking-tight text-primary [-webkit-text-stroke:0.6px_currentColor] after:absolute after:inset-0">{name}</Link>
+                {branch ? (
+                  <BranchLink name={branch} className="relative z-10 max-w-[8rem] lg:max-w-[12rem] xl:max-w-[16rem]" />
+                ) : location ? (
                   <span className="flex max-w-[8rem] lg:max-w-[12rem] xl:max-w-[16rem] items-center gap-1 text-xs font-medium text-muted-foreground">
                     <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
                     <span className="truncate">{location}</span>
                   </span>
                 ) : null}
               </span>
-            </Link>
+            </div>
 
             {modes.length > 1 || terms.tableBookings ? (
               <div className="flex shrink-0 self-stretch">

@@ -54,7 +54,6 @@ export function LiveBoard({ initial }: { initial: Board }) {
             </button>
           ))
         )}
-        <p className="text-xs text-muted-foreground">Positions stored in {board.store === "cloudflare" ? "Cloudflare" : "the database (local)"}.</p>
       </div>
     </div>
   )

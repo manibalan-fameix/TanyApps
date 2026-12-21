@@ -29,7 +29,7 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
             <CardTitle className="text-xl">{invite ? `Join ${invite.businessName}` : "This invitation cannot be used"}</CardTitle>
             <CardDescription>
               {invite
-                ? "You were invited to join as staff. Sign in with the email or mobile number the invitation was sent to, then accept."
+                ? `You were invited to join as ${invite.manager ? "a manager" : "staff"}. Sign in with the email or mobile number the invitation was sent to, then accept.`
                 : "It may have expired, been used or been withdrawn, or this account may not be the one it was sent to. Ask the owner for a new invitation."}
             </CardDescription>
           </CardHeader>

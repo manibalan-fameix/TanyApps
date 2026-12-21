@@ -13,7 +13,7 @@ import { rememberConsent as rememberWhatsAppConsent } from "@/lib/whatsapp/queue
 import { runStockBot } from "@/lib/restaurant/auto-confirm"
 import { applyOrderPayment, expireUnpaidOrders, onlinePaymentsAvailable, payoutAccountFor } from "@/lib/restaurant/payments"
 import { checkoutSchema, coordsToStore, couponDiscount, priceOrder } from "@/lib/restaurant/orders"
-import { paymentOptions, readOrderSettings } from "@/lib/restaurant/settings"
+import { atCustomerPlace, dealerOrderSettings, paymentOptions } from "@/lib/restaurant/settings"
 import { findZone } from "@/lib/restaurant/delivery"
 import { pinAgreement } from "@/lib/core/geo/pin-check"
 import { type Place, pincodeCentre, reverseGeocode, searchPlaces } from "@/lib/restaurant/geocode"
@@ -29,13 +29,16 @@ import { isUniqueViolation } from "@/lib/cabs/pg"
 import type { DealerProfile } from "@/lib/tenant/dealer"
 import { getBrandRazorpay, getBrandRazorpayKeyId } from "@/lib/tenant/payment-gateway"
 import { razorpayCredentials } from "@/lib/billing/razorpay"
-import { ORDER_INDUSTRIES } from "@/lib/verticals"
+import { MAX_SERVICE_MINUTES, visitMinutes } from "@/lib/experts/settings"
+import type { DaySlots } from "@/lib/experts/slots"
+import { TIME_TAKEN, type Visit, checkVisit, freeDays } from "@/lib/experts/store"
+import { ORDER_INDUSTRIES, pricesIncludeGst, takesVisits, worksOnline } from "@/lib/verticals"
 
 type Fail = { ok: false; error: string; field?: string }
 
 const context = () => tenantContext(ORDER_INDUSTRIES)
 
-const unavailable: Fail = { ok: false, error: "This restaurant is not taking requests right now." }
+const unavailable: Fail = { ok: false, error: "This business is not taking requests right now." }
 
 /** Re-checks a coupon against the guest's current subtotal so the checkout can show the saving. */
 export async function previewCoupon(code: string, subtotal: number): Promise<{ ok: true; discount: number } | Fail> {
@@ -57,9 +60,31 @@ export async function previewDelivery(pincode: string, lat: number | null = null
   if (!ctx) return unavailable
   if (!(await rateLimit(`quote:${ctx.dealer.id}:${ctx.ip}`, 60, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
   const check = await areaCheck(ctx.dealer, pincode.trim(), lat !== null && lng !== null && validCoords(lat, lng) ? { lat, lng } : null)
-  if (!check.deliverable) return { ok: false, error: notDeliverable(check), field: "pincode" }
+  if (!check.deliverable) return { ok: false, error: notDeliverable(check, takesVisits(ctx.dealer.industry)), field: "pincode" }
   if (!check.zonesEnabled || check.zone === null || check.fee === null) return { ok: true, quote: null }
   return { ok: true, quote: { zoneName: check.zone, fee: check.fee, minOrder: check.minOrder, etaMinutes: check.etaMinutes } }
+}
+
+const TOO_LONG = `These services take more than ${MAX_SERVICE_MINUTES / 60} hours together. Please book them on separate days.`
+
+/** The shortest brief an influencer can decide on, in letters. */
+const MIN_BRIEF = 10
+
+const visitLinesSchema = z.array(z.object({ itemId: z.string().uuid(), qty: z.number().int().min(1).max(20) })).min(1).max(40)
+
+/** The days and times a professional is free for the chosen services. Only start times leave the server, never what fills the rest. */
+export async function getFreeTimes(lines: unknown): Promise<{ ok: true; minutes: number; days: DaySlots[] } | Fail> {
+  const ctx = await context()
+  if (!ctx || !takesVisits(ctx.dealer.industry) || worksOnline(ctx.dealer.industry, ctx.dealer.businessType)) return unavailable
+  if (!(await rateLimit(`slots:${ctx.dealer.id}:${ctx.ip}`, 60, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
+  const parsed = visitLinesSchema.safeParse(lines)
+  if (!parsed.success) return { ok: false, error: "Choose a service first." }
+  // Unpaid bookings that ran out of time give their time back first.
+  await expireUnpaidOrders(ctx.dealer.id)
+  const items = await scopedDb(ctx.dealer.id).menuItems.select(and(eq(menuItems.published, true), inArray(menuItems.id, parsed.data.map((l) => l.itemId))))
+  const minutes = visitMinutes(parsed.data, new Map(items.map((i) => [i.id, i.details?.durationMinutes])))
+  if (minutes > MAX_SERVICE_MINUTES) return { ok: false, error: TOO_LONG }
+  return { ok: true, minutes, days: await freeDays(ctx.dealer, minutes) }
 }
 
 export type PaymentCheckout = { orderId: string; keyId: string; amount: number; name: string; description: string }
@@ -81,8 +106,14 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
     return { ok: false, error: issue.message, field: String(issue.path[0] ?? "") }
   }
   const data = parsed.data
+  // A professional only takes visits, and only a professional does. One who works online takes a brief instead of a time and a place.
+  const worksOnlineOnly = worksOnline(dealer.industry, dealer.businessType)
+  const visits = takesVisits(dealer.industry) && !worksOnlineOnly
+  if (visits !== (data.fulfilment === "visit") || worksOnlineOnly !== (data.fulfilment === "online")) return { ok: false, error: "That option is not available. Choose another.", field: "fulfilment" }
+  if (visits && data.startsAt === null) return { ok: false, error: "Pick a date and time.", field: "startsAt" }
+  if (worksOnlineOnly && data.note.length < MIN_BRIEF) return { ok: false, error: "Tell us what you want to promote, in a line or two.", field: "note" }
   const db = scopedDb(dealer.id)
-  const settings = readOrderSettings(dealer.orderSettings)
+  const settings = dealerOrderSettings(dealer)
   if (!paymentOptions(settings, onlinePaymentsAvailable(dealer, await getBrandRazorpayKeyId(dealer.id))).includes(data.paymentMethod))
     return { ok: false, error: "That way of paying is not available. Choose another.", field: "paymentMethod" }
 
@@ -104,16 +135,24 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
     new Date(),
     zoneRows.map((z) => ({ id: z.id, name: z.name, pincodes: z.pincodes, fee: z.fee, minOrder: z.minOrder, etaMinutes: z.etaMinutes, isActive: z.isActive })),
     readServiceArea(dealer.serviceArea)?.radiusKm == null,
-    dealer.industry === "retail",
+    pricesIncludeGst(dealer.industry),
   )
   if (!priced.ok) return { ok: false, error: priced.error, field: priced.field }
   // The delivery destination is the address the guest typed. Their live location only counts when it is that same
   // place (it falls in the pincode they entered), otherwise someone far away could borrow a nearby phone location.
   const here = await trustedPoint(data)
   // The service radius is checked here too, so it cannot be skipped by calling this action directly.
-  if (data.fulfilment === "delivery") {
+  if (atCustomerPlace(data.fulfilment)) {
     const where = await areaCheck(dealer, priced.pincode ?? data.pincode, here)
-    if (where.reason === "radius") return { ok: false, error: notDeliverable(where), field: "pincode" }
+    if (where.reason === "radius") return { ok: false, error: notDeliverable(where, visits), field: "pincode" }
+  }
+  let visit: Visit | undefined
+  if (visits && data.startsAt !== null) {
+    const minutes = visitMinutes(data.lines, new Map(items.map((i) => [i.id, i.details?.durationMinutes])))
+    if (minutes > MAX_SERVICE_MINUTES) return { ok: false, error: TOO_LONG }
+    const free = await checkVisit(dealer, data.startsAt, minutes)
+    if (!free) return { ok: false, error: TIME_TAKEN, field: "startsAt" }
+    visit = free
   }
   // A fully discounted order has nothing to charge, so it is settled at the counter like any other.
   const online = data.paymentMethod === "online" && priced.total >= 1
@@ -124,12 +163,13 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
   try {
     placed = await placeOrderAtomically(dealer.id, {
       lines: priced.lines,
+      visit,
       couponCode: priced.discount > 0 ? data.couponCode : null,
       order: {
         customerName: data.name,
         customerPhone: data.phone,
         fulfilment: data.fulfilment,
-        address: data.fulfilment === "delivery" ? data.address : null,
+        address: atCustomerPlace(data.fulfilment) ? data.address : null,
         note: data.note,
         lines: priced.lines,
         subtotal: priced.subtotal,
@@ -151,7 +191,7 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
     console.error("order insert failed")
     return { ok: false, error: "Something went wrong. Please try again." }
   }
-  if (!placed.ok) return { ok: false, error: placed.error }
+  if (!placed.ok) return { ok: false, error: placed.error, ...(placed.error === TIME_TAKEN ? { field: "startsAt" } : {}) }
   const code = placed.code
   if (data.whatsappOptIn) await rememberWhatsAppConsent(dealer.id, data.phone)
   await creditCampaign(dealer.id, code, data.campaign)
@@ -171,7 +211,7 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
     console.error(`razorpay order failed: ${error instanceof Error ? error.message : "unknown"}`)
     // Only while it is still waiting for payment, and the stock goes back with the cancel, once.
     await cancelAndRestock(dealer.id, { code }, ["pending_payment"], "payment could not start")
-    return { ok: false, error: "We could not start the payment. Please try again, or choose pay on delivery." }
+    return { ok: false, error: `We could not start the payment. Please try again, or choose to pay ${worksOnlineOnly ? "directly later" : visits ? "after the service" : "on delivery"}.` }
   }
 }
 
@@ -379,6 +419,40 @@ export async function submitShopReview(input: unknown): Promise<{ ok: true } | F
 }
 
 
+// ---------- reviews of one service ----------
+
+const REVIEW_PAGE = 5
+const serviceReviewsSchema = z.object({ itemId: z.string().uuid(), sort: z.enum(["newest", "detailed", "lowest"]), offset: z.number().int().min(0).max(5000) })
+
+export type ServiceReview = { id: string; name: string; rating: number; comment: string; photos: string[]; date: string }
+/** `stars` is how many customers gave 5, 4, 3, 2 and 1, in that order. */
+export type ServiceReviews = { stars: number[]; reviews: ServiceReview[]; more: boolean }
+
+/** What customers said about one service, read when its details are opened. Approved reviews only. */
+export async function loadServiceReviews(input: { itemId: string; sort: "newest" | "detailed" | "lowest"; offset: number }): Promise<({ ok: true } & ServiceReviews) | Fail> {
+  const ctx = await context()
+  if (!ctx) return unavailable
+  const parsed = serviceReviewsSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Those reviews could not be read." }
+  if (!(await rateLimit(`service-reviews:${ctx.dealer.id}:${ctx.ip}`, 120, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
+  const { itemId, sort, offset } = parsed.data
+  // One more than a page, to know whether there is another.
+  const { stars, rows } = await scopedDb(ctx.dealer.id).itemReviews(itemId, { sort, offset, limit: REVIEW_PAGE + 1 })
+  return {
+    ok: true,
+    stars: [5, 4, 3, 2, 1].map((n) => stars.find((s) => s.rating === n)?.count ?? 0),
+    more: rows.length > REVIEW_PAGE,
+    reviews: rows.slice(0, REVIEW_PAGE).map((r) => ({
+      id: r.id,
+      name: r.name,
+      rating: r.rating,
+      comment: r.comment,
+      photos: r.media.filter((m) => m.type === "image").map((m) => m.url),
+      date: r.createdAt.toISOString(),
+    })),
+  }
+}
+
 // ---------- the guest's location ----------
 
 export type AreaCheck = {
@@ -433,7 +507,7 @@ async function areaCheck(dealer: DealerProfile, pincode: string, point: Point | 
  * none). If it cannot be confirmed against the pincode, the point is ignored and the pincode alone decides.
  */
 async function trustedPoint(data: { latitude: number | null; longitude: number | null; pincode: string; fulfilment: string }): Promise<Point | null> {
-  if (data.fulfilment !== "delivery" || data.latitude === null || data.longitude === null || !validCoords(data.latitude, data.longitude)) return null
+  if (!atCustomerPlace(data.fulfilment) || data.latitude === null || data.longitude === null || !validCoords(data.latitude, data.longitude)) return null
   const point = { lat: data.latitude, lng: data.longitude }
   if (!data.pincode) return point
   const found = await reverseGeocode(point.lat, point.lng)
@@ -442,7 +516,11 @@ async function trustedPoint(data: { latitude: number | null; longitude: number |
 }
 
 /** The sentence a guest reads when delivery is not possible. */
-function notDeliverable(c: AreaCheck): string {
+function notDeliverable(c: AreaCheck, visits = false): string {
+  if (visits)
+    return c.reason === "radius" && c.radius
+      ? `Sorry, that is ${c.radius.distanceKm !== null ? `${formatKm(c.radius.distanceKm)} km away` : "too far"} and we travel up to ${formatKm(c.radius.km)} km.`
+      : "Sorry, we do not visit that pincode yet. Please call us."
   return c.reason === "radius" && c.radius
     ? `Sorry, that is ${c.radius.distanceKm !== null ? `${formatKm(c.radius.distanceKm)} km` : "too far"} from the restaurant and we deliver up to ${formatKm(c.radius.km)} km. Try pickup instead.`
     : "Sorry, we do not deliver to that pincode yet. Try pickup or call us."
@@ -455,7 +533,7 @@ export async function locateGuest(lat: number, lng: number): Promise<LocateResul
   const ctx = await context()
   if (!ctx) return unavailable
   if (!(await rateLimit(`locate:${ctx.ip}`, 40, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
-  if (!validCoords(lat, lng)) return { ok: false, error: "We can only deliver within India." }
+  if (!validCoords(lat, lng)) return { ok: false, error: takesVisits(ctx.dealer.industry) ? "We can only come to places in India." : "We can only deliver within India." }
   const found = await reverseGeocode(lat, lng)
   if (!found) return { ok: false, error: "We could not find an address for that spot. Enter your pincode instead.", field: "geocode" }
   // The live point is used for the distance; the pincode it falls in decides the delivery zone.

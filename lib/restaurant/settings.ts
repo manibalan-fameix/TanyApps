@@ -1,6 +1,9 @@
 import { msg } from "../i18n/translate.ts"
 import { z } from "zod"
 
+import { tableRulesSchema } from "../tables/settings.ts"
+import { takesVisits, worksOnline } from "../verticals"
+
 /** The shop's offer to monthly-grocery subscribers, applied to every monthly order when it is created. */
 export const monthlyOfferSchema = z.object({
   /** Off by default: a shop opts in, and only then does the store show the Monthly page. */
@@ -16,10 +19,16 @@ export type MonthlyOffer = z.infer<typeof monthlyOfferSchema>
 
 export const orderSettingsSchema = z.object({
   monthly: monthlyOfferSchema.default(() => monthlyOfferSchema.parse({})),
+  /** Table booking (TanyEats). Has its own page, so the ordering form never changes it. */
+  tables: tableRulesSchema.default(() => tableRulesSchema.parse({})),
   acceptingOrders: z.boolean().default(true),
   delivery: z.boolean().default(true),
   pickup: z.boolean().default(true),
   dineIn: z.boolean().default(false),
+  /** The business goes to the customer at a time they pick (TanyExpert). */
+  visit: z.boolean().default(false),
+  /** The work is done online and sent to the customer (an influencer). */
+  online: z.boolean().default(false),
   /** Whole rupees. */
   /** GST added on top of the items (after any coupon), as a percent. Shown as its own line on every bill. */
   gstPercent: z.number().min(0).max(28).default(5),
@@ -39,16 +48,37 @@ export function readOrderSettings(stored: unknown): OrderSettings {
   return parsed.success ? parsed.data : orderSettingsSchema.parse({})
 }
 
-export const FULFILMENTS = ["delivery", "pickup", "dine_in"] as const
+/**
+ * A business's settings. How a professional takes bookings (at the customer's place, or online) follows the kind of professional they
+ * are now, so changing the type in Business details is all it takes.
+ */
+export function dealerOrderSettings(dealer: { industry: string; businessType?: string | null; orderSettings: unknown }): OrderSettings {
+  const s = readOrderSettings(dealer.orderSettings)
+  if (!takesVisits(dealer.industry)) return s
+  const online = worksOnline(dealer.industry, dealer.businessType)
+  return { ...s, delivery: false, pickup: false, dineIn: false, visit: !online, online, ...(online ? { deliveryFee: 0, freeDeliveryAbove: null } : {}) }
+}
+
+export const FULFILMENTS = ["delivery", "pickup", "dine_in", "visit", "online"] as const
 export type Fulfilment = (typeof FULFILMENTS)[number]
 export const FULFILMENT_LABEL: Record<Fulfilment, string> = {
   delivery: msg("Delivery"),
   pickup: msg("Pickup"),
   dine_in: msg("Dine in"),
+  visit: msg("Home visit"),
+  online: msg("Online"),
 }
 
+/** Whether the order happens at the customer's address, so it needs one: something delivered, or someone visiting. */
+export const atCustomerPlace = (f: string): boolean => f === "delivery" || f === "visit"
+
+/** Whether the order is a booking with a professional (TanyExpert), so screens say "booking" and not "order". */
+export const isBooking = (f: string): boolean => f === "visit" || f === "online"
+
+const isEnabled = (s: OrderSettings, f: Fulfilment): boolean => ({ delivery: s.delivery, pickup: s.pickup, dine_in: s.dineIn, visit: s.visit, online: s.online })[f]
+
 export function enabledFulfilments(s: OrderSettings): Fulfilment[] {
-  return FULFILMENTS.filter((f) => (f === "delivery" ? s.delivery : f === "pickup" ? s.pickup : s.dineIn))
+  return FULFILMENTS.filter((f) => isEnabled(s, f))
 }
 
 export const PAYMENT_METHODS = ["cod", "online"] as const

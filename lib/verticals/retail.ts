@@ -25,6 +25,8 @@ export const retail: Vertical = {
   adminReady: true,
   planLimit: "menu_items",
   offeredPlans: ["free", "starter", "growth", "pro"],
+  // The owner's launch prices, set 2026-12-18, the same for TanyEats and TanyRetail. Yearly is the shared 11 months for 12.
+  planPrices: { starter: 1_499, growth: 1_999, pro: 2_999 },
   razorpay: { category: "retail", subcategory: "general_retail" },
   paymentsPurpose: "customers can pay for their orders online",
   tenantMobileNav: false,

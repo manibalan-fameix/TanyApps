@@ -25,6 +25,8 @@ export type ColDef<T = any> = {
   sortable?: boolean
   /** Keeps the column in view when a wide table scrolls sideways. */
   pinned?: "right"
+  /** Where the column goes in the phone list (see `ColumnMeta` in data-table.tsx). A column that takes spare width is a line of its own. */
+  phone?: "title" | "end" | "line" | "detail" | "hidden"
 }
 
 export type ValueFormatterParams<T = any> = { value: any; data?: T }

@@ -7,6 +7,7 @@ import { useState } from "react"
 import { ArrowRight01Icon, Medal01Icon, Package01Icon, Restaurant01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
+import { ServiceCard } from "@/components/restaurant/store/service-card"
 import { AddControl } from "@/components/restaurant/store/add-control"
 import { FavouriteButton } from "@/components/restaurant/store/favourites"
 import { Badge } from "@/components/ui/badge"
@@ -14,9 +15,10 @@ import { formatRupees } from "@/lib/restaurant/menu"
 import { type StoreDish, offerPercent } from "@/lib/restaurant/storefront"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { useStoreTerms } from "@/components/restaurant/store/terms-context"
+import { useItemIcon, useStoreTerms } from "@/components/restaurant/store/terms-context"
 
 export function DishImage({ src, className, eager = false }: { src: string | null; className?: string; eager?: boolean }) {
+  const itemIcon = useItemIcon()
   return (
     <div className={cn("relative overflow-hidden bg-muted", className)}>
       {src ? (
@@ -24,7 +26,7 @@ export function DishImage({ src, className, eager = false }: { src: string | nul
         <img src={src} alt="" className="absolute inset-0 size-full object-cover" loading={eager ? "eager" : "lazy"} />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/40">
-          <HugeiconsIcon icon={Restaurant01Icon} className="size-10" />
+          <HugeiconsIcon icon={itemIcon} className="size-10" />
         </div>
       )}
     </div>
@@ -53,9 +55,14 @@ export function PriceBlock({ dish, price }: { dish: StoreDish; price?: number })
  * The dish card, built like the motors listing card: a 4:3 photo with chips and a heart over it, a title and price
  * row, a strip of chips, and a footer. Portions are chips you can tap to choose; Add sits in the footer.
  */
-export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolean }) {
+export function DishCard(props: { dish: StoreDish; canOrder: boolean }) {
+  return useStoreTerms().visits ? <ServiceCard {...props} /> : <ProductCard {...props} />
+}
+
+function ProductCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolean }) {
   const t = useT()
   const { diet, business } = useStoreTerms()
+  const itemIcon = useItemIcon()
   // A shop sells packed goods: "In stock" and a parcel, not a restaurant's "Freshly made" and cutlery.
   const shop = business === "shop"
   const [portion, setPortion] = useState(dish.portions[0]?.label ?? "")
@@ -72,7 +79,7 @@ export function DishCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolea
             <img src={dish.imageUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
           ) : (
             <div className="flex size-full items-center justify-center text-muted-foreground">
-              <HugeiconsIcon icon={Restaurant01Icon} strokeWidth={1.5} className="size-10" />
+              <HugeiconsIcon icon={itemIcon} strokeWidth={1.5} className="size-10" />
             </div>
           )}
         </DishTrigger>

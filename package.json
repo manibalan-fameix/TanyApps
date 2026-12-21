@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:https": "LOCAL_HTTPS=1 next dev --experimental-https --experimental-https-key ./certificates/localhost-key.pem --experimental-https-cert ./certificates/localhost.pem",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -20,6 +21,7 @@
     "db:seed": "node --env-file-if-exists=.env.local scripts/db-env-guard.ts development && node --env-file-if-exists=.env.local scripts/seed.ts",
     "db:seed-restaurant": "node --env-file-if-exists=.env.local scripts/db-env-guard.ts development && node --env-file-if-exists=.env.local scripts/seed-restaurant.ts",
     "db:seed-retail": "node --env-file-if-exists=.env.local scripts/db-env-guard.ts development && node --env-file-if-exists=.env.local scripts/seed-retail.ts",
+    "db:seed-expert": "node --env-file-if-exists=.env.local scripts/db-env-guard.ts development && node --env-file-if-exists=.env.local scripts/seed-expert.ts",
     "db:import-variants": "node --env-file-if-exists=.env.local scripts/db-env-guard.ts development && node --env-file-if-exists=.env.local scripts/import-variants.ts",
     "test:e2e": "playwright test",
     "test:e2e:cabs": "playwright test -c playwright.cabs.config.ts",
@@ -69,6 +71,7 @@
     "drizzle-orm": "^0.45.2",
     "embla-carousel-react": "^8.6.0",
     "firebase": "^12.19.0",
+    "ical.js": "2.2.1",
     "input-otp": "^1.5.0",
     "jose": "^6.2.12",
     "leaflet": "^1.9.4",

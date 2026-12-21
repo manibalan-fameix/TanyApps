@@ -17,6 +17,9 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
+    --color-chart-8: var(--chart-8);
+    --color-chart-7: var(--chart-7);
+    --color-chart-6: var(--chart-6);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
@@ -42,6 +45,8 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    /* The page behind a shop's cards: white unless a shop type sets `--store-surface`. */
+    --color-store: var(--store-surface, var(--background));
     --color-brand: var(--brand);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
@@ -118,6 +123,9 @@
     --chart-3: color-mix(in oklab, var(--brand), black 38%);
     --chart-4: color-mix(in oklab, var(--brand), white 70%);
     --chart-5: color-mix(in oklab, var(--brand), black 62%);
+    --chart-6: color-mix(in oklab, var(--foreground), var(--card) 45%);
+    --chart-7: color-mix(in oklab, var(--foreground), var(--card) 75%);
+    --chart-8: color-mix(in oklab, var(--foreground), var(--card) 12%);
     --radius: 0.625rem;
     --safe-area-inset-top: env(safe-area-inset-top);
     --safe-area-inset-bottom: env(safe-area-inset-bottom);
@@ -170,6 +178,9 @@
     --chart-3: color-mix(in oklab, var(--brand), black 28%);
     --chart-4: color-mix(in oklab, var(--brand), white 70%);
     --chart-5: color-mix(in oklab, var(--brand), white 22%);
+    --chart-6: color-mix(in oklab, var(--foreground), var(--card) 45%);
+    --chart-7: color-mix(in oklab, var(--foreground), var(--card) 75%);
+    --chart-8: color-mix(in oklab, var(--foreground), var(--card) 12%);
     --sidebar: oklch(0.21 0.006 285.885);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: #E5270B;
@@ -193,6 +204,16 @@ body:has([data-store-backend]) {
     --sileo-state-warning: var(--brand);
     --sileo-state-info: var(--brand);
     --sileo-state-action: var(--brand);
+}
+
+/* The brand red is hard to read as small text on a dark tint, so problem tags and messages use a lighter shade of it. */
+.dark body:has([data-store-backend]) {
+    --destructive: color-mix(in oklab, var(--brand) 72%, white);
+}
+
+/* A grey tag beside a page title would vanish on the grey page: there it is white (or the dark card colour). */
+[data-store-backend] .app-actions > [data-slot="badge"]:is([data-variant="secondary"], [data-variant="live"]) {
+    background-color: var(--card);
 }
 
 /*
@@ -264,6 +285,11 @@ body:has([data-backend]) {
     --button-sm-size: 0.75rem;
 }
 
+/* The track behind tabs shows on the grey page as well as on a white card. */
+[data-backend] [data-slot="tabs-list"]:not([data-variant="line"]) {
+    background: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
 /* The text beside a tick box or switch is body text, not a form label. */
 body:has([data-backend]) :is([data-slot="field"][data-orientation="horizontal"], [data-slot="label"]:has([role="checkbox"], [role="switch"], [role="radio"])) {
     --label-size: 0.875rem;
@@ -304,6 +330,54 @@ body:has([data-backend]) {
 /* Screens that need the full width (the products spreadsheet) opt out of the centred column with data-wide. */
 body:has([data-wide]) [data-backend-column] {
     max-width: none;
+}
+
+/* The page keeps the same width whether or not it scrolls, so the column never shifts sideways between screens. */
+html:has([data-backend]) {
+    scrollbar-gutter: stable;
+}
+
+/*
+ * A docked side panel (see SheetDock in components/ui/sheet.tsx): it sits below the top bar and the page narrows beside it.
+ * The width is measured from the open panel, so every panel size makes the right amount of room.
+ */
+[data-backend] [data-slot="sidebar-inset"] {
+    transition: padding-right 200ms ease-out;
+}
+
+body:has([data-docked][data-open]) [data-backend] [data-slot="sidebar-inset"] {
+    padding-right: var(--side-panel-width, 28rem);
+}
+
+[data-slot="sheet-content"][data-docked] {
+    top: calc(3rem + 1px);
+    height: auto;
+    overflow: hidden;
+    box-shadow: -8px 0 30px 0 rgb(19 23 32 / 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-backend] [data-slot="sidebar-inset"] {
+        transition: none;
+    }
+}
+
+/*
+ * Fills a settings card: two even columns when there is room, one when there is not. It answers to the width of the card (`@container/form`
+ * on SettingsPage), not the screen, so the same form is one column in a side panel. `form-wide` runs a field across both columns.
+ */
+@utility form-grid {
+    align-items: start;
+
+    & > .form-wide,
+    & > [data-slot="button"] {
+        grid-column: 1 / -1;
+    }
+
+    @container form (min-width: 42rem) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 1.5rem;
+    }
 }
 
 /* Category tiles take their colours inline, so the brand tint has to be forced. */
@@ -459,4 +533,217 @@ body:has([data-store-backend]) [data-category-icon] {
 .cabs-shell:has([data-immersive]) [data-cabs-main] {
   max-width: none;
   padding: 0;
+}
+
+/* TanyExpert shops: white cards on a white page, set apart by a thin edge and a very mild, soft shadow. */
+:root:not(.dark) [data-store-soft] {
+    --card-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03), 0 4px 14px 0 rgb(0 0 0 / 0.05);
+    --card-ring: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
+/*
+ * Phone app: how the backends look below 768px. They are used as an installed app there, so controls are sized for a thumb, side sheets
+ * are screens of their own with a back arrow, pop-ups rise from the bottom, and Save stays in reach. Wide screens and shop pages are untouched.
+ */
+@media (max-width: 767px) {
+    body:has([data-backend]) {
+        --label-size: 0.875rem;
+        --button-sm-size: 0.875rem;
+        touch-action: manipulation;
+    }
+
+    /* Room for the tab bar, only on screens that show it. */
+    body:has([data-slot="tab-bar"]) [data-backend-column] {
+        padding-bottom: calc(5.5rem + var(--safe-area-inset-bottom));
+    }
+
+    /* Typing: the keyboard needs the room more than the tabs do. */
+    body:has([data-backend]):has(input:not([type="checkbox"], [type="radio"], [type="file"]):focus, textarea:focus) [data-slot="tab-bar"] {
+        display: none;
+    }
+
+    body:has([data-backend]) :is([data-slot="input"], [data-slot="select-trigger"], [data-slot="input-group"]) {
+        min-height: 2.75rem;
+        border-radius: 0.75rem;
+        font-size: 1rem;
+    }
+
+    body:has([data-backend]) [data-slot="textarea"] {
+        border-radius: 0.75rem;
+        font-size: 1rem;
+    }
+
+    /* Buttons and links drawn as buttons, by the height their size gives them. Those inside an input keep theirs. */
+    body:has([data-backend]) .group\/button:is(.h-9, .h-10) {
+        min-height: 2.75rem;
+    }
+
+    body:has([data-backend]) .group\/button.h-8:not([data-slot="input-group"] *) {
+        min-height: 2.5rem;
+    }
+
+    body:has([data-backend]) .group\/button:is(.size-8, .size-9):not([data-slot="input-group"] *) {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+
+    /* Tabs are as tall as the buttons beside them. */
+    body:has([data-backend]) [data-slot="tabs-list"] {
+        height: 2.75rem;
+    }
+
+    /* A page's buttons, and a list's filters, slide sideways in one row instead of stacking. */
+    :is(.app-actions, .app-chips) {
+        scrollbar-width: none;
+    }
+
+    :is(.app-actions, .app-chips)::-webkit-scrollbar {
+        display: none;
+    }
+
+    .app-actions {
+        flex-wrap: nowrap;
+        width: calc(100% + 2rem);
+        margin-inline: -1rem;
+        padding-inline: 1rem;
+        max-width: 100vw;
+        overflow-x: auto;
+    }
+
+    .app-actions > .bg-primary {
+        order: -1;
+    }
+
+    /* Sticky children stay put: a clipped card does not count as something that scrolls. */
+    [data-backend] [data-slot="card"] {
+        --card-spacing: 1rem;
+        overflow: clip;
+    }
+
+    /* The button that ends a form stays at the bottom of the screen while the form scrolls. */
+    body:has([data-backend]) :is(.form-grid, [data-slot="field-group"]) > [data-slot="button"]:last-child {
+        position: sticky;
+        bottom: calc(0.75rem + var(--safe-area-inset-bottom));
+        z-index: 10;
+        width: 100%;
+        min-height: 3rem;
+        font-size: 1rem;
+        /* Covers the form around the button and down to the edge of the screen, so nothing shows through below it. */
+        box-shadow: 0 0 0 0.75rem var(--card), 0 calc(0.75rem + var(--safe-area-inset-bottom)) 0 0.75rem var(--card);
+    }
+
+    /* Above the tab bar on screens that show it. */
+    body:has([data-slot="tab-bar"]) [data-backend] :is(.form-grid, [data-slot="field-group"]) > [data-slot="button"]:last-child {
+        bottom: calc(4.75rem + var(--safe-area-inset-bottom));
+    }
+
+    [data-backend] .card-surface:has(.form-grid) {
+        overflow: clip;
+    }
+
+    /* The same for a form that ends in several buttons. Inside a pop-up they already sit in its fixed footer. */
+    body:has([data-backend]) :is([data-slot="card"], [data-slot="sheet-content"]) .app-savebar {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin-inline: -1rem;
+        padding: 0.75rem 1rem calc(0.75rem + var(--safe-area-inset-bottom));
+        border-top: 1px solid var(--border);
+        background: var(--card);
+    }
+
+    body:has([data-backend]) .app-savebar > div:last-child,
+    body:has([data-backend]) .app-savebar > div:last-child > .group\/button {
+        flex: 1;
+    }
+
+    /* A side sheet is the next screen. */
+    body:has([data-backend]) [data-slot="sheet-content"][data-side="right"] {
+        width: 100%;
+        max-width: none;
+        border: 0;
+        padding-bottom: var(--safe-area-inset-bottom);
+    }
+
+    body:has([data-backend]) [data-slot="sheet-content"][data-side="right"] [data-slot="sheet-header"] {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        justify-content: center;
+        gap: 0.125rem;
+        min-height: calc(3.5rem + var(--safe-area-inset-top));
+        padding: calc(0.5rem + var(--safe-area-inset-top)) 1rem 0.5rem 3.5rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--popover);
+    }
+
+    body:has([data-backend]) [data-slot="sheet-content"][data-side="right"] [data-slot="sheet-header"].flex-row {
+        justify-content: flex-start;
+        gap: 0.75rem;
+    }
+
+    body:has([data-backend]) [data-slot="sheet-content"][data-side="right"] [data-slot="sheet-header"] + .px-6 {
+        padding: 1.25rem 1rem 1rem;
+    }
+
+    body:has([data-backend]) [data-slot="sheet-content"][data-side="right"] > [data-slot="sheet-close"] {
+        top: calc(0.375rem + var(--safe-area-inset-top));
+        right: auto;
+        left: 0.375rem;
+        z-index: 30;
+        background: transparent;
+    }
+
+    body:has([data-backend]) [data-slot="sheet-content"][data-side="right"] > [data-slot="sheet-close"] .sheet-back {
+        display: block;
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+
+    body:has([data-backend]) [data-slot="sheet-content"][data-side="right"] > [data-slot="sheet-close"] .sheet-x {
+        display: none;
+    }
+
+    body:has([data-backend]) :is([data-slot="sheet-content"][data-side="bottom"], [data-slot="dialog-content"]) {
+        max-height: 92svh;
+        border-radius: 1.5rem 1.5rem 0 0;
+        padding-bottom: calc(1rem + var(--safe-area-inset-bottom));
+    }
+
+    body:has([data-backend]) [data-slot="dialog-content"] {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        max-width: none;
+        translate: none;
+        overflow-y: auto;
+    }
+
+    /* A long title wraps before the close button instead of running under it. */
+    body:has([data-backend]) [data-slot="dialog-content"]:has([data-slot="dialog-close"]) [data-slot="dialog-header"] {
+        padding-right: 2.75rem;
+    }
+
+    /* Search fills the screen from the top, so its results are not behind the keyboard. */
+    body:has([data-backend]) [data-slot="dialog-content"]:has([data-slot="command"]) {
+        top: 0;
+        max-height: none;
+        border-radius: 0;
+        padding-top: var(--safe-area-inset-top);
+    }
+
+    body:has([data-backend]) [data-slot="dropdown-menu-item"] {
+        min-height: 2.75rem;
+    }
+}
+
+@keyframes nav-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(0.92); }
+}
+
+.nav-progress {
+    transform-origin: left;
+    animation: nav-progress 6s cubic-bezier(0.05, 0.7, 0.1, 1) forwards;
 }

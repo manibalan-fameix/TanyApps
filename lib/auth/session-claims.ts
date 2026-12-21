@@ -5,7 +5,7 @@ import { verifiedEmailOf } from "./firebase"
  * The identity claims carried from a verified Firebase sign-in into the session. They are written in exactly one place (the
  * sign-in token), never taken from a profile row or from anything the client sends later, and read by the super admin guard.
  */
-export type SessionClaims = { verifiedEmail: string | null; verifiedUid: string | null; /** E.164, present only for a Firebase phone sign-in (OTP-verified). */ verifiedPhone: string | null }
+export type SessionClaims = { verifiedEmail: string | null; verifiedUid: string | null; /** E.164, present only when the sign-in proved it (a WhatsApp code). */ verifiedPhone: string | null }
 
 /** Email+password accounts must prove they own the address before they get any session. */
 export const identityMaySignIn = (identity: Pick<FirebaseIdentity, "provider" | "emailVerified">): boolean =>

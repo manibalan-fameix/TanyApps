@@ -15,6 +15,10 @@ import { scopedDb } from "@/lib/db/scoped"
 import { orderPhoneHash } from "@/lib/restaurant/order-phone"
 import { formatRupees } from "@/lib/restaurant/menu"
 import { restaurantPage } from "@/lib/restaurant/page-data"
+import { dateLabel, timeLabel } from "@/lib/experts/slots"
+import { guestsLabel, tableNames } from "@/lib/tables/plan"
+import { upcomingFor } from "@/lib/tables/store"
+import { worksOnline } from "@/lib/verticals"
 
 export const metadata = { title: "Profile" }
 export const dynamic = "force-dynamic"
@@ -30,6 +34,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ dealer
   const customer = await currentCustomer(dealer.id)
   const e164 = customer ? decrypt(customer.phoneEnc, dealer.id) : null
   const phone = e164 ? e164.replace(/^\+91/, "+91 ") : null
+  const tables = e164 && dealer.industry === "restaurants" ? await upcomingFor(dealer.id, e164) : []
   const toReview = customer && e164 ? await ordersToReview(dealer.id, e164) : []
 
   return (
@@ -56,7 +61,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ dealer
         )}
 
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
-          {LINKS.map((l) => (
+          {LINKS.filter((l) => l.href !== "/addresses" || !worksOnline(dealer.industry, dealer.businessType)).map((l) => (
             <li key={l.href}>
               <Link href={l.href} className="flex items-center gap-3 px-4 py-3.5 text-sm font-medium transition-colors hover:bg-muted">
                 <HugeiconsIcon icon={l.icon} strokeWidth={2} className="size-5 text-muted-foreground" />
@@ -66,6 +71,25 @@ export default async function ProfilePage({ params }: { params: Promise<{ dealer
             </li>
           ))}
         </ul>
+
+        {tables.length ? (
+          <section aria-labelledby="my-tables" className="flex flex-col gap-3">
+            <h2 id="my-tables" className="text-lg font-semibold">Your table bookings</h2>
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
+              {tables.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/book-table/${b.code}`} className="flex items-center gap-3 px-4 py-3.5 text-sm transition-colors hover:bg-muted">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{b.startsAt ? `${dateLabel(b.startsAt)}, ${timeLabel(b.startsAt)}` : b.code}</span>
+                      <span className="block truncate text-muted-foreground">{tableNames(b.tables)} · {guestsLabel(b.guests)}</span>
+                    </span>
+                    <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {customer ? (
           <section aria-labelledby="rate-orders" className="flex flex-col gap-3">

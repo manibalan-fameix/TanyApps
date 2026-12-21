@@ -6,6 +6,15 @@ Status (29 November 2026): **Phase 1 is built and tested with Meta simulated.** 
 Branch: `feature/whatsapp-order-updates`, from `staging` (37ed18c). Pull requests target `staging`.
 Where the build differs from the design below, section 12 applies.
 
+Update (18 December 2026, localhost only, Meta still simulated): **any Retail, Eats or Expert business can connect its own number** when `WHATSAPP_PILOT_DEALER_IDS=all`.
+
+- **Who pays (B2):** Meta bills the business directly, with the payment method the business adds in WhatsApp Manager. Error 131042 pauses sending and tells the owner to add one.
+- **Before a real business can connect (B2):** Tany's Meta app must be published, with advanced access to `whatsapp_business_management` and `whatsapp_business_messaging`.
+- **Sign-up:** Embedded Signup version 5, because versions 2 and 3 were retired on 15 October 2026. Keeping the number in the phone's WhatsApp Business app too (coexistence, B1) is turned off in Meta's window: it needs chat history copied within a day, which is not built.
+- **Number registration:** a number new to the Cloud API is registered while connecting. Its PIN is worked out from the number with the server's key, so nothing is stored. A change of `BLIND_INDEX_KEY` changes it.
+- **Webhook (B4):** each connected account gets Tany's own webhook address. Check on the first real connection that template review events arrive there too. "Check with Meta" on the WhatsApp page reads them in any case.
+- **TanyExpert:** four `tany_booking_*` messages for visits; three messages for influencers, with `tany_request_accepted` as the first.
+
 ## 1. Outcome
 
 A Retail or Eats business connects its own WhatsApp number. Customers who agree get order updates from that number. The business sees what happened to each message.

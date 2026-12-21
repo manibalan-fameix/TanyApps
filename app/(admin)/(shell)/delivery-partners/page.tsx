@@ -11,7 +11,7 @@ export const metadata = { title: "Delivery partners" }
 export const dynamic = "force-dynamic"
 
 export default async function DeliveryPartnersPage() {
-  const { dealer, owner } = await requireRestaurant()
+  const { dealer, manages } = await requireRestaurant()
   const db = scopedDb(dealer.id)
   const [partners, active] = await Promise.all([
     db.deliveryPartners.select(undefined, { orderBy: [asc(deliveryPartners.code)] }),
@@ -34,9 +34,9 @@ export default async function DeliveryPartnersPage() {
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader title="Delivery partners" description="Your riders. Give delivery orders to them from the order page. Each rider signs in with their PIN on their own link.">
-        {owner ? <NewPartnerButton /> : null}
+        {manages ? <NewPartnerButton /> : null}
       </PageHeader>
-      {rows.length === 0 ? <EmptyState title="No delivery partners yet" body="Add a rider so you can assign delivery orders to them." /> : <PartnersGrid rows={rows} owner={owner} />}
+      {rows.length === 0 ? <EmptyState title="No delivery partners yet" body="Add a rider so you can assign delivery orders to them." /> : <PartnersGrid rows={rows} owner={manages} />}
     </div>
   )
 }

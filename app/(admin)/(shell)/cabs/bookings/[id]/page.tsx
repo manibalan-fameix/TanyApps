@@ -37,7 +37,7 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title={`Booking ${trip.code}`} description={`${tripTypeLabel(trip.tripType)} · ${trip.source.replace("_", " ")} booking`}>
+      <PageHeader title={`Booking ${trip.code}`} detail={`${tripTypeLabel(trip.tripType)} · ${trip.source.replace("_", " ")} booking`}>
         <Badge variant={STATUS_TONE[trip.status]} data-testid="op-booking-status">{OPERATOR_STATUS[trip.status]}</Badge>
       </PageHeader>
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Clock01Icon, RestaurantTableIcon, Scooter01Icon, Store01Icon } from "@hugeicons/core-free-icons"
+import { Clock01Icon, RestaurantTableIcon, Scooter01Icon, Store01Icon, Calendar03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { DeliveryStrip } from "@/components/restaurant/store/app-home"
@@ -11,7 +11,7 @@ import { distanceKm } from "@/lib/restaurant/service-area"
 import { etaMinutes } from "@/lib/restaurant/tracking"
 import { cn } from "@/lib/utils"
 
-const MODE_ICON = { delivery: Scooter01Icon, pickup: Store01Icon, dine_in: RestaurantTableIcon } as const
+const MODE_ICON = { delivery: Scooter01Icon, pickup: Store01Icon, dine_in: RestaurantTableIcon, visit: Calendar03Icon, online: Calendar03Icon } as const
 
 /**
  * The top of the cart and the checkout, built like the home screen's header: the Delivery / Pickup tabs, the brand band with

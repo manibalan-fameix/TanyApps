@@ -16,7 +16,9 @@ export function ThemeToggle() {
       aria-label="Toggle theme"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <HugeiconsIcon icon={resolvedTheme === "dark" ? Sun03Icon : Moon02Icon} />
+      {/* Both are drawn and CSS picks one: the server cannot know the theme, and a mismatch redraws the whole screen. */}
+      <HugeiconsIcon icon={Sun03Icon} className="hidden dark:block" />
+      <HugeiconsIcon icon={Moon02Icon} className="dark:hidden" />
     </Button>
   )
 }

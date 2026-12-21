@@ -27,6 +27,7 @@ import {
   variants,
 } from "../db/schema"
 import { billingState, effectivePlanKey } from "../billing/state"
+import { readGstin } from "../gst/store"
 import { PLANS, type PlanKey, getPlan, monthlyPriceFor, yearlyMonthsFor } from "../plans"
 import { ATTENTION_LABEL, bookingAttention, type RefundAttention } from "../bookings/exceptions"
 import { requireSuperAdmin } from "./guard"
@@ -420,6 +421,8 @@ export async function loadOverview(): Promise<Overview> {
 export type BusinessDetail = {
   row: BusinessRow
   profile: Record<string, unknown>
+  /** The business's GST number only. Its other GST details stay sealed for the owner. */
+  gstin: string
   theme: Record<string, unknown>
   businessHours: unknown
   serviceArea: Record<string, unknown> | null
@@ -556,7 +559,9 @@ export async function loadBusiness(id: string): Promise<BusinessDetail | null> {
 
   return {
     row,
-    profile: dealer.profile ?? {},
+    // The sealed GST record is the owner's: the team gets the GST number on its own.
+    profile: Object.fromEntries(Object.entries(dealer.profile ?? {}).filter(([k]) => k !== "gst")),
+    gstin: readGstin(dealer.profile),
     theme: (dealer.theme ?? {}) as unknown as Record<string, unknown>,
     businessHours: dealer.businessHours,
     serviceArea: dealer.serviceArea,

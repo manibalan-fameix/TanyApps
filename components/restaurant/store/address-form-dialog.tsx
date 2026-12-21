@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { saveDeliveryAddress } from "@/app/(tenant)/sites/[dealer]/address-actions"
 import { locateGuest, searchGuestPlaces } from "@/app/(tenant)/sites/[dealer]/actions"
 import { PinMap } from "@/components/restaurant/store/pin-map"
+import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -40,13 +41,14 @@ export type AddressFormProps = {
 }
 
 export function AddressFormDialog({ open, onOpenChange, ...rest }: AddressFormProps) {
+  const { visits } = useStoreTerms()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* The title and the Cancel / Save buttons stay put; only the fields between them scroll. */}
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-4 overflow-hidden sm:max-w-2xl" style={rest.themeVars}>
         <DialogHeader className="pr-10">
-          <DialogTitle>{rest.editing ? "Edit address" : "Add a delivery address"}</DialogTitle>
-          <DialogDescription>Put the pin on your door. The delivery partner navigates to that exact spot.</DialogDescription>
+          <DialogTitle>{rest.editing ? "Edit address" : visits ? "Add your address" : "Add a delivery address"}</DialogTitle>
+          <DialogDescription>Put the pin on your door. {visits ? "We navigate" : "The delivery partner navigates"} to that exact spot.</DialogDescription>
         </DialogHeader>
         {/* Mounted only while open, so every opening starts from the address being edited. */}
         {open ? <AddressForm key={rest.editing?.id ?? "new"} onOpenChange={onOpenChange} {...rest} /> : null}
@@ -56,6 +58,7 @@ export function AddressFormDialog({ open, onOpenChange, ...rest }: AddressFormPr
 }
 
 function AddressForm({ editing, centre, start = null, onSaved, onOpenChange }: Omit<AddressFormProps, "open" | "themeVars">) {
+  const { visits } = useStoreTerms()
   const [pin, setPin] = useState<Point | null>(editing ? { lat: editing.lat, lng: editing.lng } : start)
   const [pinFrom, setPinFrom] = useState<PinFrom | null>(editing ? "saved" : start ? "hand" : null)
   const [accuracy, setAccuracy] = useState<number | null>(null)
@@ -225,7 +228,7 @@ function AddressForm({ editing, centre, start = null, onSaved, onOpenChange }: O
           </p>
           {notice ? <p role="alert" className="text-sm text-destructive">{notice}</p> : null}
           {errors.lat ? <p role="alert" className="text-sm text-destructive">{errors.lat}</p> : null}
-          {outside ? <p role="alert" className="text-sm text-destructive">We do not deliver to this spot yet. You can still save it.</p> : null}
+          {outside ? <p role="alert" className="text-sm text-destructive">We do not {visits ? "come" : "deliver"} to this spot yet. You can still save it.</p> : null}
         </div>
 
         <FieldGroup>

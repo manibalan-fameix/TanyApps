@@ -10,7 +10,6 @@ import { PoweredBy } from "@/components/tenant/powered-by"
 import { StoreFooter } from "@/components/restaurant/store/footer"
 import { FavouritesProvider } from "@/components/restaurant/store/favourites"
 import { LocationPicker } from "@/components/restaurant/store/location-picker"
-import { readServiceArea } from "@/lib/restaurant/service-area"
 import { LocationDialog, LocationProvider } from "@/components/restaurant/store/location"
 import { StoreHeader } from "@/components/restaurant/store/header"
 import { StoreWebHeader, WebHeaderProvider } from "@/components/restaurant/store/web-header"
@@ -21,8 +20,11 @@ import { ViewCartBar, ViewCartBarSpacer } from "@/components/restaurant/store/vi
 import type { CSSProperties } from "react"
 import { themeToCssVars } from "@/lib/theme/tokens"
 import { loadStorefront } from "@/lib/restaurant/storefront-data"
+import { canHaveBranches } from "@/lib/dealers/branches"
+import { brandPage } from "@/lib/tenant/branches"
 import type { DealerProfile } from "@/lib/tenant/dealer"
 import { StoreTermsProvider } from "@/components/restaurant/store/terms-context"
+import { pricesIncludeGst } from "@/lib/verticals"
 import { storeTerms } from "@/lib/verticals/terms"
 import { StorePathProvider } from "@/components/restaurant/store/store-path"
 
@@ -38,8 +40,10 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
   const store = await loadStorefront(dealer)
   const locale = await storeLocale()
   const messages = await loadMessages(locale)
-  const area = readServiceArea(dealer.serviceArea)
+  const area = store.serviceArea
   const centre = area ? { lat: area.lat, lng: area.lng } : null
+  // The preview sits on the dashboard's address, which has no branches page to link to.
+  const branch = !preview && canHaveBranches(dealer.industry) ? ((await brandPage(dealer.id))?.here ?? null) : null
   const terms = storeTerms(dealer.industry, dealer.businessType)
   return (
     <I18nProvider locale={locale} messages={messages}>
@@ -47,7 +51,7 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
     <StoreTermsProvider value={terms}>
     <CartProvider slug={dealer.slug}>
       <FavouritesProvider slug={dealer.slug}>
-       <DishPopupProvider dishes={store.dishes} categories={store.categories} canOrder={store.canOrder}>
+       <DishPopupProvider dishes={store.dishes} categories={store.categories} canOrder={store.canOrder} themeVars={themeToCssVars(dealer.theme) as CSSProperties}>
        <LocationProvider>
         <WebHeaderProvider
           data={{
@@ -55,12 +59,13 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
             logoUrl: dealer.logoUrl,
             fulfilments: enabledFulfilments(store.settings),
             canOrder: store.canOrder,
-            schedule: dealer.businessHours ?? null,
+            schedule: terms.online ? null : (dealer.businessHours ?? null),
             languages: readStoreLanguages(dealer.profile).offered,
             origin: area ? { lat: area.lat, lng: area.lng } : null,
             searchHints: searchHints(store),
             location: dealer.city?.trim() || null,
-            directionsUrl: store.serviceArea ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null,
+            branch,
+            directionsUrl: store.serviceArea && !terms.visits ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null,
           }}
         >
         <StoreHeader />
@@ -82,14 +87,14 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
           freeAbove={store.settings.freeDeliveryAbove}
           deliveryFee={store.settings.deliveryFee}
           gstPercent={store.settings.gstPercent}
-          gstIncluded={dealer.industry === "retail"}
+          gstIncluded={pricesIncludeGst(dealer.industry)}
           themeVars={themeToCssVars(dealer.theme) as CSSProperties}
         />
         </WebHeaderProvider>
-        <OrderAssistant dishes={store.dishes} categories={store.categories} canOrder={store.canOrder} name={dealer.displayName} logoUrl={dealer.logoUrl ?? null} themeVars={themeToCssVars(dealer.theme) as CSSProperties} />
+        {terms.visits ? null : <OrderAssistant dishes={store.dishes} categories={store.categories} canOrder={store.canOrder} name={dealer.displayName} logoUrl={dealer.logoUrl ?? null} themeVars={themeToCssVars(dealer.theme) as CSSProperties} />}
         <StoreBottomNav monthly={store.settings.monthly.enabled} languages={preview ? [] : readStoreLanguages(dealer.profile).offered} />
-        {preview ? null : <LocationDialog restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />}
-        <LocationPicker restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />
+        {preview || terms.online ? null : <LocationDialog restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />}
+        {terms.online ? null : <LocationPicker restaurant={dealer.displayName} themeVars={themeToCssVars(dealer.theme) as CSSProperties} centre={centre} />}
        </LocationProvider>
        </DishPopupProvider>
       </FavouritesProvider>

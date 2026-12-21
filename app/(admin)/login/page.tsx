@@ -25,16 +25,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const firebaseConfig = getFirebaseWebConfig()
   const bypass = isDevBypassEnabled()
   const localPassword = isLocalPasswordLoginEnabled()
-  // Development only: numbers registered as Firebase "phone numbers for testing" (comma separated, 10 digits).
-  const testPhones =
-    process.env.NODE_ENV === "development" ? (process.env.FIREBASE_TEST_PHONES ?? "").split(",").map((n) => n.trim()).filter(Boolean) : []
   // Only a user who already has a dealership skips login; an unfinished sign-up stays here and signs up.
   if (configured && (await getDealerContext()).status === "ok") redirect(next)
 
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
-        <DealerLoginForm next={next} config={configured ? firebaseConfig : null} testPhones={testPhones} localEmail={localPassword ? defaultLocalLoginEmail() : undefined} />
+        <DealerLoginForm next={next} config={configured ? firebaseConfig : null} localEmail={localPassword ? defaultLocalLoginEmail() : undefined} />
         {bypass ? (
           <form action={openDevDemo}>
             <Button type="submit" variant="outline" className="h-11 w-full text-base">

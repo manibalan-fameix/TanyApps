@@ -17,7 +17,7 @@ import { formatRupees } from "@/lib/restaurant/menu"
 function useCartBarVisible() {
   const pathname = usePathname()
   const cart = useCart()
-  return cart.count > 0 && !pathname.startsWith("/checkout") && !pathname.startsWith("/cart") && !pathname.startsWith("/monthly")
+  return cart.count > 0 && !pathname.startsWith("/checkout") && !pathname.startsWith("/cart") && !pathname.startsWith("/monthly") && !pathname.startsWith("/book-table")
 }
 
 /** Empty room at the very end of the page while the bar floats, so the last line ("Powered by") can scroll clear of it. */

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation"
 
 import { BillingPanel } from "@/components/billing/billing-panel"
+import { PageHeader } from "@/components/restaurant/page-header"
+import { BranchTable } from "@/components/settings/branches"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { getDealerContext } from "@/lib/auth/context"
 import { GRACE_DAYS, billingState, effectivePlanKey } from "@/lib/billing/state"
@@ -12,6 +14,7 @@ import {
   type PlanKey,
 } from "@/lib/plans"
 import { getDealerBilling } from "@/lib/tenant/billing"
+import { listBranches } from "@/lib/tenant/branches"
 import { getVertical } from "@/lib/verticals"
 
 export const metadata = { title: "Billing" }
@@ -48,6 +51,7 @@ export default async function BillingPage() {
     )
   }
 
+  const branches = ctx.role === "owner" ? ((await listBranches(ctx.user.id, ctx.dealer)) ?? []) : []
   const state = billingState(dealer)
   const asPlan = (key: string): PlanKey =>
     key in PLANS ? (key as PlanKey) : "starter"
@@ -125,15 +129,25 @@ export default async function BillingPage() {
   return (
     <div className="flex w-full flex-col gap-8">
       <div className="flex flex-col gap-4">
-        <h1 className="type-page">Billing</h1>
+        <PageHeader title="Billing" description="Your plan, your payment method and what you pay." />
 
         {problem ? (
-          <Alert variant="destructive" className="max-w-2xl">
+          <Alert variant="destructive">
             <AlertTitle>Payment failed</AlertTitle>
             <AlertDescription>{problem}</AlertDescription>
           </Alert>
         ) : null}
       </div>
+
+      {branches.length > 1 ? (
+        <section className="flex flex-col gap-3" aria-labelledby="all-branches">
+          <div>
+            <h2 id="all-branches" className="type-subsection">All your branches</h2>
+            <p className="text-sm text-muted-foreground">Each branch has its own plan and payment. The plans below are for {ctx.dealer.displayName}. To change another branch, choose Billing in its menu.</p>
+          </div>
+          <BranchTable branches={branches} currentId={ctx.dealer.id} />
+        </section>
+      ) : null}
 
       {ctx.devBypass ? (
         <p className="text-center text-sm text-muted-foreground">

@@ -8,9 +8,13 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { toast } from "@/lib/toast"
 
 import { NewOrdersPopup } from "@/components/restaurant/new-orders-popup"
+import { DEFAULT_ORDER_SOUND, type OrderSound, chime, playOrderSound, saveOrderSound, savedOrderSound } from "@/components/restaurant/order-sound"
 import { type OrderAlert, fetchOrderAlerts } from "@/lib/restaurant/admin-actions"
 import { fetchReturnAlerts } from "@/lib/returns/admin-actions"
 import type { ReturnAlert } from "@/lib/returns/shop"
+import { dateLabel, timeLabel } from "@/lib/experts/slots"
+import { fetchTableAlerts } from "@/lib/tables/actions"
+import { guestsLabel } from "@/lib/tables/plan"
 
 const POLL_MS = 20_000
 const MUTE_KEY = "tany-alerts-muted"
@@ -24,6 +28,10 @@ type Alerts = {
   toggleMuted: () => void
   soundOn: boolean
   enableSound: () => void
+  /** What a new order sounds like on this device. */
+  orderSound: OrderSound
+  /** Saves the choice and plays it once. */
+  chooseSound: (sound: OrderSound) => void
   connected: boolean
   /** Return conversations waiting for the shop. */
   returnsWaiting: number
@@ -38,6 +46,9 @@ export function useOrderAlerts(): Alerts {
   return c
 }
 
+/** New orders not looked at yet, for the phone's tab bar. Zero outside the ordering products. */
+export const useUnseenOrders = () => useContext(Ctx)?.unseen ?? 0
+
 /** The count beside "Returns" in the menu. Nothing shows outside the ordering products, or when nothing waits. */
 export function ReturnsWaitingBadge() {
   const waiting = useContext(Ctx)?.returnsWaiting ?? 0
@@ -49,27 +60,11 @@ export function ReturnsWaitingBadge() {
   )
 }
 
-/** A short two-note chime. Browsers only allow sound after the person has tapped something, hence enableSound(). */
-function chime(ctx: AudioContext) {
-  const now = ctx.currentTime
-  ;[880, 1175].forEach((freq, i) => {
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.frequency.value = freq
-    gain.gain.setValueAtTime(0.0001, now + i * 0.18)
-    gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.18 + 0.02)
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.18 + 0.3)
-    osc.connect(gain).connect(ctx.destination)
-    osc.start(now + i * 0.18)
-    osc.stop(now + i * 0.18 + 0.32)
-  })
-}
-
 /**
- * Watches for new orders from any admin page: a pop-up stacking them, a chime, and an unread count on the bell. The list lives in
+ * Watches for new orders from any admin page: a pop-up stacking them, a sound, and an unread count on the bell. The list lives in
  * this browser session only. It is a live alert, not an archive. The Orders page has the full history.
  */
-export function OrderAlertsProvider({ children }: { children: React.ReactNode }) {
+export function OrderAlertsProvider({ visits = false, children }: { /** A professional takes bookings: the voices say "order", so the chime plays instead. */ visits?: boolean; children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -81,6 +76,8 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
   const [muted, setMuted] = useState(false)
   const [soundOn, setSoundOn] = useState(false)
   const [connected, setConnected] = useState(true)
+  const [orderSound, setOrderSound] = useState<OrderSound>(DEFAULT_ORDER_SOUND)
+  const orderSoundRef = useRef<OrderSound>(DEFAULT_ORDER_SOUND)
   const audio = useRef<AudioContext | null>(null)
   const cursor = useRef<string | null>(null)
   const mutedRef = useRef(false)
@@ -89,6 +86,34 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
   const [returnsWaiting, setReturnsWaiting] = useState(0)
   const returnCursor = useRef<string | null>(null)
   const returnsPrimed = useRef(false)
+  const tableCursor = useRef<string | null>(null)
+  const tablesPrimed = useRef(false)
+  /** False once the server says this business takes no table bookings, so it is not asked again. */
+  const takesTables = useRef(true)
+
+  const pollTables = useCallback(async () => {
+    if (document.visibilityState !== "visible" || !takesTables.current) return
+    try {
+      const res = await fetchTableAlerts(tableCursor.current)
+      takesTables.current = res.active
+      if (!res.active) return
+      const first = !tablesPrimed.current
+      tablesPrimed.current = true
+      if (res.alerts.length === 0) return
+      tableCursor.current = res.alerts[0].createdAt
+      if (first) return
+      const [b] = res.alerts
+      const at = new Date(b.startsAt)
+      toast.info(res.alerts.length > 1 ? `${res.alerts.length} new table bookings` : b.waiting ? "New table booking to confirm" : "New table booking", {
+        description: `${dateLabel(at)}, ${timeLabel(at)} · ${guestsLabel(b.guests)}${b.tables.length ? ` · ${b.tables.join(", ")}` : ""}`,
+        action: { label: "View", onClick: () => router.push("/table-bookings") },
+      })
+      setUnseen((n) => n + res.alerts.length)
+      if (!mutedRef.current && audio.current) chime(audio.current)
+    } catch {
+      // The order poll reports a lost connection; this one just tries again.
+    }
+  }, [router])
 
   const pollReturns = useCallback(async () => {
     if (document.visibilityState !== "visible") return
@@ -115,6 +140,8 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMuted(m)
       mutedRef.current = m
+      orderSoundRef.current = savedOrderSound()
+      setOrderSound(orderSoundRef.current)
     } catch {
       // Storage blocked: alerts are simply not muted.
     }
@@ -137,17 +164,18 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
       setWaiting(add)
       setRecent((r) => add(r).slice(0, MAX))
       setUnseen((n) => n + res.alerts.length)
-      if (!mutedRef.current && audio.current) chime(audio.current)
+      if (!mutedRef.current && audio.current) void playOrderSound(audio.current, visits ? "chime" : orderSoundRef.current)
     } catch {
       setConnected(false)
     }
-  }, [])
+  }, [visits])
 
   useEffect(() => {
     // The first read only sets where "new" starts. It runs from a timer so it is not a synchronous state update in the effect.
     const check = () => {
       void poll()
       void pollReturns()
+      void pollTables()
     }
     const first = setTimeout(check, 0)
     const t = setInterval(check, POLL_MS)
@@ -155,7 +183,19 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
       clearTimeout(first)
       clearInterval(t)
     }
-  }, [poll, pollReturns])
+  }, [poll, pollReturns, pollTables])
+
+  /** Must run from a tap: browsers keep sound off until then. */
+  const playNow = useCallback((sound: OrderSound) => {
+    try {
+      audio.current ??= new AudioContext()
+      void audio.current.resume()
+      void playOrderSound(audio.current, sound)
+      setSoundOn(true)
+    } catch {
+      toast.error("This browser blocked sound.")
+    }
+  }, [])
 
   const value = useMemo<Alerts>(
     () => ({
@@ -174,21 +214,19 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
           return !m
         }),
       soundOn,
-      enableSound: () => {
-        try {
-          audio.current ??= new AudioContext()
-          void audio.current.resume()
-          chime(audio.current)
-          setSoundOn(true)
-        } catch {
-          toast.error("This browser blocked sound.")
-        }
+      enableSound: () => playNow(visits ? "chime" : orderSoundRef.current),
+      orderSound,
+      chooseSound: (sound) => {
+        orderSoundRef.current = sound
+        setOrderSound(sound)
+        saveOrderSound(sound)
+        playNow(sound)
       },
       connected,
       returnsWaiting,
       returnsChanged: () => void pollReturns(),
     }),
-    [recent, unseen, muted, soundOn, connected, returnsWaiting, pollReturns],
+    [recent, unseen, muted, soundOn, orderSound, visits, playNow, connected, returnsWaiting, pollReturns],
   )
   // While one order is on screen the stack steps aside, and returns with the rest when it is closed.
   // An order open on its own page, or in the pop-up over the orders table (/orders?order=<id>).

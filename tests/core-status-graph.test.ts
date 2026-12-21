@@ -55,8 +55,9 @@ describe("order lifecycle on the status graph", () => {
   it("walks a delivery order from new to completed and nowhere else", () => {
     const g = orderGraph("delivery")
     expect(g.canMove("new", "confirmed")).toBe(true)
-    expect(g.canMove("preparing", "out_for_delivery")).toBe(true)
-    expect(g.canMove("preparing", "ready")).toBe(false)
+    expect(g.canMove("preparing", "ready")).toBe(true)
+    expect(g.canMove("preparing", "out_for_delivery")).toBe(false)
+    expect(g.canMove("ready", "out_for_delivery")).toBe(true)
     expect(g.canMove("out_for_delivery", "completed")).toBe(true)
     expect(g.canMove("completed", "cancelled")).toBe(false)
     expect(g.isTerminal("cancelled")).toBe(true)

@@ -1,5 +1,6 @@
 "use client"
 
+import { ToggleChip } from "@/components/app/toggle-chip"
 import { useMemo, useState } from "react"
 
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
@@ -37,7 +38,6 @@ import {
 } from "@/lib/cars/marketplace"
 import type { CarState } from "@/lib/cars/state"
 import { copy } from "@/lib/copy"
-import { cn } from "@/lib/utils"
 
 const t = copy.admin.addCar.marketplace
 // Dealers type prices the way they write them: "1,25,000", "₹ 4.5 lakh" is not supported, but commas and spaces are.
@@ -85,17 +85,7 @@ function Chip({
   onClick: () => void
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={cn(
-        "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors",
-        selected
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border hover:bg-muted"
-      )}
-    >
+    <ToggleChip on={selected} onClick={onClick}>
       {icon ? (
         <HugeiconsIcon
           icon={icon}
@@ -104,7 +94,7 @@ function Chip({
         />
       ) : null}
       {children}
-    </button>
+    </ToggleChip>
   )
 }
 

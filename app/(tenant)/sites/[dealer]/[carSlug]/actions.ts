@@ -1,6 +1,6 @@
 "use server"
 
-import { eq } from "drizzle-orm"
+import { and, desc, eq, gte } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
@@ -8,11 +8,14 @@ import { razorpayCredentials } from "@/lib/billing/razorpay"
 import { applyBookingPayment, bookingDealerId } from "@/lib/bookings/service"
 import { safeErrorMessage } from "@/lib/core/safe-error"
 import { emptyMarketplaceDetails, marketplaceDetailsSchema } from "@/lib/cars/marketplace"
-import { encrypt } from "@/lib/crypto"
-import { cars } from "@/lib/db/schema"
+import { tenantContext } from "@/lib/core/guards"
+import { encrypt, tryDecrypt } from "@/lib/crypto"
+import { type LeadRequestFail, joinQuestions, readLeadRequest } from "@/lib/leads/request"
+import { cars, leads } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { customerPaymentsEnabled } from "@/lib/core/payments/customer-payments"
+import { pushNewLeadSoon } from "@/lib/push/new-lead"
 import { verifyPaymentFor } from "@/lib/route/brand-razorpay"
 import { createBookingOrder } from "@/lib/route/razorpay"
 import { getDealerBySlug } from "@/lib/tenant/dealer"
@@ -31,6 +34,42 @@ const bookingInput = z.object({
     .pipe(z.string().regex(/^(\+91|91|0)?[6-9][0-9]{9}$/, "Enter a valid 10-digit mobile number."))
     .transform((v) => `+91${v.slice(-10)}`),
 })
+
+/** A buyer asks for a test drive, or for the dealer to contact them. The dealer comes from the address of the site, never from the form. */
+export async function sendLead(input: unknown): Promise<{ ok: true } | LeadRequestFail> {
+  const ctx = await tenantContext(["motors"])
+  if (!ctx) return { ok: false, error: "This showroom is not taking requests right now." }
+  const { dealer, ip } = ctx
+  const read = readLeadRequest(input, dealer.businessHours)
+  if (!read.ok) return read
+  const { carSlug, name, phone, source, preferredAt, message } = read.lead
+  const tooMany = { ok: false as const, error: "Too many requests. Please try again later." }
+  if (!(await rateLimit(`lead:${dealer.id}:${ip}`, 10, 60 * 60_000))) return tooMany
+  if (!(await rateLimit(`lead-phone:${dealer.id}:${phone}`, 5, 60 * 60_000))) return tooMany
+
+  try {
+    const db = scopedDb(dealer.id)
+    const [car] = await db.cars.select(eq(cars.slug, carSlug), { limit: 1 })
+    if (!car || car.status !== "live") return { ok: false, error: "This car is no longer available." }
+
+    // Sending the same request again changes the one the dealer already has, instead of adding a second.
+    const now = new Date()
+    const recent = await db.leads.select(
+      and(eq(leads.carId, car.id), eq(leads.source, source), eq(leads.status, "new"), gte(leads.createdAt, new Date(now.getTime() - 24 * 60 * 60_000))),
+      { orderBy: [desc(leads.createdAt)], limit: 50 }
+    )
+    const same = recent.find((l) => tryDecrypt(l.phone, dealer.id) === phone)
+    if (same) await db.leads.update({ name, preferredAt, message: joinQuestions(same.message, message) }, eq(leads.id, same.id))
+    else {
+      const [lead] = await db.leads.insert({ carId: car.id, name, phone: encrypt(phone, dealer.id), source, preferredAt, message, consentAt: now }).returning({ id: leads.id })
+      pushNewLeadSoon(dealer.id, lead.id)
+    }
+    return { ok: true }
+  } catch (error) {
+    console.error(`save lead failed: ${safeErrorMessage(error)}`)
+    return { ok: false, error: "Could not send. Please try again." }
+  }
+}
 
 /** Creates a Razorpay order for a car's booking amount, paid in the dealer's own account when connected, else transferred to them in full. */
 export async function createBooking(input: unknown): Promise<{ ok: true; checkout: BookingCheckout } | { ok: false; error: string }> {

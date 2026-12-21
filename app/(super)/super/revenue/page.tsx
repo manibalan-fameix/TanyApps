@@ -19,7 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { SimpleTable } from "@/components/data-table/simple-table"
-import { PLANS, SELLABLE_PLAN_KEYS, planPrice } from "@/lib/plans"
+import { PLANS, SELLABLE_PLAN_KEYS, monthlyPriceFor } from "@/lib/plans"
 import { loadOverview } from "@/lib/super/data"
 import {
   PHASE_LABEL,
@@ -216,11 +216,11 @@ export default async function RevenuePage() {
           </CardHeader>
           <CardContent>
             <SimpleTable
-              columns={[{ title: "Plan" }, { title: "Monthly", align: "right" }, { title: "Yearly", align: "right" }, { title: "Live cars", align: "right" }]}
-              rows={SELLABLE_PLAN_KEYS.map((k) => ({ id: k, cells: [<span key="n" className="font-medium">{PLANS[k].label}</span>, rupees(planPrice(k, "monthly")), rupees(planPrice(k, "yearly")), PLANS[k].maxLiveCars] }))}
+              columns={[{ title: "Plan" }, { title: "Eats, Retail", align: "right" }, { title: "Motos, Expert", align: "right" }, { title: "Cabs", align: "right" }]}
+              rows={SELLABLE_PLAN_KEYS.map((k) => ({ id: k, cells: [<span key="n" className="font-medium">{PLANS[k].label}</span>, ...["restaurants", "motors", "cabs"].map((industry) => rupees(monthlyPriceFor(industry, k)))] }))}
             />
             <p className="pt-3 text-xs text-muted-foreground">
-              Prices exclude GST. Change them in lib/plans.ts.
+              Monthly, excluding GST. A year is billed as 11 months. Change them in lib/plans.ts and lib/verticals.
             </p>
           </CardContent>
         </Card>

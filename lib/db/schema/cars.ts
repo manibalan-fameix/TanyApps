@@ -105,6 +105,8 @@ export const leads = pgTable(
     name: text("name").notNull(),
     /** Encrypted. */
     phone: text("phone").notNull(),
+    /** What the buyer asked, in their words. Sealed (lib/db/sealed.ts). */
+    message: text("message"),
     source: leadSource("source").notNull(),
     preferredAt: timestamp("preferred_at", { withTimezone: true }),
     status: leadStatus("status").notNull().default("new"),

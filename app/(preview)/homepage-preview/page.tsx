@@ -22,7 +22,7 @@ export default async function HomepagePreviewPage() {
   if (!profile) notFound()
   const store = await loadStorefront(profile)
   return (
-    <div data-tenant={profile.slug} style={themeToCssVars(profile.theme) as CSSProperties} className="flex min-h-svh flex-col bg-background text-foreground">
+    <div data-tenant={profile.slug} data-store-soft={profile.industry === "experts" ? "" : undefined} style={themeToCssVars(profile.theme) as CSSProperties} className="flex min-h-svh flex-col bg-store text-foreground">
       <div className="flex-1">
         <StoreShell dealer={profile} preview>
           <PreviewHome {...homeProps(profile, store)} />

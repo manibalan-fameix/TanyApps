@@ -132,7 +132,7 @@ export function BulkPhotos({ products, itemNoun, onDone }: { products: PhotoProd
                   </SelectContent>
                 </Select>,
                 p.state === "saved" ? (
-                  <Badge key="r">Saved</Badge>
+                  <Badge key="r" variant="live">Saved</Badge>
                 ) : p.state === "saving" ? (
                   <span key="r" className="text-muted-foreground">Uploading...</span>
                 ) : p.state === "failed" ? (
@@ -140,7 +140,7 @@ export function BulkPhotos({ products, itemNoun, onDone }: { products: PhotoProd
                 ) : !product ? (
                   <span key="r" className="text-muted-foreground">Not used</span>
                 ) : (
-                  <Badge key="r" variant="outline">{product.hasPhoto ? "Replaces current photo" : "New photo"}</Badge>
+                  <Badge key="r" variant="secondary">{product.hasPhoto ? "Replaces current photo" : "New photo"}</Badge>
                 ),
               ],
             }

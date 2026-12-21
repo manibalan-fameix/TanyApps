@@ -76,7 +76,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
   return (
     <div
       ref={ref}
-      className={cn("sticky z-30 mt-6 flex bg-background scroll-px-4 [scrollbar-width:none] gap-3 h-[3.25rem] shrink-0 items-center overflow-x-auto border-y border-border px-4 [&::-webkit-scrollbar]:hidden", className)}
+      className={cn("sticky z-30 mt-6 flex bg-store scroll-px-4 [scrollbar-width:none] gap-3 h-[3.25rem] shrink-0 items-center overflow-x-auto border-y border-border px-4 [&::-webkit-scrollbar]:hidden", className)}
       aria-label={t("Filters")}
     >
       <DropdownMenu>
@@ -129,7 +129,8 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
         </DropdownMenuContent>
       </DropdownMenu>
       ) : null}
-      <button
+      {/* Work done online has no opening hours. */}
+      {terms.online ? null : <button
         type="button"
         aria-pressed={open}
         onClick={() => setOpen((v) => !v)}
@@ -141,7 +142,7 @@ export function FilterBar({ filters, className, ref }: { filters: ReturnType<typ
           className="size-4"
         />
         {t("Open Now")}
-      </button>
+      </button>}
       <button
         type="button"
         aria-pressed={offers}

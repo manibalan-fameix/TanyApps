@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { Call02Icon, Facebook01Icon, Globe02Icon, InstagramIcon, Location01Icon, Mail01Icon, Navigation03Icon, StarIcon, Time04Icon, WhatsappIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
+import { type CreatorPages, CreatorLinks } from "@/components/restaurant/store/creator-links"
 import { useStoreFooter } from "@/components/restaurant/store/footer-gate"
 import { DishListSection } from "@/components/restaurant/store/dish-list"
 import { ShopReviewForm } from "@/components/restaurant/forms"
@@ -20,6 +21,8 @@ export type StoreInfo = {
   photos: string[]
   website: string
   instagram: string
+  /** An influencer's pages and follower counts; null for every other business. */
+  creator?: CreatorPages | null
   facebook: string
   /** WhatsApp number as 91XXXXXXXXXX, or empty. */
   whatsapp: string
@@ -54,7 +57,7 @@ function goTo(uid: string, id: string) {
 
 
 /** The categories of the home page: a chip bar that jumps to a section, and the sections of dishes. */
-export function StoreTabs({ dishes, categories, canOrder, underBar = false }: { dishes: StoreDish[]; categories: StoreCategory[]; canOrder: boolean; /** Another 3.25rem bar is pinned at the header line (the phone's sort / filter strip), so the chips pin below it. */ underBar?: boolean }) {
+export function StoreTabs({ dishes, categories, canOrder, underBar = false, compact = false }: { /** The phone home: a professional's services are short cards. */ compact?: boolean; dishes: StoreDish[]; categories: StoreCategory[]; canOrder: boolean; /** Another 3.25rem bar is pinned at the header line (the phone's sort / filter strip), so the chips pin below it. */ underBar?: boolean }) {
   const sections = categories.map((c) => ({ c, dishes: dishes.filter((d) => d.categoryId === c.id) })).filter((s) => s.dishes.length > 0)
   // The phone and the desktop home both mount this component (one is hidden by CSS), so element ids must be unique per copy.
   const uid = useId()
@@ -97,7 +100,7 @@ export function StoreTabs({ dishes, categories, canOrder, underBar = false }: { 
   return (
     <div>
         {sections.length > 1 ? (
-          <nav ref={nav} aria-label="Jump to a category" className={cn("sticky z-20 flex h-[3.25rem] items-center gap-5 md:gap-10 overflow-x-auto border-b border-border bg-background px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", underBar ? "top-[calc(var(--head-h,10rem)+3.25rem)]" : "top-[var(--head-h,10rem)]")}>
+          <nav ref={nav} aria-label="Jump to a category" className={cn("sticky z-20 flex h-[3.25rem] items-center gap-5 md:gap-10 overflow-x-auto border-b border-border bg-store px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", underBar ? "top-[calc(var(--head-h,10rem)+3.25rem)]" : "top-[var(--head-h,10rem)]")}>
             {sections.map((s) => (
               <button
                 key={s.c.id}
@@ -117,7 +120,7 @@ export function StoreTabs({ dishes, categories, canOrder, underBar = false }: { 
         {sections.map((s, i) => (
           <div key={s.c.id} id={`${uid}-cat-${s.c.id}`} className={underBar ? "scroll-mt-[calc(var(--head-h,10rem)+6.5rem)]" : "scroll-mt-[calc(var(--head-h,10rem)+3.25rem)]"}>
             {i > 0 ? <div aria-hidden className="mt-6 h-2 bg-muted" /> : null}
-            <DishListSection title={s.c.name} href={`/category/${s.c.slug}`} total={s.dishes.length} dishes={s.dishes.slice(0, 10)} canOrder={canOrder} />
+            <DishListSection title={s.c.name} href={`/category/${s.c.slug}`} total={s.dishes.length} dishes={s.dishes.slice(0, 10)} canOrder={canOrder} compact={compact} />
           </div>
         ))}
     </div>
@@ -228,7 +231,7 @@ export function StoreAbout({ info, rating }: { info: StoreInfo; rating?: { value
               Website
             </a>
           ) : null}
-          {info.instagram ? (
+          {info.instagram && !info.creator ? (
             <a href={info.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className={ACTION}>
               <HugeiconsIcon icon={InstagramIcon} strokeWidth={2} className="size-4.5" />
               Instagram
@@ -241,6 +244,8 @@ export function StoreAbout({ info, rating }: { info: StoreInfo; rating?: { value
             </a>
           ) : null}
         </div>
+
+        <CreatorLinks pages={info.creator ?? null} />
 
         {info.tagline || info.about ? (
           <div>

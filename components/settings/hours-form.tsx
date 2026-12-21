@@ -1,5 +1,6 @@
 "use client"
 
+import { ToggleChip } from "@/components/app/toggle-chip"
 import { useState, useTransition } from "react"
 import { toast } from "@/lib/toast"
 
@@ -46,8 +47,8 @@ export function HoursForm({
     })
 
   return (
-    <div className="grid max-w-lg gap-5">
-      <div className="flex flex-wrap gap-2">
+    <div className="grid form-grid gap-5">
+      <div className="form-wide flex flex-wrap gap-2">
         {HOURS_PRESETS.map((p) => (
           <Button
             key={p.label}
@@ -77,17 +78,9 @@ export function HoursForm({
           {DAYS.map((d) => {
             const on = Boolean(hours[d.key])
             return (
-              <Button
-                key={d.key}
-                type="button"
-                size="sm"
-                variant={on ? "default" : "outline"}
-                aria-pressed={on}
-                disabled={disabled}
-                onClick={() => setDay(d.key, !on)}
-              >
+              <ToggleChip key={d.key} on={on} disabled={disabled} onClick={() => setDay(d.key, !on)}>
                 {d.label}
-              </Button>
+              </ToggleChip>
             )
           })}
         </div>
@@ -112,14 +105,13 @@ export function HoursForm({
           />
         </div>
       </div>
-      <div>
-        <Button
-          onClick={submit}
-          disabled={disabled || pending || Object.keys(hours).length === 0}
-        >
-          {pending ? "Saving..." : "Save hours"}
-        </Button>
-      </div>
+      <Button
+        className="w-fit"
+        onClick={submit}
+        disabled={disabled || pending || Object.keys(hours).length === 0}
+      >
+        {pending ? "Saving..." : "Save hours"}
+      </Button>
     </div>
   )
 }

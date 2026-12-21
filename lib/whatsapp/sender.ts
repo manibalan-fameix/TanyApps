@@ -2,24 +2,25 @@
  * Sends queued order updates. Run every minute by the cron worker (lib/core/jobs/send-whatsapp.ts).
  * A row is claimed before it is sent and is never sent again unless Meta clearly said it did not take it.
  */
-import { and, asc, eq, lte, sql } from "drizzle-orm"
+import { and, asc, eq, isNull, lte, sql } from "drizzle-orm"
 
 import { countMetric } from "../core/metrics"
 import { safeErrorMessage } from "../core/safe-error"
 import { blindIndex } from "../crypto/blind-index"
 import { decrypt, encrypt } from "../crypto"
-import { notifications, orders, whatsappAccounts } from "../db/schema"
+import { appointments, notificationOptins, notifications, orders, whatsappAccounts, whatsappMessageTemplates } from "../db/schema"
 import { scopedDb, type ScopedDb } from "../db/scoped"
 import { whatsappSendingEnabled } from "./config"
 import { businessContact, dealersWithDueMessages, tidyMessages } from "./lookup"
 import { type SendResult, sendTemplate } from "./meta"
-import { hasConsent, sendingAccount } from "./queue"
-import { TEMPLATE_LANGUAGE, isUpdateKey, templateParameters, updateStillTrue } from "./updates"
+import { firstNameFor } from "./custom-templates"
+import { hasConsent, liveAccount, sendingAccount } from "./queue"
+import { TEMPLATE_LANGUAGE, isUpdateKey, kindOfOrder, templateFor, templateParameters, updateStillTrue } from "./updates"
 
 export const MAX_ATTEMPTS = 5
 const RETRY_MINUTES = [1, 2, 5, 15]
-const PER_BUSINESS = 5
-const PER_RUN = 20
+const PER_BUSINESS = 15
+const PER_RUN = 40
 /** No new send starts after this, so a run ends inside the cron call's 25 seconds even if the last send times out. */
 const BUDGET_MS = 12_000
 
@@ -34,8 +35,30 @@ export async function pauseAccount(db: ScopedDb, code: number | null): Promise<v
 type Row = typeof notifications.$inferSelect
 type Outcome = "sent" | "retry" | "failed" | "unknown" | "skipped" | "taken"
 
+/** A business's own approved template, sent to a customer who agreed (lib/whatsapp/custom-templates.ts). */
+async function prepareCustom(db: ScopedDb, row: Row, now: Date) {
+  const account = await liveAccount(db)
+  if (!account) return { skip: "sending_off" } as const
+  if (row.expiresAt && row.expiresAt <= now) return { skip: "expired" } as const
+  const templateId = typeof row.payload.templateId === "string" ? row.payload.templateId : ""
+  const [template] = templateId ? await db.whatsappMessageTemplates.select(eq(whatsappMessageTemplates.id, templateId), { limit: 1 }) : []
+  if (!template || template.status !== "approved") return { skip: "template_not_approved" } as const
+  // Meta may have moved it to marketing since it was queued: then it needs the offers consent.
+  const [optin] = await db.notificationOptins.select(and(eq(notificationOptins.recipientHash, row.recipientHash), eq(notificationOptins.channel, "whatsapp"), isNull(notificationOptins.revokedAt))!, { limit: 1 })
+  if (!optin || (template.category === "marketing" && !optin.offersAt)) return { skip: "no_consent" } as const
+  const values = Array.isArray(row.payload.values) ? (row.payload.values as { source?: unknown; text?: unknown }[]) : []
+  const name = values.some((v) => v.source === "name") ? await firstNameFor(db, row.recipientHash) : ""
+  return {
+    phoneNumberId: account.phoneNumberId!,
+    token: decrypt(account.tokenEnc!, db.dealerId),
+    to: decrypt(row.recipientEnc, db.dealerId),
+    template: { name: template.name, language: template.language, parameters: values.map((v) => (v.source === "name" ? name : String(v.text ?? "").slice(0, 60))) },
+  } as const
+}
+
 /** Checks everything again at the moment of sending, and returns what to send or why not. */
 async function prepare(db: ScopedDb, row: Row, now: Date) {
+  if (row.template.startsWith("custom:")) return prepareCustom(db, row, now)
   const account = await sendingAccount(db)
   if (!account) return { skip: "sending_off" } as const
   if (!isUpdateKey(row.template) || account.disabledUpdates.includes(row.template)) return { skip: "update_off" } as const
@@ -47,13 +70,18 @@ async function prepare(db: ScopedDb, row: Row, now: Date) {
   if (!order || !updateStillTrue(update, order.status)) return { skip: "order_changed" } as const
   const [template] = (await db.whatsappTemplates.select()).filter((t) => t.updateKey === update && t.language === TEMPLATE_LANGUAGE)
   // A template Meta has moved to marketing is billed and ruled differently: not an order update any more.
-  if (!template || template.status !== "approved" || template.category !== "utility") return { skip: "template_not_approved" } as const
+  const kind = kindOfOrder(order.fulfilment)
+  // The wording must be the one for this kind of order, or its values would land in the wrong places.
+  if (!template || template.name !== templateFor(kind, update).name || template.status !== "approved" || template.category !== "utility") return { skip: "template_not_approved" } as const
+  // Read now, so a booking that was moved gives its new time.
+  const [visit] = kind === "visit" && update === "confirmed" ? await db.appointments.select(eq(appointments.orderId, order.id), { limit: 1 }) : []
+  if (kind === "visit" && update === "confirmed" && !visit) return { skip: "order_changed" } as const
   const business = await businessContact(db.dealerId)
   return {
     phoneNumberId: account.phoneNumberId!,
     token: decrypt(account.tokenEnc!, db.dealerId),
     to: decrypt(row.recipientEnc, db.dealerId),
-    template: { name: template.name, language: template.language, parameters: templateParameters(update, order, business?.name ?? "") },
+    template: { name: template.name, language: template.language, parameters: templateParameters(update, order, business?.name ?? "", visit?.startsAt ?? null) },
   } as const
 }
 
@@ -122,7 +150,7 @@ export async function sendDueUpdates(now = new Date(), clock: () => number = Dat
         counts[outcome] = (counts[outcome] ?? 0) + 1
         total++
         // An account-wide refusal paused the business: leave its other messages queued.
-        if (outcome === "failed" && !(await sendingAccount(db))) break
+        if (outcome === "failed" && !(await liveAccount(db))) break
       }
     } catch (error) {
       console.error(`whatsapp sending failed for one business: ${safeErrorMessage(error)}`)

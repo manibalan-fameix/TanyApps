@@ -3,6 +3,7 @@ import { BackButton } from "@/components/restaurant/store/back-button"
 import { CartPage } from "@/components/restaurant/store/cart-page"
 import { currentCustomer } from "@/lib/core/login/customer"
 import { restaurantPage } from "@/lib/restaurant/page-data"
+import { pricesIncludeGst } from "@/lib/verticals"
 
 export async function generateMetadata() {
   return { title: (await getStoreT())("Cart") }
@@ -26,7 +27,7 @@ export default async function Cart({ params }: { params: Promise<{ dealer: strin
           freeAbove={store.settings.freeDeliveryAbove}
           deliveryFee={store.settings.deliveryFee}
           gstPercent={store.settings.gstPercent}
-          gstIncluded={dealer.industry === "retail"}
+          gstIncluded={pricesIncludeGst(dealer.industry)}
           signedIn={signedIn}
         />
       </div>

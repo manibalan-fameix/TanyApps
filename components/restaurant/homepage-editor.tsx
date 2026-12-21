@@ -1,5 +1,6 @@
 "use client"
 
+import { DataTableSearch } from "@/components/data-table/data-table-search"
 import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon, ComputerIcon, DragDropVerticalIcon, SmartPhone01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Reorder, useDragControls } from "motion/react"
@@ -9,6 +10,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react"
 
 import { CategoryIcon } from "@/components/restaurant/category-icon"
 import { PREVIEW_DRAFT, PREVIEW_READY } from "@/components/restaurant/store/preview-home"
+import { usePhone } from "@/components/app/phone"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -37,7 +39,7 @@ const DESKTOP_WIDTH = 1280
 const PHONE_WIDTH = 390
 
 /** Edits the store's home page, section by section in the order customers see them, beside a live preview of the real page. */
-export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, categories, products }: { initial: Homepage; owner: boolean; itemsNoun: string; bannersShowing: number; categories: Category[]; products: Product[] }) {
+export function HomepageEditor({ initial, owner, visits = false, itemsNoun, bannersShowing, categories, products }: { initial: Homepage; owner: boolean; /** A professional who visits customers: nothing is delivered. */ visits?: boolean; itemsNoun: string; bannersShowing: number; categories: Category[]; products: Product[] }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [saved, setSaved] = useState(initial)
@@ -146,11 +148,11 @@ export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, cate
   }
 
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-[25rem_minmax(0,1fr)]">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[25rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-3">
-        {owner ? null : <p className="text-sm text-muted-foreground">Only the owner can change the home page.</p>}
+        {owner ? null : <p className="text-sm text-muted-foreground">Only the owner or a manager can change the home page.</p>}
         <div className="card-surface p-3 text-sm">
-          <p className="font-medium">Header and delivery bar</p>
+          <p className="font-medium">{visits ? "Header" : "Header and delivery bar"}</p>
           <p className="mt-1 text-muted-foreground">
             Always at the top.{" "}
             <Link href="/settings/business" className={LINK}>
@@ -162,7 +164,7 @@ export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, cate
             </Link>
             {" · "}
             <Link href="/settings/ordering" className={LINK}>
-              Delivery and pickup
+              {visits ? "Payments and charges" : "Delivery and pickup"}
             </Link>
           </p>
         </div>
@@ -187,7 +189,7 @@ export function HomepageEditor({ initial, owner, itemsNoun, bannersShowing, cate
         </Reorder.Group>
 
         {owner ? (
-          <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t bg-(--backend-canvas) py-3">
+          <div className="sticky bottom-0 z-10 max-md:bottom-[calc(4rem+var(--safe-area-inset-bottom))] flex flex-wrap items-center gap-2 border-t bg-(--backend-canvas) py-3">
             <Button disabled={!dirty || pending} onClick={save}>
               {pending ? "Saving..." : "Save changes"}
             </Button>
@@ -300,7 +302,7 @@ function ProductChooser({ products, chosen, automatic, disabled, onChange }: { p
               {selected.length} of {MAX_ROW_PRODUCTS} chosen. The phone shows the first 8.
             </DialogDescription>
           </DialogHeader>
-          <Input type="search" aria-label="Search products" placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <DataTableSearch value={search} onChange={setSearch} placeholder="Search products..." className="sm:w-full" />
           <ul className="max-h-72 divide-y overflow-y-auto rounded-md border">
             {found.length === 0 ? <li className="p-3 text-sm text-muted-foreground">No products match.</li> : null}
             {found.map((p) => {
@@ -334,7 +336,7 @@ function Thumb({ product }: { product: Product }) {
 
 /** The real home page in a frame, at a desktop or phone width and scaled to fit, fed with the layout being edited. */
 function Preview({ draft }: { draft: Homepage }) {
-  const [device, setDevice] = useState<"desktop" | "phone">("desktop")
+  const [device, setDevice] = useState<"desktop" | "phone">(usePhone() ? "phone" : "desktop")
   const [width, setWidth] = useState(0)
   const box = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)

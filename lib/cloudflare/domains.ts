@@ -1,4 +1,4 @@
-import { getRootDomain } from "../env"
+import { getRootDomain, isLocalRoot } from "../env"
 
 export type MapResult = { ok: true } | { ok: false; skipped?: boolean; reason: string }
 
@@ -19,7 +19,7 @@ export async function mapDealerSubdomain(slug: string): Promise<MapResult> {
   const token = process.env.CLOUDFLARE_API_TOKEN?.trim()
   const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID ?? process.env.R2_ACCOUNT_ID)?.trim()
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim()
-  if (!root || root.startsWith("localhost") || root.includes(".localhost")) return { ok: false, skipped: true, reason: "local root domain" }
+  if (!root || isLocalRoot(root)) return { ok: false, skipped: true, reason: "local root domain" }
   if (!token || !accountId || !zoneId) return { ok: false, skipped: true, reason: "Cloudflare API is not configured" }
   const worker = workerName()
   if (!worker) return { ok: false, skipped: true, reason: "WORKER_NAME is not set" }
