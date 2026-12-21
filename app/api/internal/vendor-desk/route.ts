@@ -26,7 +26,8 @@ const request = z.discriminatedUnion("action", [
  *   POST /api/internal/vendor-desk   { action: "pay", phone, dealerId, plan, cycle }    → VendorPayLink
  */
 export async function POST(req: Request) {
-  const secret = process.env.MESSAGING_SERVICE_SECRET
+  // Its own key, not MESSAGING_SERVICE_SECRET: that one also signs Super Admin sessions on the WhatsApp service.
+  const secret = process.env.VENDOR_DESK_SECRET
   if (!secret || secret.length < 32) return json({ error: "not_configured" }, 503)
   const body = await req.text()
   if (body.length > 2_000) return json({ error: "too_large" }, 413)
