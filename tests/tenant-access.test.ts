@@ -55,7 +55,8 @@ const RAW_CLIENT_USERS: Record<string, Mode> = {
   "lib/tenant/settings.ts": "tenant-root",
   "lib/tenant/team.ts": "tenant-root",
   "lib/tenant/user-phone.ts": "tenant-root",
-  "lib/core/jobs/reconcile-subscriptions.ts": "tenant-root", // reads only the dealers rows that carry a subscription; every write goes through applySubscription
+  "lib/tenant/vendor-by-phone.ts": "identity", // Tany's own WhatsApp number: finds the businesses a verified sender number belongs to (signed service request only); counts are read through scopedDb
+  "lib/core/jobs/reconcile-subscriptions.ts": "tenant-root", // reads only the dealers rows that carry a subscription, and which businesses were sent a WhatsApp payment link (audit_log ids only); every write goes through applySubscription
   "lib/restaurant/admin-actions.ts": "tenant-root", // writes only the signed-in business's own dealers row, id from the session
   "lib/cars/publish.ts": "tenant-root", // reads the business's plan row and opens the publish transaction
   // provider lookup: a Razorpay order/payment id identifies the row, then the tenant is known and all later work is scoped
@@ -135,7 +136,7 @@ describe("scheduled and webhook code resolves a tenant before acting", () => {
 // ---------- entry points ----------
 
 /** Anything that proves who is calling, or which business a request is for, or that the caller is trusted infrastructure. */
-const GUARD = /(getDealerContext|industrySession|requireIndustry|tenantContext|tenantFrom|requireSuperAdmin|superAdminActor|currentCustomer|customerFromToken|readRiderSession|currentRider|\bauth\(\)|secretsMatch|verifyWebhookSignature|verifyTicket|signTicket|resolveLoginHost|\bowner\(\)|ownerDealerId|\bopen\(|\bdealer\(\)|\brestaurant\(\)|\bwho\(\)|\bcars?\(\)|\bsession\(\)|\basOwner\(|\bctx\(\)|getBusiness|requireOwner|prepare\(|prepareManual\(|apiCaller\(|connectionForWebhook\()/
+const GUARD = /(getDealerContext|industrySession|requireIndustry|tenantContext|tenantFrom|requireSuperAdmin|superAdminActor|currentCustomer|customerFromToken|readRiderSession|currentRider|\bauth\(\)|secretsMatch|verifyWebhookSignature|verifyTicket|signTicket|resolveLoginHost|\bowner\(\)|ownerDealerId|\bopen\(|\bdealer\(\)|\brestaurant\(\)|\bwho\(\)|\bcars?\(\)|\bsession\(\)|\basOwner\(|\bctx\(\)|getBusiness|requireOwner|prepare\(|prepareManual\(|apiCaller\(|connectionForWebhook\(|verifyVendorDeskToken\()/
 
 describe("route handlers", () => {
   /** Route handlers that are intentionally reachable without a session, with the control that bounds them. */

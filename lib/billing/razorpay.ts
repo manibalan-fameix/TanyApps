@@ -82,11 +82,11 @@ export async function createSubscription(input: {
   plan: SellablePlanKey
   cycle: BillingCycle
   startAt?: number
-}): Promise<{ subscriptionId: string; keyId: string } | null> {
+}): Promise<{ subscriptionId: string; keyId: string; shortUrl: string | null } | null> {
   const creds = razorpayCredentials()
   if (!creds) return null
   const planId = await ensurePlan(creds, input.industry, input.plan, input.cycle)
-  const sub = await call<{ id: string }>(creds, "/subscriptions", {
+  const sub = await call<{ id: string; short_url?: string }>(creds, "/subscriptions", {
     method: "POST",
     body: {
       plan_id: planId,
@@ -97,7 +97,9 @@ export async function createSubscription(input: {
       notes: { dealer_id: input.dealerId, plan: input.plan, cycle: input.cycle },
     },
   })
-  return { subscriptionId: sub.id, keyId: creds.keyId }
+  // Razorpay's own page to authorise the payment method, used where Checkout cannot open (a link sent on WhatsApp).
+  const shortUrl = typeof sub.short_url === "string" && sub.short_url.startsWith("https://") ? sub.short_url : null
+  return { subscriptionId: sub.id, keyId: creds.keyId, shortUrl }
 }
 
 /** Free trial: the first charge is after `TRIAL_DAYS`. */
