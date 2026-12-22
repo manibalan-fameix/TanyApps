@@ -74,7 +74,7 @@ export function ShowroomHeader({ data }: { data: ShowroomHeaderData }) {
   return (
     <>
       {/* The wrapper ignores the pointer so only the header and strip catch clicks. */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-40">
+      <div className="pointer-events-none fixed inset-x-0 top-[var(--demo-top,0px)] z-40">
         <header className="pointer-events-auto relative z-10 rounded-b-3xl border-x border-b border-foreground/10 bg-background shadow-sm">
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 md:h-20 md:gap-3">
             <Link href="/" aria-label={`${data.name} home`} className="flex min-w-0 shrink items-center gap-2.5 md:mr-1 md:shrink-0 lg:mr-6">

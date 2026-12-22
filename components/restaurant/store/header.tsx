@@ -47,7 +47,7 @@ export function StoreHeader() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur md:hidden">
+      <header className="fixed inset-x-0 top-[var(--demo-top,0px)] z-50 flex h-14 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur md:hidden">
         {back ? (
           <button
             type="button"
