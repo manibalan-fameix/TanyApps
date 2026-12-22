@@ -181,7 +181,8 @@ export function StoreAbout({ info, rating }: { info: StoreInfo; rating?: { value
   }, [info.schedule])
 
   const hasHours = WEEK.some((d) => info.schedule?.[d.key])
-  const map = info.coords ? `https://www.openstreetmap.org/export/embed.html?bbox=${info.coords.lng - 0.006}%2C${info.coords.lat - 0.004}%2C${info.coords.lng + 0.006}%2C${info.coords.lat + 0.004}&layer=mapnik&marker=${info.coords.lat}%2C${info.coords.lng}` : null
+  // Google's keyless embed: a pin on the shop's spot, with no API key or billing. The CSP already allows www.google.com frames.
+  const map = info.coords ? `https://www.google.com/maps?q=${info.coords.lat},${info.coords.lng}&z=16&hl=en&output=embed` : null
   const hostOf = (u: string) => u.replace(/^https?:\/\//, "").replace(/\/$/, "")
 
   return (

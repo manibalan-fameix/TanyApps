@@ -1,5 +1,7 @@
 "use client"
 
+import { useStoreTerms } from "@/components/restaurant/store/terms-context"
+
 import { useT } from "@/components/i18n/i18n-provider"
 import { msg } from "@/lib/i18n/translate"
 import Link from "next/link"
@@ -37,8 +39,9 @@ export function StoreBottomNav({ monthly = false, languages = [] }: { monthly?: 
   const t = useT()
   const pathname = useStorePathname()
   const cart = useCart()
-  // Checkout and table booking have their own pinned bar at the bottom, so the tab bar steps aside there.
-  if (pathname.startsWith("/checkout") || pathname === "/cart" || pathname === "/book-table") return null
+  const { fashion } = useStoreTerms()
+  // Checkout, table booking and a clothing piece have their own pinned bar at the bottom, so the tab bar steps aside there.
+  if (pathname.startsWith("/checkout") || pathname === "/cart" || pathname === "/book-table" || (fashion && pathname.startsWith("/dish/"))) return null
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[var(--safe-area-inset-bottom)] backdrop-blur md:hidden"

@@ -95,8 +95,8 @@ function ProductDetails({ dish, canOrder, category, variant = "page" }: DetailsP
 
         {dish.portions.length > 0 ? (
           <div className={cn("grid gap-3 rounded-2xl border border-border bg-card p-4", modal ? "mt-4 md:mt-6" : "mt-6")}>
-            <Eyebrow>{t(terms.visits ? msg("Options") : msg("Portion"))}</Eyebrow>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t(terms.visits ? msg("Options") : msg("Portion"))}>
+            <Eyebrow>{t(terms.visits ? msg("Options") : terms.units.length ? msg("Size") : msg("Portion"))}</Eyebrow>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t(terms.visits ? msg("Options") : terms.units.length ? msg("Size") : msg("Portion"))}>
               {dish.portions.map((p) => (
                 <button
                   key={p.label}

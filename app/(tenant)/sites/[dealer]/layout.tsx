@@ -86,6 +86,7 @@ export default async function TenantLayout({
     )
   }
 
+  const t = await getStoreT()
   return (
     <div
       data-tenant={dealer.slug}
@@ -94,6 +95,12 @@ export default async function TenantLayout({
       style={themeToCssVars(dealer.theme) as CSSProperties}
       className="flex min-h-svh flex-col bg-store text-foreground"
     >
+      {/* A sample shop made to show a business what Tany would look like for them. Switched on by hand in its profile data. */}
+      {dealer.profile?.demo === true ? (
+        <p role="note" className="bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
+          {t("Demo prepared by Tany. No real payments are taken.")}
+        </p>
+      ) : null}
       <div className="flex-1">
         {choosing ? (
           children

@@ -19,6 +19,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { ImageUpload } from "@/components/restaurant/image-upload"
+import { FashionFields } from "@/components/restaurant/fashion-fields"
 import { ServiceGuideFields } from "@/components/restaurant/service-guide-fields"
 import { ServicePhotos } from "@/components/restaurant/service-photos"
 import { Input } from "@/components/ui/input"
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { MAX_PHOTOS, MAX_PORTIONS, type MenuItemDraft } from "@/lib/restaurant/menu"
+import { hasFashion, readFashion } from "@/lib/restaurant/fashion"
 import { type GuideSource, guideDraft, guideFrom } from "@/lib/restaurant/service-guide"
 import { PopupFooter } from "@/components/restaurant/popup"
 import { DEFAULT_SERVICE_MINUTES, durationLabel } from "@/lib/experts/settings"
@@ -78,6 +80,9 @@ export function MenuItemForm({
   // A service has several photos, the cover first; other shops have the one photo above.
   const [photos, setPhotos] = useState(() => [initial?.imageUrl ?? "", ...(initial?.photos ?? [])].filter(Boolean))
   const [guide, setGuide] = useState(() => guideDraft(initial?.guide))
+  const [fashion, setFashion] = useState(() => readFashion(initial?.fashion))
+  // A service and a clothing piece have several photos, the cover first; other shops have one photo.
+  const manyPhotos = t.visits || t.fashion
   const [isVeg, setIsVeg] = useState(initial?.isVeg ?? true)
   const [isAvailable, setIsAvailable] = useState(initial?.isAvailable ?? true)
   const [isFeatured, setIsFeatured] = useState(initial?.isFeatured ?? false)
@@ -96,11 +101,13 @@ export function MenuItemForm({
     price: Number(price),
     compareAtPrice: compareAt ? Number(compareAt) : null,
     portions: portions.map((p) => ({ label: p.label, price: Number(p.price) })),
-    imageUrl: t.visits ? (photos[0] ?? "") : imageUrl,
+    imageUrl: manyPhotos ? (photos[0] ?? "") : imageUrl,
     isVeg,
     isAvailable,
     isFeatured,
     ...(t.visits ? { durationMinutes: t.online ? initial?.durationMinutes : Number(minutes), photos: photos.slice(1), guide: guideFrom(guide) } : {}),
+    // Clothing facts are saved once something is filled in, or to clear what an earlier save kept.
+    ...(t.fashion ? { photos: photos.slice(1), ...(hasFashion(fashion) || initial?.fashion ? { fashion: { ...fashion, specs: fashion.specs.filter((s) => s.label.trim() || s.value.trim()) } } : {}) } : {}),
   })
 
   function submit() {
@@ -275,10 +282,10 @@ export function MenuItemForm({
         {errors.portions ? <FieldError>{errors.portions}</FieldError> : null}
       </Field>
 
-      {t.visits ? (
+      {manyPhotos ? (
         <Field className="form-wide" data-invalid={Boolean(errors.imageUrl || errors.photos)}>
           <FieldLabel>Photos (optional)</FieldLabel>
-          <FieldDescription>Add up to {MAX_PHOTOS}. The cover shows first, and customers swipe to see the rest.</FieldDescription>
+          <FieldDescription>Add up to {MAX_PHOTOS}. The cover shows first, and customers swipe to see the rest.{t.fashion ? " Show the front, the back and a close-up of the fabric." : ""}</FieldDescription>
           <ServicePhotos value={photos} onChange={setPhotos} />
           {errors.imageUrl || errors.photos ? <FieldError>{errors.imageUrl || errors.photos}</FieldError> : null}
         </Field>
@@ -290,6 +297,8 @@ export function MenuItemForm({
         {errors.imageUrl ? <FieldError>{errors.imageUrl}</FieldError> : null}
       </Field>
       )}
+
+      {t.fashion ? <FashionFields value={fashion} onChange={setFashion} sizes={portions.map((p) => p.label)} error={errors.fashion} /> : null}
 
       {t.visits ? <ServiceGuideFields online={t.online} value={guide} onChange={setGuide} error={errors.guide} sources={guideSources} /> : null}
 
