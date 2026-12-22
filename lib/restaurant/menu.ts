@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { fashionSchema } from "./fashion"
+
 import { MAX_SERVICE_MINUTES } from "../experts/settings"
 import { catalogueLimit, type PlanKey } from "../plans"
 
@@ -54,6 +56,8 @@ export const menuItemSchema = z.object({
   photos: z.array(z.string().trim().min(1).max(500)).max(MAX_PHOTOS - 1, `Add at most ${MAX_PHOTOS} photos.`).optional(),
   /** What the details page says (TanyExpert). Left out: unchanged. */
   guide: serviceGuideSchema.optional(),
+  /** Clothing shops: colour, style code, size chart, fit, material and specifications. Left out: unchanged. */
+  fashion: fashionSchema.optional(),
 })
 export type MenuItemInput = z.infer<typeof menuItemSchema>
 export type MenuItemDraft = z.input<typeof menuItemSchema>

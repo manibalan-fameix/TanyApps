@@ -1,6 +1,8 @@
 import type { ServiceGuide } from "../db/schema/menu.ts"
 import { msg } from "../i18n/translate.ts"
 
+import type { FashionDraft } from "./fashion"
+
 export type StoreDish = {
   id: string
   name: string
@@ -16,7 +18,9 @@ export type StoreDish = {
   categoryName: string
   /** From approved reviews of orders with this item. Loaded for services only; null when nobody has reviewed it yet. */
   rating?: { value: number; count: number } | null
-  details: { brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number; photos?: string[]; guide?: ServiceGuide }
+  details: { sku?: string; brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number; photos?: string[]; guide?: ServiceGuide; fashion?: FashionDraft }
+  /** Units left when only a few are (clothing shops show "Only 3 left"). Null when stock is not counted or there are plenty. */
+  fewLeft?: number | null
 }
 
 export type StoreCategory = { id: string; name: string; slug: string; count: number }

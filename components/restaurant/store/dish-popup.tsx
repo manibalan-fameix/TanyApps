@@ -42,10 +42,11 @@ export function DishPopupProvider({ dishes, categories, canOrder, themeVars, chi
   const category = dish ? (categories.find((c) => c.id === dish.categoryId) ?? null) : null
 
   const open = useCallback((next: string) => {
-    if (!dishes.some(dish => dish.id === next)) return false
+    // A clothing shop's piece has a full page of its own (photos, sizes, size chart, reviews), like the big fashion sites.
+    if (terms.fashion || !dishes.some(dish => dish.id === next)) return false
     setState({ id: next, path: pathname })
     return true
-  }, [pathname, dishes])
+  }, [pathname, dishes, terms.fashion])
   const value = useMemo(() => ({ open }), [open])
   const onOpenChange = (o: boolean) => {
     if (!o) setState(null)

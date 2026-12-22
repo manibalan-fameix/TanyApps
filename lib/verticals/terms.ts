@@ -32,6 +32,8 @@ export type StoreTerms = {
   visits: boolean
   /** Bookings are done online (an influencer): `visits` is also true, but there is no address, time or calendar. */
   online: boolean
+  /** A clothing shop: products have a fashion page with colours, size chart and specifications, and open as a full page. */
+  fashion: boolean
   /** What the monthly subscription is called: a restaurant does not sell groceries. */
   monthlyTitle: string
   /** Sample name and description for the add form. */
@@ -71,6 +73,7 @@ const RESTAURANT_TERMS: StoreTerms = {
   tableBookings: true,
   visits: false,
   online: false,
+  fashion: false,
   monthlyTitle: "Monthly orders",
   itemPlaceholder: "Chicken Biryani",
   descriptionPlaceholder: "Slow-cooked with freshly ground spices.",
@@ -93,6 +96,7 @@ export function storeTerms(industry: IndustryKey | string | null | undefined, bu
       tableBookings: false,
       visits: true,
       online: e.online === true,
+      fashion: false,
       monthlyTitle: "Monthly visits",
       itemPlaceholder: e.previewItems[0]?.name ?? "Service name",
       descriptionPlaceholder: e.online ? "30-second reel with your product." : "What is included, what you bring, and what the customer should keep ready.",
@@ -114,6 +118,7 @@ export function storeTerms(industry: IndustryKey | string | null | undefined, bu
     tableBookings: false,
     visits: false,
     online: false,
+    fashion: t.key === "textile",
     monthlyTitle: "Monthly groceries",
     itemPlaceholder: t.previewItems[0]?.name ?? "Product name",
     descriptionPlaceholder: "Brand, size, material or anything a customer should know.",

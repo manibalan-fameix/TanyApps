@@ -8,6 +8,7 @@ import { banners, coupons, deliveryZones, menuCategories, menuItems, reviews } f
 import { scopedDb } from "../db/scoped"
 import type { DealerProfile } from "../tenant/dealer"
 import { takesVisits, worksOnline } from "../verticals"
+import { storeTerms } from "../verticals/terms"
 import { MAX_BANNERS, type StoreBanner, readTone } from "./banners"
 import { readHomepage } from "./homepage"
 import { readProfile } from "./profile"
@@ -35,7 +36,7 @@ export const loadStorefront = cache(async (dealer: DealerProfile) => {
     db.coupons.select(eq(coupons.isActive, true), { orderBy: [desc(coupons.createdAt)], limit: 12 }),
     db.deliveryZones.count(eq(deliveryZones.isActive, true)),
     getBrandRazorpayKeyId(dealer.id),
-    takesVisits(dealer.industry) ? db.itemRatings() : null,
+    takesVisits(dealer.industry) || storeTerms(dealer.industry, dealer.businessType).fashion ? db.itemRatings() : null,
   ])
   const now = Date.now()
   const online = worksOnline(dealer.industry, dealer.businessType)
@@ -54,6 +55,7 @@ export const loadStorefront = cache(async (dealer: DealerProfile) => {
     details: online ? { ...i.details, durationMinutes: undefined } : (i.details ?? {}),
     isAvailable: i.isAvailable,
     isFeatured: i.isFeatured,
+    fewLeft: i.stockQuantity !== null && i.stockQuantity > 0 && i.stockQuantity <= 5 ? i.stockQuantity : null,
     ...(ratings ? { rating: ratings.get(i.id) ?? null } : {}),
     categoryId: i.categoryId && name.has(i.categoryId) ? i.categoryId : null,
     categoryName: (i.categoryId && name.get(i.categoryId)) || "",

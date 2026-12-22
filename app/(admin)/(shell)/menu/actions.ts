@@ -95,7 +95,7 @@ export async function updateMenuItem(id: string, draft: unknown): Promise<Result
   if (!ownPhotos(d.id, parsed.data, current)) return { ok: false, error: "Upload the photo again.", fieldErrors: { imageUrl: "Upload the photo again." } }
   const details = detailsFrom(parsed.data)
   await scopedDb(d.id).menuItems.update(
-    // Only the time, the extra photos and the guide change inside the details; the other facts stay.
+    // Only the time, the extra photos, the guide and the clothing facts change inside the details; the other facts stay.
     { ...toRow(parsed.data), ...(Object.keys(details).length ? { details: sql`${menuItems.details} || ${JSON.stringify(details)}::jsonb` as unknown as typeof details } : {}) },
     eq(menuItems.id, id),
   )
@@ -266,7 +266,7 @@ function ownPhotos(dealerId: string, data: z.infer<typeof menuItemSchema>, curre
 
 /** The facts this form edits that live in the details column; those left out of the form are not touched. */
 function detailsFrom(data: z.infer<typeof menuItemSchema>) {
-  return { ...(data.durationMinutes ? { durationMinutes: data.durationMinutes } : {}), ...(data.photos ? { photos: data.photos } : {}), ...(data.guide ? { guide: data.guide } : {}) }
+  return { ...(data.durationMinutes ? { durationMinutes: data.durationMinutes } : {}), ...(data.photos ? { photos: data.photos } : {}), ...(data.guide ? { guide: data.guide } : {}), ...(data.fashion ? { fashion: data.fashion } : {}) }
 }
 
 function toRow(data: z.infer<typeof menuItemSchema>) {

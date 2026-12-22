@@ -22,7 +22,7 @@ async function upload(file: File): Promise<string> {
   return target.publicUrl
 }
 
-/** Several photos for one service. The first is the cover; customers swipe through the rest. Nothing is kept until the form is saved. */
+/** Several photos for one service or clothing piece. The first is the cover; customers swipe through the rest. Nothing is kept until the form is saved. */
 export function ServicePhotos({ value, onChange }: { value: string[]; onChange: Dispatch<SetStateAction<string[]>> }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -34,7 +34,7 @@ export function ServicePhotos({ value, onChange }: { value: string[]; onChange: 
       if (list?.length) toast.error("Choose image files.")
       return
     }
-    if (images.length > room) toast.warning(`A service can have ${MAX_PHOTOS} photos. The rest were left out.`)
+    if (images.length > room) toast.warning(`You can add ${MAX_PHOTOS} photos. The rest were left out.`)
     setBusy(true)
     let failed = 0
     let problem = ""

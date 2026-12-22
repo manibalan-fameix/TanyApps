@@ -70,6 +70,7 @@ export default async function MenuPage() {
       ...(i.details?.durationMinutes ? { durationMinutes: i.details.durationMinutes } : {}),
       photos: i.details?.photos ?? [],
       guide: i.details?.guide,
+      fashion: i.details?.fashion,
     },
   }))
   const low = t.visits ? 0 : items.filter((i) => ["low", "out"].includes(stockState(i.stockQuantity, i.isAvailable))).length

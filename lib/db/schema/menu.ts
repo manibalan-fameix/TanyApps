@@ -46,6 +46,8 @@ export type MenuItemDetails = {
   guide?: ServiceGuide
   /** Added from the shop's billing software without a selling price: kept hidden, and published by the sync once it has one. */
   awaitingPrice?: boolean
+  /** Clothing shops: colour, other colours of the style, size chart, fit, material and specifications (lib/restaurant/fashion.ts). */
+  fashion?: import("../../restaurant/fashion.ts").FashionDraft
 }
 
 export type MenuPortion = { label: string; price: number }
