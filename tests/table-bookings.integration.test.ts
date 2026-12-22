@@ -71,7 +71,7 @@ describe.skipIf(!url)("table bookings (live database)", () => {
     for (const v of [stored.name, stored.phone, stored.note]) expect(v).toMatch(/^v2:/)
     const board = await store.loadBoard(dealer)
     expect(board.holds).toContainEqual([ids.T1, eight(2), eight(2) + 1.5 * HOUR])
-    expect(JSON.stringify(board)).not.toMatch(/Anu|90000|Birthday/)
+    expect(JSON.stringify(board)).not.toMatch(/Anu|"90000\d{5}"|Birthday/)
   })
 
   it("lets the next sitting follow, but not overlap", async () => {

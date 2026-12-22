@@ -129,7 +129,7 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
     expect(calls.some((c) => c.endsWith("/subscribed_apps"))).toBe(false)
   })
 
-  it("connects: stores the token encrypted, submits the five messages, and leaves sending off until Meta approves", async () => {
+  it("connects: stores the token encrypted, submits the five messages and the sign-in code, and leaves sending off until Meta approves", async () => {
     await connect.connectWhatsApp(A.id, { code: "signup-code-123", wabaId: A.waba, phoneNumberId: A.phone })
     const row = await account(A)
     expect(row).toMatchObject({ status: "connected", wabaId: A.waba, phoneNumberId: A.phone, updatesEnabled: false })
@@ -140,7 +140,7 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
     expect(pins[0]).toMatch(/^\d{6}$/)
     expect(calls.indexOf(`POST ${A.phone}/register`)).toBeLessThan(calls.indexOf(`POST ${A.waba}/subscribed_apps`))
     const templates = await scopedDb(A.id).whatsappTemplates.select()
-    expect(templates.map((t) => t.status)).toEqual(Array(5).fill("pending"))
+    expect(templates.map((t) => t.status)).toEqual(Array(6).fill("pending"))
     await expect(connect.setUpdatesEnabled(A.id, true)).rejects.toThrow(/not approved/)
   })
 
@@ -382,13 +382,12 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
     expect((await optins(A.id)).find((o) => o.recipientHash === phoneHash(one.e164))?.revokedAt).toBeNull()
   })
 
-  it("answers another message once a day, with the shop's phone number, and stores none of the text", async () => {
+  it("leaves another message for the shop to answer from Chats, sends nothing, and keeps the text out of the outbox", async () => {
     const from = `91${randomPhone()}`
     const hello = () => hooks.handleWhatsAppEvents(messages({ messages: [{ from, type: "text", text: { body: "my secret question" }, timestamp: String(Math.floor(Date.now() / 1000)) }] }))
     await hello()
     await hello()
-    expect(sent).toHaveLength(1)
-    expect(sent[0].body.text?.body).toContain("+919811111111")
+    expect(sent).toHaveLength(0)
     expect(JSON.stringify(await outbox())).not.toContain("secret question")
   })
 
@@ -444,7 +443,7 @@ describe.skipIf(!url)("WhatsApp order updates (live database, simulated Meta)", 
       await connect.connectWhatsApp(C.id, { code: "signup-code-123" })
       expect(pins).toEqual([])
       const db = scopedDb(C.id)
-      expect((await db.whatsappTemplates.select()).map((t) => t.name).sort()).toEqual(["tany_booking_cancelled", "tany_booking_completed", "tany_booking_confirmed", "tany_booking_on_the_way"])
+      expect((await db.whatsappTemplates.select()).map((t) => t.name).sort()).toEqual(["tany_booking_cancelled", "tany_booking_completed", "tany_booking_confirmed", "tany_booking_on_the_way", "tany_sign_in_code"])
       await db.whatsappTemplates.update({ status: "approved" }, eq(s.whatsappTemplates.language, "en"))
       await connect.setUpdatesEnabled(C.id, true)
 

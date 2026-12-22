@@ -104,12 +104,11 @@ describe.skipIf(!url)("WhatsApp bot and own templates (live database, simulated 
   const tap = (from: string, id: string, title = id) => incoming(from, { type: "interactive", interactive: { type: "list_reply", list_reply: { id, title } } })
   const bot = async (who = A) => (await unscopedDb.select().from(s.whatsappBots).where(eq(s.whatsappBots.dealerId, who.id)))[0]
 
-  it("with the bot off, answers once a day that the number only sends updates", async () => {
+  it("with the bot off, sends nothing: the shop answers from Chats", async () => {
     const phone = randomPhone()
     await say(phone, "hi")
     await say(phone, "hello?")
-    expect(sent).toHaveLength(1)
-    expect(sent[0].text?.body).toMatch(/only sends updates from Anbu Stores/)
+    expect(sent).toHaveLength(0)
   })
 
   it("greets with the menu, answers a tap from the shop's own data, and keeps no message", async () => {
