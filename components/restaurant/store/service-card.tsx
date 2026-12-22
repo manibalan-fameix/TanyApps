@@ -75,7 +75,7 @@ function ServiceFacts({ dish }: { dish: StoreDish }) {
   const rating = dish.rating
   const time = minutes ? durationLabel(minutes) : null
   if (!dish.isAvailable) return <p className={FACTS}>{t(visits ? msg("Not available right now") : msg("Sold out"))}</p>
-  // A shop's item: its real rating, or that it is in stock until someone reviews it.
+  // A shop's item: its rating once it has one, then that it is in stock.
   if (!visits) {
     return (
       <p className={FACTS}>
@@ -85,9 +85,9 @@ function ServiceFacts({ dish }: { dish: StoreDish }) {
             <span className="sr-only">{t("Rated {value} out of 5", { value: rating.value.toFixed(1) })} </span>
             <span aria-hidden>{rating.value.toFixed(1)} </span>({compactCount(rating.count)})
           </span>
-        ) : (
-          <span className="truncate">{t("In stock")}</span>
-        )}
+        ) : null}
+        {rating ? <span aria-hidden>·</span> : null}
+        <span className="truncate">{t("In stock")}</span>
       </p>
     )
   }
