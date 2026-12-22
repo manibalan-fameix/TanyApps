@@ -12,6 +12,7 @@ import { StoreShell } from "@/components/restaurant/store/shell"
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { Toaster } from "@/components/ui/toaster"
 import { TenantMobileNav } from "@/components/tenant/mobile-nav"
+import { DemoStrip } from "@/components/tenant/demo-strip"
 import { currentLang } from "@/lib/cabs/lang-server"
 import { getStoreT, storeLocale } from "@/lib/i18n/server"
 import { currentCustomer } from "@/lib/core/login/customer"
@@ -92,15 +93,11 @@ export default async function TenantLayout({
       data-tenant={dealer.slug}
       data-store-soft={vertical.key === "experts" ? "" : undefined}
       lang={isOrderIndustry(vertical.key) ? await storeLocale() : undefined}
-      style={themeToCssVars(dealer.theme) as CSSProperties}
+      style={{ ...themeToCssVars(dealer.theme), ...(dealer.profile?.demo === true ? { "--demo-top": "1.75rem" } : {}) } as CSSProperties}
       className="flex min-h-svh flex-col bg-store text-foreground"
     >
       {/* A sample shop made to show a business what Tany would look like for them. Switched on by hand in its profile data. */}
-      {dealer.profile?.demo === true ? (
-        <p role="note" className="bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
-          {t("Demo prepared by Tany. No real payments are taken.")}
-        </p>
-      ) : null}
+      {dealer.profile?.demo === true ? <DemoStrip text={t("Demo prepared by Tany. No real payments are taken.")} /> : null}
       <div className="flex-1">
         {choosing ? (
           children

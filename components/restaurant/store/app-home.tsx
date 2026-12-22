@@ -293,7 +293,7 @@ export function StoreAppHome({
   return (
     <main ref={mainRef} className="relative md:hidden">
       {/* iOS 26 Safari ignores theme-color and tints its status bar from the fixed element at the top edge, so pin a brand-coloured one there. */}
-      <div aria-hidden className={cn("fixed inset-x-0 top-0 z-50 h-[max(env(safe-area-inset-top),0.5rem)] transition-colors", "bg-background")} />
+      <div aria-hidden className={cn("fixed inset-x-0 top-[var(--demo-top,0px)] z-50 h-[max(env(safe-area-inset-top),0.5rem)] transition-colors", "bg-background")} />
       <div ref={headRef} style={{ top: -(brandH + 4) }} className={cn("sticky z-40 transform-gpu transition-transform duration-300", hidden && "pointer-events-none -translate-y-full", "rounded-b-3xl border-x border-b border-foreground/10 px-4 shadow-sm transition-colors", stuck ? "bg-background/70 backdrop-blur-3xl backdrop-saturate-200" : "bg-background", " pt-[calc(0.75rem+var(--safe-area-inset-top,0px))] pb-0")}>
         <div ref={brandRef} className="flex items-center justify-between gap-3 pb-4">
           <div className="flex min-w-0 items-center gap-2.5">
