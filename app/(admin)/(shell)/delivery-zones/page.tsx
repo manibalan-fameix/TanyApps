@@ -1,3 +1,4 @@
+import { peopleWord } from "@/lib/verticals/terms"
 import { asc } from "drizzle-orm"
 
 import { EmptyState, PageHeader } from "@/components/restaurant/page-header"
@@ -11,7 +12,7 @@ export const metadata = { title: "Delivery zones" }
 export const dynamic = "force-dynamic"
 
 export default async function DeliveryZonesPage() {
-  const { dealer, owner } = await requireRestaurant()
+  const { dealer, manages } = await requireRestaurant()
   const radiusKm = readServiceArea(dealer.serviceArea)?.radiusKm ?? null
   const all = await scopedDb(dealer.id).deliveryZones.select(undefined, { orderBy: [asc(deliveryZones.createdAt)] })
   const rows: ZoneRow[] = all.map((z) => ({
@@ -32,13 +33,13 @@ export default async function DeliveryZonesPage() {
           radiusKm !== null
             ? `You deliver within ${radiusKm} km of your restaurant (Settings → Location & range), so zones only set the charge, minimum and time for the pincodes you list. An address outside every zone pays your default delivery charge.`
             : rows.some((r) => r.status === "active")
-              ? "Guests can order delivery only to pincodes in an active zone. Each zone sets its own charge, minimum and time."
+              ? `${peopleWord(dealer.industry)} can order delivery only to pincodes in an active zone. Each zone sets its own charge, minimum and time.`
               : "No zones yet, so delivery is offered everywhere at the default charge from Settings → Ordering. Add a zone to limit delivery to the areas you serve."
         }
       >
-        {owner ? <NewZoneButton /> : null}
+        {manages ? <NewZoneButton /> : null}
       </PageHeader>
-      {rows.length === 0 ? <EmptyState title="No delivery zones" body="Add the pincodes you deliver to, with a charge for each area." /> : <ZonesGrid rows={rows} owner={owner} />}
+      {rows.length === 0 ? <EmptyState title="No delivery zones" body="Add the pincodes you deliver to, with a charge for each area." /> : <ZonesGrid rows={rows} owner={manages} />}
     </div>
   )
 }

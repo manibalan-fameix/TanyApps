@@ -1,5 +1,6 @@
 "use client"
 
+import { DataTableSearch } from "@/components/data-table/data-table-search"
 import {
   type ColumnDef,
   type SortingState,
@@ -99,8 +100,9 @@ export function CategoriesManager({ categories, industry, businessType, dialogs 
       {
         accessorKey: "itemCount",
         header: ({ column }) => <DataTableColumnHeader column={column} title={t.Items} />,
-        cell: ({ row }) => <span className="text-muted-foreground tabular-nums">{row.original.itemCount}</span>,
+        cell: ({ row }) => <span className="text-muted-foreground tabular-nums">{row.original.itemCount}<span className="md:hidden"> {row.original.itemCount === 1 ? t.item : t.items}</span></span>,
         enableGlobalFilter: false,
+        meta: { label: t.Items, phone: "end" },
         size: 120,
       },
       {
@@ -165,20 +167,14 @@ export function CategoriesManager({ categories, industry, businessType, dialogs 
           <PopupToolbar>
             <DataTableToolbar table={table} labels={{ itemCount: t.Items }}>
               <form
-                className="flex min-w-0 flex-1 gap-2"
+                className="flex min-w-0 flex-1 items-center gap-2"
                 onSubmit={(e) => {
                   e.preventDefault()
                   run(() => createCategory(name), () => setName(""))
                 }}
               >
-                <Input
-                  type="search"
-                  aria-label="Search or add a category"
-                  value={name}
-                  placeholder="Search, or type a new category and press Add"
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <Button type="submit" disabled={pending || !name.trim() || exact}>
+                <DataTableSearch value={name} onChange={setName} placeholder="Search or add a category" className="sm:w-72" />
+                <Button type="submit" size="sm" disabled={pending || !name.trim() || exact}>
                   Add
                 </Button>
               </form>
@@ -238,7 +234,7 @@ export function CategoryDialogs({ state, industry, businessType }: { state: Cate
               <SheetTitle>Edit category</SheetTitle>
               <SheetDescription>{`The ${t.items} in it keep their place. The new name shows on your ${pageName(industry)} page straight away.`}</SheetDescription>
             </SheetHeader>
-            <div className="grid gap-2 px-4">
+            <div className="grid gap-2 px-6">
               <Label htmlFor="rename-category">Category name</Label>
               <Input id="rename-category" autoFocus value={renaming?.name ?? ""} onChange={(e) => setRenaming((r) => (r ? { ...r, name: e.target.value } : r))} />
             </div>

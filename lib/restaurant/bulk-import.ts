@@ -34,7 +34,7 @@ export const FIELD_LABEL: Record<ImportField, string> = {
 }
 
 /** The extra facts a product page shows. Stored together in one column; every key is optional. */
-export type ProductDetails = { brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number }
+export type ProductDetails = { brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number; photos?: string[] }
 
 export type ImportRow = {
   name: string

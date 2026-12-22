@@ -44,9 +44,9 @@ export function DomainAddresses({
 
   const status = (isMain: boolean, isCustom: boolean) => {
     if (isCustom && stage === "interrupted") return <Badge variant="destructive">Not working</Badge>
-    if (isMain) return <Badge>Main</Badge>
-    if (isCustom && !works) return <Badge variant="outline">Setting up</Badge>
-    return <Badge variant="outline">Working</Badge>
+    if (isMain) return <Badge variant="live">Main</Badge>
+    if (isCustom && !works) return <Badge variant="secondary">Setting up</Badge>
+    return <Badge variant="live">Working</Badge>
   }
 
   return (

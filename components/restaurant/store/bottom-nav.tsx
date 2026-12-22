@@ -37,8 +37,8 @@ export function StoreBottomNav({ monthly = false, languages = [] }: { monthly?: 
   const t = useT()
   const pathname = useStorePathname()
   const cart = useCart()
-  // Checkout has its own pinned pay bar at the bottom, so the tab bar steps aside there.
-  if (pathname.startsWith("/checkout") || pathname === "/cart") return null
+  // Checkout and table booking have their own pinned bar at the bottom, so the tab bar steps aside there.
+  if (pathname.startsWith("/checkout") || pathname === "/cart" || pathname === "/book-table") return null
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[var(--safe-area-inset-bottom)] backdrop-blur md:hidden"

@@ -1,4 +1,4 @@
-// Development demo data for TanyExpert: one pet groomer who visits homes, with services, working hours and a travel range.
+// Development demo data for TanyExpert: a pet groomer who visits homes, and an influencer who works online.
 // FAKE DATA ONLY: invented business and 9000000xxx phone number.
 //
 //   pnpm db:seed-expert        (reads .env.local; refuses unless the database is marked tany:environment=development)
@@ -67,5 +67,55 @@ for (const [i, s] of services.entries()) {
   await db.insert(menuItems).values({ dealerId: id, categoryId: cats[s.cat], name: s.name, description: s.text, price: s.price, portions: s.options ?? [], details: { durationMinutes: s.minutes }, sortOrder: i, isFeatured: i < 3 })
   added++
 }
+
+// A second one who works online: no visits, hours or range, and a brief with every booking.
+// Made-up counts, and links to the sites themselves rather than to anybody's real page.
+const creatorPages = { instagram: "https://www.instagram.com/", instagramFollowers: 48200, youtube: "https://www.youtube.com/", youtubeSubscribers: 12500 }
+const [creator] = await db
+  .insert(dealers)
+  .values({
+    slug: "demo-influencer",
+    displayName: "Priya Creates (demo)",
+    industry: "experts",
+    businessType: "influencer",
+    plan: "growth",
+    city: "Chennai",
+    phone: "+919000000106",
+    trialEndsAt: new Date(Date.now() + 60 * 86_400_000),
+    theme: { primary: "#be185d", primaryForeground: "#ffffff", accent: "#f59e0b", radius: "lg" },
+    orderSettings: VISIT_ORDER_DEFAULTS,
+    profile: { tagline: "Food, fashion and Chennai life", about: "I make short, honest videos for brands I would use myself.", category: "Content creator", ...creatorPages },
+  })
+  .onConflictDoUpdate({ target: dealers.slug, set: { displayName: "Priya Creates (demo)", industry: "experts", businessType: "influencer" } })
+  .returning()
+const creatorCats: Record<string, string> = {}
+for (const [i, name] of ["Instagram Reels", "Stories & Posts", "YouTube", "UGC Videos", "Packages"].entries()) {
+  const [row] = await db
+    .insert(menuCategories)
+    .values({ dealerId: creator.id, name, sortOrder: i })
+    .onConflictDoUpdate({ target: [menuCategories.dealerId, menuCategories.name], set: { sortOrder: i } })
+    .returning()
+  creatorCats[name] = row.id
+}
+const reelGuide = {
+  covered: ["1 reel of 30 seconds", "Brand tag and link in the caption", "1 round of changes"],
+  notCovered: ["Running paid ads with the video", "Raw footage"],
+  needs: ["Product sample", "Brand logo", "Key points to say"],
+}
+const promos = [
+  { cat: "Instagram Reels", name: "Instagram reel", text: "30-second reel, your product.", price: 5000, options: [{ label: "1 reel", price: 5000 }, { label: "2 reels", price: 9000 }, { label: "Reel + story", price: 6000 }], guide: reelGuide },
+  { cat: "Instagram Reels", name: "Collab reel", text: "Shared on both our pages.", price: 7500 },
+  { cat: "Stories & Posts", name: "Story with your link", text: "Live for 24 hours.", price: 1500, options: [{ label: "1 story", price: 1500 }, { label: "3 stories", price: 4000 }] },
+  { cat: "Stories & Posts", name: "Photo post", text: "One post, two photos.", price: 3000 },
+  { cat: "YouTube", name: "YouTube video mention", text: "60 seconds in my video.", price: 8000 },
+  { cat: "UGC Videos", name: "UGC video for your ads", text: "You post it on your page.", price: 4000 },
+  { cat: "Packages", name: "Launch package", text: "2 reels, 3 stories, 1 post.", price: 14000 },
+]
+const haveCreator = new Set((await db.select({ name: menuItems.name }).from(menuItems).where(eq(menuItems.dealerId, creator.id))).map((r) => r.name))
+for (const [i, s] of promos.entries()) {
+  if (haveCreator.has(s.name)) continue
+  await db.insert(menuItems).values({ dealerId: creator.id, categoryId: creatorCats[s.cat], name: s.name, description: s.text, price: s.price, portions: s.options ?? [], details: s.guide ? { guide: { ...s.guide, equipment: [], results: [] } } : {}, sortOrder: i, isFeatured: i < 3 })
+}
+console.log(`seeded demo-influencer (experts, influencer): ${promos.length} services, ${Object.keys(creatorCats).length} categories`)
 console.log(`seeded demo-expert (experts, pet care): ${services.length} services (${added} new), ${Object.keys(cats).length} categories`)
 await pool.end()

@@ -41,10 +41,15 @@ const RAW_CLIENT_USERS: Record<string, Mode> = {
   "lib/auth/firebase-user.ts": "identity",
   "lib/auth/index.ts": "identity",
   "lib/auth/local-login.ts": "identity",
+  "lib/auth/otp-access.ts": "identity", // whether the Tany team stopped WhatsApp codes for a number; read only
   "lib/auth/teammate-login.ts": "identity",
   // tenant root: the dealers row itself and per-business settings that live on it (no dealer_id column to scope by)
   "lib/tenant/billing.ts": "tenant-root",
+  "lib/tenant/branches.ts": "tenant-root", // links businesses of one brand; another branch is listed or copied from only when the signed-in user is its owner; the public brand page reads only what each branch's own page already shows
+  "lib/tenant/branch-sales.ts": "tenant-root", // adds up orders of several branches in SQL, only for ids listBranches returned to their owner; loads no order or customer
+  "lib/tenant/managers.ts": "tenant-root", // opens the transaction that writes a role change and the security trail together; every read and write is scoped
   "lib/tenant/create-dealer.ts": "tenant-root",
+  "lib/gst/store.ts": "tenant-root", // the owner's own GST record on their dealers row, by the id from the session; sealed under that business's key
   "lib/tenant/dealer.ts": "tenant-root",
   "lib/tenant/invites.ts": "tenant-root", // finds an invitation by its secret token before the business is known; every write after is scoped
   "lib/tenant/domains.ts": "tenant-root", // reads who holds a domain name and sweeps every domain for the scheduled job; every write after is scoped to that row's business
@@ -71,14 +76,30 @@ const RAW_CLIENT_USERS: Record<string, Mode> = {
   // WhatsApp: finds the business a Meta event belongs to, and which businesses have messages due or to tidy. Returns ids and the business's
   // own public name and number; every read and write of messages, orders and customers goes through that business's scopedDb.
   "lib/whatsapp/lookup.ts": "system-sweep",
+  // Vendor messages: finds restaurants due a welcome or trial reminder, with their owner; each message record goes through scopedDb.
+  "lib/vendor-messages/send.ts": "system-sweep",
+  // Booking alerts: finds TanyExpert bookings whose owner was not told, and that owner. The booking is read through scopedDb.
+  "lib/vendor-messages/booking-alert.ts": "system-sweep",
+  // New-order alerts: finds recent orders whose shop asked for alerts and was not told, and the shop's name. Devices and records go through scopedDb.
+  "lib/push/new-order.ts": "system-sweep",
+  // New-lead alerts: the same for car leads. The sweep reads no name, number or question.
+  "lib/push/new-lead.ts": "system-sweep",
+  // Builds the "not told yet" condition those two sweeps share; sending and its record go through scopedDb.
+  "lib/push/announce.ts": "system-sweep",
+  // Signing out, or someone else signing in on the same browser, removes that browser's alerts in every shop. Deletes only, matched by
+  // the browser's keyed hash and the signed-in person. Everything else goes through scopedDb.
+  "lib/push/devices.ts": "identity",
   // ERP connections: a webhook link's secret or a Tany API key's hash names the business; the scheduler sweeps connections that are due.
   // Every read and write of items, orders and links after that goes through the business's scopedDb.
   "lib/erp/store.ts": "provider-lookup",
   // Tany Connect: a shop computer's key hash, or its pairing secret, names the business. The pairing table holds no business
   // data; approval and every later read and write of the computer's row go through the business's scopedDb.
   "lib/erp/devices.ts": "provider-lookup",
+  // "Verify with WhatsApp": the code in a customer's message names the phone_verifications row, then its shop is known. Holds no number in the clear.
+  "lib/auth/whatsapp-verify.ts": "provider-lookup",
   // platform administration (Tany team): every exported function calls requireSuperAdmin() (enforced in super-admin-guard.test.ts)
   "lib/super/data.ts": "platform-admin",
+  "lib/super/otp-access.ts": "platform-admin",
   "lib/super/queries.ts": "platform-admin",
   "lib/super/usage.ts": "platform-admin",
   // shared reference data and operational tables that belong to no business
@@ -120,6 +141,7 @@ describe("raw database client access", () => {
   it("platform administration functions are the only broad reads of tenant tables, and are guarded (see super-admin-guard.test.ts)", () => {
     for (const f of ["lib/super/data.ts", "lib/super/queries.ts"]) expect(read(f)).toContain("requireSuperAdmin")
     expect(read("lib/super/usage.ts")).toMatch(/requireSuperAdmin|superAdminActor/)
+    expect(read("lib/super/otp-access.ts").match(/await (requireSuperAdmin|superAdminActor)\(\)/g)).toHaveLength(2)
   })
 })
 
@@ -136,7 +158,7 @@ describe("scheduled and webhook code resolves a tenant before acting", () => {
 // ---------- entry points ----------
 
 /** Anything that proves who is calling, or which business a request is for, or that the caller is trusted infrastructure. */
-const GUARD = /(getDealerContext|industrySession|requireIndustry|tenantContext|tenantFrom|requireSuperAdmin|superAdminActor|currentCustomer|customerFromToken|readRiderSession|currentRider|\bauth\(\)|secretsMatch|verifyWebhookSignature|verifyTicket|signTicket|resolveLoginHost|\bowner\(\)|ownerDealerId|\bopen\(|\bdealer\(\)|\brestaurant\(\)|\bwho\(\)|\bcars?\(\)|\bsession\(\)|\basOwner\(|\bctx\(\)|getBusiness|requireOwner|prepare\(|prepareManual\(|apiCaller\(|connectionForWebhook\(|verifyVendorDeskToken\()/
+const GUARD = /(getDealerContext|industrySession|requireIndustry|tenantContext|tenantFrom|requireSuperAdmin|superAdminActor|currentCustomer|customerFromToken|readRiderSession|currentRider|\bauth\(\)|secretsMatch|verifyWebhookSignature|verifyTicket|signTicket|resolveLoginHost|\bowner\(\)|ownerDealerId|\bopen\(|\bdealer\(\)|\brestaurant\(\)|\bwho\(\)|\bcars?\(\)|\bsession\(\)|\bas(Owner|Manager)\(|\bctx\(\)|getBusiness|requireOwner|prepare\(|prepareManual\(|apiCaller\(|connectionForWebhook\(|verifyVendorDeskToken\()/
 
 describe("route handlers", () => {
   /** Route handlers that are intentionally reachable without a session, with the control that bounds them. */
@@ -159,6 +181,7 @@ describe("route handlers", () => {
     "app/api/id/ticket/route.ts": "central login step; same-origin, rate limited, verified OTP proof",
     "app/api/dev-storage/[...key]/route.ts": "development only (404 when R2 is configured)",
     "app/(tenant)/sites/[dealer]/pwa-manifest/route.ts": "public home-screen manifest of a cab operator's site: business name and brand colour only",
+    "app/(tenant)/sites/[dealer]/branches/open/route.ts": "remembers in the customer's own browser that they chose this branch; reads nothing",
   }
   PUBLIC_ROUTES["app/(tenant)/sites/[dealer]/robots.txt/route.ts"] = "discovery resolves the tenant, checks enrollment and access, and returns published IDs only"
   PUBLIC_ROUTES["app/(tenant)/sites/[dealer]/sitemap.xml/route.ts"] = "discovery resolves the tenant, checks enrollment and access, and returns published IDs only"
@@ -182,9 +205,11 @@ describe("server actions", () => {
   const PUBLIC_ACTIONS = new Set([
     // sign-in and sign-out (they establish identity; each verifies its own proof)
     "firebaseAccountExists", "signInWithFirebaseToken", "signInTeammate", "openDevDemo", "signInWithEmailPassword", "signInSuperAdmin", "signInSuperAdminLocal",
+    // vendor WhatsApp codes: rate limited per number and connection; the code, then its signed proof, is checked
+    "sendLoginOtp", "confirmOtp", "signInWithWhatsAppProof",
     // anonymous storefront actions: the business comes from the host, input is validated, and each is rate limited
-    "previewCoupon", "previewDelivery", "getFreeTimes", "placeOrder", "confirmOrderPayment", "getPaymentCheckout", "cancelPendingOrder", "sendEnquiry", "submitReview",
-    "locateGuest", "searchGuestPlaces", "checkPincode", "createBooking", "confirmBooking", "requestTableBooking",
+    "previewCoupon", "previewDelivery", "getFreeTimes", "loadServiceReviews", "placeOrder", "confirmOrderPayment", "getPaymentCheckout", "cancelPendingOrder", "sendEnquiry", "submitReview",
+    "locateGuest", "searchGuestPlaces", "checkPincode", "createBooking", "confirmBooking", "requestTableBooking", "getTableBoard", "getTablesFree", "bookTables", "cancelTableBooking",
     "searchPlacesPublic", "placeDetailsPublic", "quickPickPublic", "getQuotes", "requestBooking", "cancelMyBooking",
     "updateProfile", "saveAddress", "deleteAddress", "saveContact", "deleteContact",
     // delivery rider sign-in by private PIN/link

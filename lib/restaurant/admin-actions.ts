@@ -8,7 +8,7 @@ import { z } from "zod"
 import { MAX_BANNERS, bannerSchema, cleanLink } from "@/lib/restaurant/banners"
 import { allSections, homepageSchema } from "@/lib/restaurant/homepage"
 import { returnSettingsSchema } from "@/lib/returns/rules"
-import { appointments, banners, coupons, deliveryPartners, deliveryZones, enquiries, menuItems, orders, reviews, tableBookings } from "@/lib/db/schema"
+import { appointments, banners, coupons, deliveryPartners, deliveryZones, enquiries, menuItems, orders, reviews } from "@/lib/db/schema"
 import { hashPassword } from "@/lib/auth/password"
 import { nextPartnerCode, parsePincodes, partnerSchema, pinSchema, zoneSchema } from "@/lib/restaurant/delivery"
 import { adjustQuantity } from "@/lib/restaurant/stock"
@@ -31,7 +31,8 @@ import { roadRoute } from "@/lib/restaurant/route"
 import { distanceKm, readServiceArea, serviceAreaSchema } from "@/lib/restaurant/service-area"
 import { shareUrl } from "@/lib/env"
 import { dealers } from "@/lib/db/schema"
-import { takesVisits } from "@/lib/verticals"
+import { tableRulesSchema } from "@/lib/tables/settings"
+import { takesVisits, worksOnline } from "@/lib/verticals"
 import { isOwnImage } from "@/lib/restaurant/images"
 import { getStorage } from "@/lib/storage"
 import { unscopedDb } from "@/lib/db/client"
@@ -40,7 +41,7 @@ import { ORDER_INDUSTRIES } from "../verticals"
 type Result = { ok: true } | { ok: false; error: string }
 const uuid = z.string().uuid()
 const denied: Result = { ok: false, error: "Please sign in again." }
-const ownerOnly: Result = { ok: false, error: "Only the owner can change this." }
+const managersOnly: Result = { ok: false, error: "Only the owner or a manager can change this." }
 
 /** The signed-in restaurant. The dealer id comes from the session, never from the request. */
 const session = () => industrySession(ORDER_INDUSTRIES)
@@ -52,7 +53,11 @@ function refresh(...paths: string[]) {
 
 // ---------- orders ----------
 
-export async function setOrderStatus(id: string, status: string): Promise<Result> {
+/**
+ * Moves an order one step on its timeline, or cancels it. A delivery order can go out without a delivery partner: the shop
+ * then delivers it with its own staff. `cashCollected` on completing an unpaid cash order marks it paid in the same change.
+ */
+export async function setOrderStatus(id: string, status: string, cashCollected = false): Promise<Result> {
   const s = await session()
   if (!s) return denied
   if (!uuid.safeParse(id).success || !(ORDER_STATUSES as readonly string[]).includes(status)) return { ok: false, error: "Order not found." }
@@ -61,8 +66,6 @@ export async function setOrderStatus(id: string, status: string): Promise<Result
   if (!order) return { ok: false, error: "Order not found." }
   if (!nextStatuses(order.status as OrderStatus, order.fulfilment as Fulfilment).includes(status as OrderStatus))
     return { ok: false, error: "That change is not allowed for this order." }
-  if (status === "out_for_delivery" && order.fulfilment === "delivery" && !order.partnerId)
-    return { ok: false, error: "Assign a delivery partner before sending this order out." }
   // Cancelling an order the guest already paid for online sends the money back first. If that fails, nothing changes.
   if (status === "cancelled" && order.paymentMethod === "online" && order.paymentStatus === "paid") {
     // Cancelling a paid online order refunds the guest, so it is the owner's decision (checked before anything changes).
@@ -83,6 +86,7 @@ export async function setOrderStatus(id: string, status: string): Promise<Result
       updatedAt: new Date(),
       ...(status === "out_for_delivery" && !order.pickedUpAt ? { pickedUpAt: new Date() } : {}),
       ...(status === "completed" ? { deliveredAt: new Date() } : {}),
+      ...(status === "completed" && cashCollected === true && order.paymentMethod === "cod" && order.paymentStatus !== "paid" ? { paymentStatus: "paid", paidAt: new Date() } : {}),
     })
     if (!moved) return changedByAnother
   }
@@ -277,7 +281,7 @@ export async function setStockTracking(itemId: string, quantity: number | null):
 export async function saveZone(id: string | null, input: { name: string; pincodes: string; fee: number; minOrder: number | null; etaMinutes: number | null }): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const { pincodes, invalid } = parsePincodes(input.pincodes)
   if (invalid.length) return { ok: false, error: `These are not valid pincodes: ${invalid.slice(0, 3).join(", ")}.` }
   const parsed = zoneSchema.safeParse({ name: input.name, pincodes, fee: input.fee, minOrder: input.minOrder, etaMinutes: input.etaMinutes })
@@ -296,7 +300,7 @@ export async function saveZone(id: string | null, input: { name: string; pincode
 export async function setZoneActive(id: string, isActive: boolean): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Zone not found." }
   await scopedDb(s.dealer.id).deliveryZones.update({ isActive }, eq(deliveryZones.id, id))
   refresh("/delivery-zones", "/checkout")
@@ -306,7 +310,7 @@ export async function setZoneActive(id: string, isActive: boolean): Promise<Resu
 export async function deleteZone(id: string): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Zone not found." }
   await scopedDb(s.dealer.id).deliveryZones.delete(eq(deliveryZones.id, id))
   refresh("/delivery-zones", "/checkout")
@@ -318,7 +322,7 @@ export async function deleteZone(id: string): Promise<Result> {
 export async function createPartner(input: unknown, pin: string): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const parsed = partnerSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   if (pin !== "" && !pinSchema.safeParse(pin).success) return { ok: false, error: "The PIN must be 4 to 6 digits." }
@@ -332,7 +336,7 @@ export async function createPartner(input: unknown, pin: string): Promise<Result
 export async function setPartnerActive(id: string, isActive: boolean): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Partner not found." }
   await scopedDb(s.dealer.id).deliveryPartners.update({ isActive }, eq(deliveryPartners.id, id))
   refresh("/delivery-partners")
@@ -342,7 +346,7 @@ export async function setPartnerActive(id: string, isActive: boolean): Promise<R
 export async function setPartnerPin(id: string, pin: string): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Partner not found." }
   const parsed = pinSchema.safeParse(pin)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
@@ -354,7 +358,7 @@ export async function setPartnerPin(id: string, pin: string): Promise<Result> {
 export async function deletePartner(id: string): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Partner not found." }
   await scopedDb(s.dealer.id).deliveryPartners.delete(eq(deliveryPartners.id, id))
   refresh("/delivery-partners", "/orders")
@@ -377,7 +381,7 @@ const couponSchema = z
 export async function createCoupon(input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const parsed = couponSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   const c = parsed.data
@@ -393,7 +397,7 @@ export async function createCoupon(input: unknown): Promise<Result> {
 export async function setCouponActive(id: string, isActive: boolean): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Coupon not found." }
   await scopedDb(s.dealer.id).coupons.update({ isActive }, eq(coupons.id, id))
   refresh("/coupons")
@@ -403,7 +407,7 @@ export async function setCouponActive(id: string, isActive: boolean): Promise<Re
 export async function deleteCoupon(id: string): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Coupon not found." }
   await scopedDb(s.dealer.id).coupons.delete(eq(coupons.id, id))
   refresh("/coupons")
@@ -426,7 +430,7 @@ function readBanner(input: unknown, dealerId: string, keptImage: string | null =
 export async function createBanner(input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const read = readBanner(input, s.dealer.id)
   if (!read.ok) return read
   const db = scopedDb(s.dealer.id)
@@ -441,7 +445,7 @@ export async function createBanner(input: unknown): Promise<Result> {
 export async function updateBanner(id: string, input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Banner not found." }
   const db = scopedDb(s.dealer.id)
   const [current] = await db.banners.select(eq(banners.id, id))
@@ -457,7 +461,7 @@ export async function updateBanner(id: string, input: unknown): Promise<Result> 
 export async function reorderBanners(ids: string[]): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const failed: Result = { ok: false, error: "Could not save the new order. Refresh and try again." }
   const parsed = z.array(uuid).max(100).safeParse(ids)
   if (!parsed.success || new Set(parsed.data).size !== parsed.data.length) return failed
@@ -476,7 +480,7 @@ export async function reorderBanners(ids: string[]): Promise<Result> {
 export async function setBannerActive(id: string, isActive: boolean): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Banner not found." }
   await scopedDb(s.dealer.id).banners.update({ isActive }, eq(banners.id, id))
   refresh("/banners", "/")
@@ -486,7 +490,7 @@ export async function setBannerActive(id: string, isActive: boolean): Promise<Re
 export async function deleteBanner(id: string): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   if (!uuid.safeParse(id).success) return { ok: false, error: "Banner not found." }
   await scopedDb(s.dealer.id).banners.delete(eq(banners.id, id))
   refresh("/banners", "/")
@@ -504,15 +508,6 @@ export async function setReviewStatus(id: string, status: "approved" | "hidden")
   return { ok: true }
 }
 
-export async function setTableBookingStatus(id: string, status: string): Promise<Result> {
-  const s = await session()
-  if (!s) return denied
-  if (!uuid.safeParse(id).success || !["new", "confirmed", "declined"].includes(status)) return { ok: false, error: "Booking not found." }
-  await scopedDb(s.dealer.id).tableBookings.update({ status }, eq(tableBookings.id, id))
-  refresh("/table-bookings")
-  return { ok: true }
-}
-
 export async function setEnquiryHandled(id: string, handled: boolean): Promise<Result> {
   const s = await session()
   if (!s) return denied
@@ -527,24 +522,25 @@ export async function setEnquiryHandled(id: string, handled: boolean): Promise<R
 export async function saveOrderSettings(input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const parsed = orderSettingsSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   // The dealers table is the tenant root: it is updated by the id taken from the session, never from the request.
-  // The monthly offer has its own page, so this form never changes it, even from a stale tab.
+  // The monthly offer and table booking have their own pages, so this form never changes them, even from a stale tab.
   const current = readOrderSettings(s.dealer.orderSettings)
-  // A professional only ever visits; every other business never does. The form does not offer it, so neither does this.
-  const ways = takesVisits(s.dealer.industry) ? { delivery: false, pickup: false, dineIn: false, visit: true } : { visit: false }
-  await unscopedDb.update(dealers).set({ orderSettings: { ...parsed.data, ...ways, monthly: current.monthly } }).where(eq(dealers.id, s.dealer.id))
+  // A professional only ever visits or works online; every other business never does. The form does not offer it, so neither does this.
+  const online = worksOnline(s.dealer.industry, s.dealer.businessType)
+  const ways = takesVisits(s.dealer.industry) ? { delivery: false, pickup: false, dineIn: false, visit: !online, online } : { visit: false, online: false }
+  await unscopedDb.update(dealers).set({ orderSettings: { ...parsed.data, ...ways, monthly: current.monthly, tables: current.tables } }).where(eq(dealers.id, s.dealer.id))
   refresh("/settings/ordering", "/")
   return { ok: true }
 }
 
-/** The subscriber offer for monthly groceries. Owner only; leaves every other ordering setting as it is. */
+/** The subscriber offer for monthly groceries. Owner or manager; leaves every other ordering setting as it is. */
 export async function saveMonthlyOffer(input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const parsed = monthlyOfferSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   const current = readOrderSettings(s.dealer.orderSettings)
@@ -553,12 +549,25 @@ export async function saveMonthlyOffer(input: unknown): Promise<Result> {
   return { ok: true }
 }
 
+/** When guests can book a table, and for how long they keep it. Owner or manager; leaves every other ordering setting as it is. */
+export async function saveTableRules(input: unknown): Promise<Result> {
+  const s = await session()
+  if (!s) return denied
+  if (!s.manages) return managersOnly
+  const parsed = tableRulesSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
+  const current = readOrderSettings(s.dealer.orderSettings)
+  await unscopedDb.update(dealers).set({ orderSettings: { ...current, tables: parsed.data } }).where(eq(dealers.id, s.dealer.id))
+  refresh("/table-bookings", "/table-bookings/tables")
+  return { ok: true }
+}
+
 // ---------- storefront profile (owner) ----------
 
 export async function saveProfile(input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const parsed = profileSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   // Photos must be files this shop uploaded: a link to someone else's picture, or another shop's file, is refused.
@@ -575,7 +584,7 @@ export async function saveProfile(input: unknown): Promise<Result> {
 export async function saveHomepage(input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const parsed = homepageSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   const profile = { ...(s.dealer.profile ?? {}), homepage: { ...parsed.data, sections: allSections(parsed.data.sections) } }
@@ -590,7 +599,7 @@ export async function saveHomepage(input: unknown): Promise<Result> {
 export async function saveReturnSettings(input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const parsed = returnSettingsSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
   await unscopedDb.update(dealers).set({ profile: { ...(s.dealer.profile ?? {}), returns: parsed.data } }).where(eq(dealers.id, s.dealer.id))
@@ -644,7 +653,7 @@ export async function describeSpot(lat: number, lng: number): Promise<{ ok: true
 export async function saveServiceArea(input: unknown): Promise<Result> {
   const s = await session()
   if (!s) return denied
-  if (!s.owner) return ownerOnly
+  if (!s.manages) return managersOnly
   const parsed = serviceAreaSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Choose the restaurant's location, and a radius between 0.5 and 100 km." }
   if (!validCoords(parsed.data.lat, parsed.data.lng)) return { ok: false, error: "The location must be in India." }

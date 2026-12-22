@@ -94,7 +94,7 @@ export function ManualBookingForm({ classes, localPackages, tours }: { classes: 
         <Button
           type="button"
           variant="outline"
-          className="self-start"
+          className="w-fit"
           disabled={pending || !ready}
           data-testid="mb-preview"
           onClick={() =>
@@ -115,7 +115,7 @@ export function ManualBookingForm({ classes, localPackages, tours }: { classes: 
             <FareLines lines={preview.lines} totalPaise={preview.totalPaise} advanceDuePaise={preview.advanceDuePaise} notices={preview.notices} lang="en" />
             <Button
               type="button"
-              className="self-start"
+              className="w-fit"
               disabled={pending}
               data-testid="mb-create"
               onClick={() =>

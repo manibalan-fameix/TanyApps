@@ -1,3 +1,4 @@
+import { guideSources } from "@/lib/restaurant/service-guide"
 import { getBusinessType, storeTerms } from "@/lib/verticals"
 import { asc, desc } from "drizzle-orm"
 
@@ -8,6 +9,7 @@ import { effectivePlanKey } from "@/lib/billing/state"
 import { menuCategories, menuItems, stockAdjustments } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import type { PlanKey } from "@/lib/plans"
+import { ownsSeveralBranches } from "@/lib/auth/branches"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { menuItemLimit } from "@/lib/restaurant/menu"
 import { pageName } from "@/lib/verticals/terms"
@@ -66,6 +68,8 @@ export default async function MenuPage() {
       isAvailable: i.isAvailable,
       isFeatured: i.isFeatured,
       ...(i.details?.durationMinutes ? { durationMinutes: i.details.durationMinutes } : {}),
+      photos: i.details?.photos ?? [],
+      guide: i.details?.guide,
     },
   }))
   const low = t.visits ? 0 : items.filter((i) => ["low", "out"].includes(stockState(i.stockQuantity, i.isAvailable))).length
@@ -83,12 +87,13 @@ export default async function MenuPage() {
           categories={categories.map((c) => ({ id: c.id, name: c.name, itemCount: items.filter((i) => i.categoryId === c.id).length }))}
           sample={sample}
           products={items.map((i) => ({ id: i.id, name: i.name, hasPhoto: Boolean(i.imageUrl) }))}
+          guideSources={t.visits ? guideSources(items.map((i) => ({ id: i.id, name: i.name, guide: i.details?.guide }))) : []}
         />
       </PageHeader>
       {rows.length === 0 ? (
         <EmptyState title={`No ${t.items} yet`} body={`Add your first ${t.item} in about a minute. It shows on your ${pageName(dealer.industry)} page straight away.`} />
       ) : (
-        <ProductsGrid industry={dealer.industry} businessType={dealer.businessType} rows={rows} categories={categories.map((c) => ({ id: c.id, name: c.name }))} canAdd={!atLimit} />
+        <ProductsGrid industry={dealer.industry} businessType={dealer.businessType} rows={rows} categories={categories.map((c) => ({ id: c.id, name: c.name }))} canAdd={!atLimit} canSend={await ownsSeveralBranches(dealer.id)} />
       )}
     </div>
   )

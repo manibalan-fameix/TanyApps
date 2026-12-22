@@ -49,12 +49,16 @@ export function openSignup(facebook: FacebookSdk, config: SignupConfig): Promise
     // Meta posts which account and number were chosen. They are only hints: the server checks them with Meta.
     let hints: { wabaId?: string; phoneNumberId?: string } = {}
     let heard: (() => void) | null = null
+    let heardFinish = false
     const onMessage = (event: MessageEvent) => {
       if (!fromMeta(event.origin)) return
       try {
         const message = typeof event.data === "string" ? JSON.parse(event.data) : event.data
         if (message?.type !== "WA_EMBEDDED_SIGNUP" || !String(message.event ?? "").startsWith("FINISH")) return
-        hints = { wabaId: numericId(message.data?.waba_id), phoneNumberId: numericId(message.data?.phone_number_id) }
+        // Version 5 lists the accounts; with several, the server finds the one that has the chosen number.
+        const accounts: unknown[] = Array.isArray(message.data?.messaging_account_ids) ? message.data.messaging_account_ids : [message.data?.waba_id]
+        hints = { wabaId: accounts.length === 1 ? numericId(accounts[0]) : undefined, phoneNumberId: numericId(message.data?.phone_number_id) }
+        heardFinish = true
         heard?.()
       } catch {
         // Not a message from the signup window.
@@ -63,7 +67,7 @@ export function openSignup(facebook: FacebookSdk, config: SignupConfig): Promise
     window.addEventListener("message", onMessage)
     const finish = async (response: LoginResponse) => {
       const code = response.authResponse?.code
-      if (code && !hints.wabaId)
+      if (code && !heardFinish)
         await new Promise<void>((done) => {
           heard = done
           window.setTimeout(done, 4_000)
@@ -71,7 +75,10 @@ export function openSignup(facebook: FacebookSdk, config: SignupConfig): Promise
       window.removeEventListener("message", onMessage)
       resolve(code ? { code, ...hints } : null)
     }
+    // Keeping the number in the phone's WhatsApp Business app as well needs Tany to copy its chats within a day, which is not built, so
+    // that choice is turned off in Meta's window.
+    const extras = { version: "v5", features: [{ name: "whatsapp_business_app_onboarding", enabled: false }] }
     // Meta's SDK refuses an async callback.
-    facebook.login((response) => void finish(response), { config_id: config.configId, response_type: "code", override_default_response_type: true, extras: { setup: {} } })
+    facebook.login((response) => void finish(response), { config_id: config.configId, response_type: "code", override_default_response_type: true, extras })
   })
 }

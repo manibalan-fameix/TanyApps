@@ -9,10 +9,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { bookingText } from "@/lib/cabs/booking-copy"
 import { isLang } from "@/lib/cabs/lang"
 import { getFirebaseWebConfig } from "@/lib/auth/firebase"
+import { demoPhones } from "@/lib/auth/demo-otp"
 import { emulatorHost } from "@/lib/auth/firebase-phone"
 import { LOGIN_INDUSTRIES, resolveLoginHost } from "@/lib/core/login/host"
 import { safeNext } from "@/lib/core/login/ticket"
 import { getDealerBySlug } from "@/lib/tenant/dealer"
+import { customerCodesOnWhatsApp, verifyNumber } from "@/lib/whatsapp/customer-codes"
 import { themeToCssVars } from "@/lib/theme/tokens"
 
 export const metadata = { title: "Sign in", robots: { index: false } }
@@ -31,6 +33,9 @@ export default async function CentralLogin({ searchParams }: { searchParams: Pro
   if (!dealer) notFound()
   const lang = isLang(q.lang) ? q.lang : "en"
   const t = bookingText(lang)
+  // Growth and up with a connected number: the code comes from the shop's own WhatsApp, so Tany pays for no SMS.
+  // First choice, free for everyone: the customer sends one WhatsApp message (to the shop's number, or Tany's).
+  const [whatsapp, verifyTo] = await Promise.all([customerCodesOnWhatsApp(dealer.id), verifyNumber(dealer.id)])
   return (
     <main data-tenant={dealer.slug} style={themeToCssVars(dealer.theme) as CSSProperties} className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10" lang={lang}>
       <div className="flex w-full max-w-sm flex-col gap-6">
@@ -42,10 +47,10 @@ export default async function CentralLogin({ searchParams }: { searchParams: Pro
         <Card>
           <CardHeader className="text-center">
             <CardTitle className="text-xl">{t.loginWelcome}</CardTitle>
-            <CardDescription>{dealer.industry === "cabs" ? t.loginSub.replace("{operator}", dealer.displayName) : `Enter your name and mobile number to continue to ${dealer.displayName}.`}</CardDescription>
+            <CardDescription>{dealer.industry === "cabs" ? t.loginSub.replace("{operator}", dealer.displayName) : verifyTo ? `Enter your name and verify your number to continue to ${dealer.displayName}.` : `Enter your name and mobile number to continue to ${dealer.displayName}.`}</CardDescription>
           </CardHeader>
           <CardContent>
-            <CustomerLoginForm config={getFirebaseWebConfig()} emulator={emulatorHost()} appCheckSiteKey={process.env.FIREBASE_APPCHECK_SITE_KEY?.trim() || null} host={target.host} state={q.state} next={safeNext(q.next)} lang={lang} operator={dealer.displayName} phoneOnly={dealer.industry !== "cabs"} />
+            <CustomerLoginForm whatsapp={whatsapp} waVerify={verifyTo !== null} demoPhones={demoPhones()} config={getFirebaseWebConfig()} emulator={emulatorHost()} appCheckSiteKey={process.env.FIREBASE_APPCHECK_SITE_KEY?.trim() || null} host={target.host} state={q.state} next={safeNext(q.next)} lang={lang} operator={dealer.displayName} phoneOnly={dealer.industry !== "cabs"} />
           </CardContent>
         </Card>
         <p className="px-6 text-center text-xs text-muted-foreground">

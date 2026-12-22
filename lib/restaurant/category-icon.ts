@@ -31,6 +31,7 @@ import {
   HammerIcon,
   HeadphonesIcon,
   IceCreamConeIcon,
+  InstagramIcon,
   KitchenUtensilsIcon,
   LaptopIcon,
   MilkCartonIcon,
@@ -60,6 +61,7 @@ import {
   WashingMachineIcon,
   WheatIcon,
   Wrench01Icon,
+  YoutubeIcon,
 } from "@hugeicons/core-free-icons"
 import type { IconSvgElement } from "@hugeicons/react"
 
@@ -134,6 +136,8 @@ const RULES: [RegExp, IconSvgElement, CategoryColour][] = [
   [/bath|\bspa\b|massage|facial|waxing|nail/, BathtubIcon, "tanygaming"],
   [/mehandi|mehndi|henna/, FlowerIcon, "tanymeat"],
   [/bridal|wedding|make ?up|party|festival|event|guest/, SparklesIcon, "tanycabs"],
+  [/instagram|\breels?\b|\bstor(y|ies)\b/, InstagramIcon, "tanycabs"],
+  [/youtube/, YoutubeIcon, "tanymeat"],
   [/photo|video|shoot|album/, Camera01Icon, "tanyretail"],
   [/\bfans?\b|light|switch|wiring|inverter|power/, Plug01Icon, "tanymotos"],
   [/water|\btaps?\b|\btanks?\b|leak/, DropletIcon, "tanygaming"],

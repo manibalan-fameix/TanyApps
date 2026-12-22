@@ -5,7 +5,6 @@ import { redirect } from "next/navigation"
 import { BusinessDetailsForm } from "@/components/settings/business-details-form"
 import { SettingsPage } from "@/components/settings/settings-page"
 import { getDealerContext } from "@/lib/auth/context"
-import { getFirebaseWebConfig } from "@/lib/auth/firebase"
 import { siteUrl } from "@/lib/tenant/domains"
 import type { BusinessTypeKey } from "@/lib/verticals/business-types"
 
@@ -17,7 +16,6 @@ export default async function BusinessDetailsPage() {
   if (ctx.status !== "ok") redirect("/login")
   const { dealer } = ctx
   const locked = ctx.role !== "owner" || !ctx.dealerInDb
-  const testPhones = process.env.NODE_ENV === "development" ? (process.env.FIREBASE_TEST_PHONES ?? "").split(",").map((n) => n.trim()).filter(Boolean) : []
   return (
     <SettingsPage
       title="Business details"
@@ -35,8 +33,6 @@ export default async function BusinessDetailsPage() {
         }}
         industry={dealer.industry}
         webAddress={await siteUrl(dealer.slug)}
-        firebaseConfig={getFirebaseWebConfig()}
-        testPhones={testPhones}
         disabled={locked}
       />
       {!locked && enrolled(dealer) && <PublicLocationForm location={dealer.publicLocation} />}

@@ -87,12 +87,12 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
         cell: ({ row }) => {
           const b = row.original
           return (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 max-md:flex-col max-md:items-start max-md:gap-2">
               {/* The banner exactly as the home page draws it, at half size. It is a picture only, so it cannot be tapped. */}
               <div inert aria-hidden style={storeTheme} className="h-20 w-45 shrink-0 overflow-hidden rounded-lg">
                 <PromoBanner banner={b} look={homeLook(order, b.id)} className="w-90 origin-top-left scale-50" />
               </div>
-              <div className="flex min-w-0 flex-col leading-tight">
+              <div className="flex min-w-0 flex-col leading-tight max-md:w-full">
                 <span className="truncate font-medium">{b.title}</span>
                 {b.subtitle ? <span className="truncate text-xs text-muted-foreground">{b.subtitle}</span> : null}
                 {b.linkUrl ? <span className="truncate text-xs text-muted-foreground">{b.buttonLabel ? `"${b.buttonLabel}" → ` : "→ "}{b.linkUrl}</span> : null}
@@ -104,8 +104,10 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
       {
         accessorKey: "status",
         header: "Status",
-        cell: ({ row }) => <Badge variant={row.original.status === "showing" ? "default" : "secondary"}>{row.original.status === "showing" ? "Showing" : "Hidden"}</Badge>,
+        cell: ({ row }) => <Badge variant={row.original.status === "showing" ? "live" : "secondary"}>{row.original.status === "showing" ? "Showing" : "Hidden"}</Badge>,
         size: 110,
+        // The picture needs the whole width on a phone, so this goes under it.
+        meta: { phone: "line" },
       },
       ...(owner
         ? [
@@ -176,11 +178,11 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
           <DataTableToolbar table={table} labels={{ status: "Status" }} sortable={false}>
             <DataTableSearch value={search} onChange={setSearch} placeholder="Search banners..." />
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="h-8 rounded-md" />}>
+              <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
                 <HugeiconsIcon icon={PlusSignCircleIcon} strokeWidth={2} className="size-4" />
                 Status
                 {statuses.map((v) => (
-                  <Badge key={v} variant="secondary" className="rounded-sm px-1.5 font-normal">{STATUS_LABEL[v as BannerRow["status"]]}</Badge>
+                  <Badge key={v} variant="secondary">{STATUS_LABEL[v as BannerRow["status"]]}</Badge>
                 ))}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-52">
@@ -193,7 +195,7 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
               </DropdownMenuContent>
             </DropdownMenu>
             {statuses.length || search ? (
-              <Button variant="ghost" size="sm" className="h-8" onClick={() => { setStatuses([]); setSearch("") }}>Reset</Button>
+              <Button variant="ghost" size="sm" onClick={() => { setStatuses([]); setSearch("") }}>Reset</Button>
             ) : null}
           </DataTableToolbar>
         }
@@ -206,7 +208,7 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
             <SheetTitle>Edit banner</SheetTitle>
             <SheetDescription>Changes show on your home page as soon as you save.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {editing ? <BannerForm key={editing.id} banner={editing} destinations={destinations} storeTheme={storeTheme} look={homeLook(order, editing.id)} onDone={() => setEditing(null)} /> : null}
           </div>
         </SheetContent>

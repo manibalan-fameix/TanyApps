@@ -13,7 +13,7 @@ import { rememberConsent as rememberWhatsAppConsent } from "@/lib/whatsapp/queue
 import { runStockBot } from "@/lib/restaurant/auto-confirm"
 import { applyOrderPayment, expireUnpaidOrders, onlinePaymentsAvailable, payoutAccountFor } from "@/lib/restaurant/payments"
 import { checkoutSchema, coordsToStore, couponDiscount, priceOrder } from "@/lib/restaurant/orders"
-import { atCustomerPlace, paymentOptions, readOrderSettings } from "@/lib/restaurant/settings"
+import { atCustomerPlace, dealerOrderSettings, paymentOptions } from "@/lib/restaurant/settings"
 import { findZone } from "@/lib/restaurant/delivery"
 import { pinAgreement } from "@/lib/core/geo/pin-check"
 import { type Place, pincodeCentre, reverseGeocode, searchPlaces } from "@/lib/restaurant/geocode"
@@ -32,7 +32,7 @@ import { razorpayCredentials } from "@/lib/billing/razorpay"
 import { MAX_SERVICE_MINUTES, visitMinutes } from "@/lib/experts/settings"
 import type { DaySlots } from "@/lib/experts/slots"
 import { TIME_TAKEN, type Visit, checkVisit, freeDays } from "@/lib/experts/store"
-import { ORDER_INDUSTRIES, pricesIncludeGst, takesVisits } from "@/lib/verticals"
+import { ORDER_INDUSTRIES, pricesIncludeGst, takesVisits, worksOnline } from "@/lib/verticals"
 
 type Fail = { ok: false; error: string; field?: string }
 
@@ -67,12 +67,15 @@ export async function previewDelivery(pincode: string, lat: number | null = null
 
 const TOO_LONG = `These services take more than ${MAX_SERVICE_MINUTES / 60} hours together. Please book them on separate days.`
 
+/** The shortest brief an influencer can decide on, in letters. */
+const MIN_BRIEF = 10
+
 const visitLinesSchema = z.array(z.object({ itemId: z.string().uuid(), qty: z.number().int().min(1).max(20) })).min(1).max(40)
 
 /** The days and times a professional is free for the chosen services. Only start times leave the server, never what fills the rest. */
 export async function getFreeTimes(lines: unknown): Promise<{ ok: true; minutes: number; days: DaySlots[] } | Fail> {
   const ctx = await context()
-  if (!ctx || !takesVisits(ctx.dealer.industry)) return unavailable
+  if (!ctx || !takesVisits(ctx.dealer.industry) || worksOnline(ctx.dealer.industry, ctx.dealer.businessType)) return unavailable
   if (!(await rateLimit(`slots:${ctx.dealer.id}:${ctx.ip}`, 60, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
   const parsed = visitLinesSchema.safeParse(lines)
   if (!parsed.success) return { ok: false, error: "Choose a service first." }
@@ -103,12 +106,14 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
     return { ok: false, error: issue.message, field: String(issue.path[0] ?? "") }
   }
   const data = parsed.data
-  // A professional only takes visits, and only a professional does.
-  const visits = takesVisits(dealer.industry)
-  if (visits !== (data.fulfilment === "visit")) return { ok: false, error: "That option is not available. Choose another.", field: "fulfilment" }
+  // A professional only takes visits, and only a professional does. One who works online takes a brief instead of a time and a place.
+  const worksOnlineOnly = worksOnline(dealer.industry, dealer.businessType)
+  const visits = takesVisits(dealer.industry) && !worksOnlineOnly
+  if (visits !== (data.fulfilment === "visit") || worksOnlineOnly !== (data.fulfilment === "online")) return { ok: false, error: "That option is not available. Choose another.", field: "fulfilment" }
   if (visits && data.startsAt === null) return { ok: false, error: "Pick a date and time.", field: "startsAt" }
+  if (worksOnlineOnly && data.note.length < MIN_BRIEF) return { ok: false, error: "Tell us what you want to promote, in a line or two.", field: "note" }
   const db = scopedDb(dealer.id)
-  const settings = readOrderSettings(dealer.orderSettings)
+  const settings = dealerOrderSettings(dealer)
   if (!paymentOptions(settings, onlinePaymentsAvailable(dealer, await getBrandRazorpayKeyId(dealer.id))).includes(data.paymentMethod))
     return { ok: false, error: "That way of paying is not available. Choose another.", field: "paymentMethod" }
 
@@ -206,7 +211,7 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
     console.error(`razorpay order failed: ${error instanceof Error ? error.message : "unknown"}`)
     // Only while it is still waiting for payment, and the stock goes back with the cancel, once.
     await cancelAndRestock(dealer.id, { code }, ["pending_payment"], "payment could not start")
-    return { ok: false, error: `We could not start the payment. Please try again, or choose to pay ${visits ? "after the service" : "on delivery"}.` }
+    return { ok: false, error: `We could not start the payment. Please try again, or choose to pay ${worksOnlineOnly ? "directly later" : visits ? "after the service" : "on delivery"}.` }
   }
 }
 
@@ -413,6 +418,40 @@ export async function submitShopReview(input: unknown): Promise<{ ok: true } | F
   return { ok: true }
 }
 
+
+// ---------- reviews of one service ----------
+
+const REVIEW_PAGE = 5
+const serviceReviewsSchema = z.object({ itemId: z.string().uuid(), sort: z.enum(["newest", "detailed", "lowest"]), offset: z.number().int().min(0).max(5000) })
+
+export type ServiceReview = { id: string; name: string; rating: number; comment: string; photos: string[]; date: string }
+/** `stars` is how many customers gave 5, 4, 3, 2 and 1, in that order. */
+export type ServiceReviews = { stars: number[]; reviews: ServiceReview[]; more: boolean }
+
+/** What customers said about one service, read when its details are opened. Approved reviews only. */
+export async function loadServiceReviews(input: { itemId: string; sort: "newest" | "detailed" | "lowest"; offset: number }): Promise<({ ok: true } & ServiceReviews) | Fail> {
+  const ctx = await context()
+  if (!ctx) return unavailable
+  const parsed = serviceReviewsSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Those reviews could not be read." }
+  if (!(await rateLimit(`service-reviews:${ctx.dealer.id}:${ctx.ip}`, 120, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
+  const { itemId, sort, offset } = parsed.data
+  // One more than a page, to know whether there is another.
+  const { stars, rows } = await scopedDb(ctx.dealer.id).itemReviews(itemId, { sort, offset, limit: REVIEW_PAGE + 1 })
+  return {
+    ok: true,
+    stars: [5, 4, 3, 2, 1].map((n) => stars.find((s) => s.rating === n)?.count ?? 0),
+    more: rows.length > REVIEW_PAGE,
+    reviews: rows.slice(0, REVIEW_PAGE).map((r) => ({
+      id: r.id,
+      name: r.name,
+      rating: r.rating,
+      comment: r.comment,
+      photos: r.media.filter((m) => m.type === "image").map((m) => m.url),
+      date: r.createdAt.toISOString(),
+    })),
+  }
+}
 
 // ---------- the guest's location ----------
 

@@ -1,7 +1,7 @@
 import { TextPage } from "@/components/site/text-page"
 import { company } from "@/lib/company"
 import { copy } from "@/lib/copy"
-import { TRIAL_DAYS } from "@/lib/plans"
+import { BRANCH_TRIAL_DAYS, TRIAL_DAYS } from "@/lib/plans"
 
 export const metadata = { title: "Refunds and Cancellation | " + copy.brand.name }
 
@@ -10,7 +10,7 @@ export default function Page() {
     <TextPage title="Refunds and Cancellation" updated="27 November 2026">
       <p>This policy covers subscription fees that businesses pay to {copy.brand.name}.</p>
       <h2>Free trial</h2>
-      <p>Paid plans start with a {TRIAL_DAYS}-day free trial. Cancel before the trial ends and you are not charged.</p>
+      <p>Paid plans start with a {TRIAL_DAYS}-day free trial ({BRANCH_TRIAL_DAYS} days for a branch added to an existing business). Cancel before the trial ends and you are not charged.</p>
       <h2>Renewal and plan changes</h2>
       <p>Once you authorise a payment method, paid plans renew automatically each month or year until you cancel. An upgrade to a plan you are already paying for is charged straight away. A downgrade starts when the period you have paid for ends.</p>
       <h2>Cancelling</h2>

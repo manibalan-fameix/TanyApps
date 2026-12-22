@@ -3,7 +3,11 @@ import { getVertical } from "../../verticals"
 
 const API = "https://api.razorpay.com"
 
-export type Credentials = { keyId: string; keySecret: string }
+/**
+ * How to act on one Razorpay account. A business connected through "Connect with Razorpay" has an `accessToken`: calls use it,
+ * Checkout opens with its public token (`keyId`), and Razorpay signs its payments with our application's secret (`keySecret`).
+ */
+export type Credentials = { keyId: string; keySecret: string; accessToken?: string }
 
 /** Razorpay answered, but not with a usable success. `status` is the HTTP status (a 2xx with an unreadable body lands here too). */
 export class RazorpayError extends Error {
@@ -21,7 +25,7 @@ async function call<T>(creds: Credentials, path: string, init?: { method: "POST"
     method: init?.method ?? "GET",
     headers: {
       ...init?.headers,
-      authorization: `Basic ${btoa(`${creds.keyId}:${creds.keySecret}`)}`,
+      authorization: creds.accessToken ? `Bearer ${creds.accessToken}` : `Basic ${btoa(`${creds.keyId}:${creds.keySecret}`)}`,
       "content-type": "application/json",
     },
     body: init ? JSON.stringify(init.body) : undefined,
@@ -266,3 +270,14 @@ export async function getCapturedPaymentId(razorpayOrderId: string, creds: Crede
 /** Reads one payment or order from one account. Throws a RazorpayError that `isMissing` recognises when that account does not have it. */
 export const getPayment = (id: string, creds: Credentials) => call<{ id: string; order_id?: string | null; status: string }>(creds, `/v1/payments/${encodeURIComponent(id)}`)
 export const getOrder = (id: string, creds: Credentials) => call<{ id: string }>(creds, `/v1/orders/${encodeURIComponent(id)}`)
+
+/** Whether Razorpay still accepts these credentials. Throws when it cannot say (a timeout, a 5xx, too many requests). */
+export async function credentialsWork(creds: Credentials): Promise<boolean> {
+  try {
+    await call(creds, "/v1/payments?count=1")
+    return true
+  } catch (error) {
+    if (error instanceof RazorpayError && error.status >= 400 && error.status < 500 && error.status !== 429) return false
+    throw error
+  }
+}

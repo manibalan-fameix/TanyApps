@@ -14,9 +14,9 @@ import { toast } from "@/lib/toast"
 
 export type RecordState = "waiting" | "found" | "missing"
 
-const STATES: Record<RecordState, { label: string; variant: "outline" | "destructive" }> = {
-  waiting: { label: "Not found yet", variant: "outline" },
-  found: { label: "Found", variant: "outline" },
+const STATES: Record<RecordState, { label: string; variant: "live" | "secondary" | "destructive" }> = {
+  waiting: { label: "Not found yet", variant: "secondary" },
+  found: { label: "Found", variant: "live" },
   missing: { label: "Missing", variant: "destructive" },
 }
 
@@ -64,7 +64,7 @@ export function DomainRecords({ guide, backup, state }: { guide: SetupGuide; bac
       ? [
           {
             id: "txt",
-            cells: ["TXT", <Copyable key="n" label="TXT name" value={backup.name} />, <Copyable key="v" label="TXT value" value={backup.value} />, <Badge key="s" variant="outline">Extra</Badge>],
+            cells: ["TXT", <Copyable key="n" label="TXT name" value={backup.name} />, <Copyable key="v" label="TXT value" value={backup.value} />, <Badge key="s" variant="secondary">Extra</Badge>],
           },
         ]
       : []),

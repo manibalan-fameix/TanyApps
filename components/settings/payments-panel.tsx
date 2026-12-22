@@ -62,8 +62,8 @@ export function PaymentsPanel({
 
   if (!status) {
     return (
-      <form onSubmit={connect} className="grid max-w-md gap-4">
-        <p className="text-sm text-muted-foreground">
+      <form onSubmit={connect} className="grid form-grid gap-4">
+        <p className="form-wide text-sm text-muted-foreground">
           Connect your bank account so {purpose},
           transferred straight to you. We never hold this money.
         </p>
@@ -104,7 +104,7 @@ export function PaymentsPanel({
             required
           />
         </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? <p className="form-wide text-sm text-destructive">{error}</p> : null}
         <Button type="submit" disabled={pending} className="w-fit">
           Connect
         </Button>
@@ -115,7 +115,7 @@ export function PaymentsPanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <Badge variant={status === "activated" ? "default" : "secondary"}>
+        <Badge variant={status === "activated" ? "live" : "secondary"}>
           {STATUS_LABEL[status] ?? status}
         </Badge>
         <Button

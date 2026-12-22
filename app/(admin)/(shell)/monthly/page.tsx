@@ -17,7 +17,7 @@ export async function generateMetadata() {
 export const dynamic = "force-dynamic"
 
 export default async function MonthlyAdminPage() {
-  const { dealer, owner } = await requireRestaurant()
+  const { dealer, manages } = await requireRestaurant()
   const { monthlyTitle } = storeTerms(dealer.industry, dealer.businessType)
   const settings = readOrderSettings(dealer.orderSettings)
   const db = scopedDb(dealer.id)
@@ -59,10 +59,10 @@ export default async function MonthlyAdminPage() {
         title={monthlyTitle}
         description={settings.monthly.enabled ? `${active.length} active ${active.length === 1 ? "subscriber" : "subscribers"} · about ${`₹${active.reduce((n, r) => n + r.monthly, 0).toLocaleString("en-IN")}`} a month` : "Turn this on to let customers set up a list that you deliver every month."}
       />
-      <section aria-labelledby="offer-title" className="card-surface p-5">
+      <section aria-labelledby="offer-title" className="@container/form card-surface p-6 max-md:p-4">
         <h2 id="offer-title" className="mb-4 type-subsection">Subscriber offer</h2>
-        <MonthlyOfferForm title={monthlyTitle} initial={settings.monthly} disabled={!owner} />
-        {owner ? null : <p className="mt-3 text-sm text-muted-foreground">Only the owner can change the offer.</p>}
+        <MonthlyOfferForm title={monthlyTitle} initial={settings.monthly} disabled={!manages} />
+        {manages ? null : <p className="mt-3 text-sm text-muted-foreground">Only the owner or a manager can change the offer.</p>}
       </section>
       <section aria-labelledby="subs-title" className="flex flex-col gap-3">
         <h2 id="subs-title" className="type-subsection">Subscribers</h2>

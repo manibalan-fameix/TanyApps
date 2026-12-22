@@ -1,12 +1,12 @@
 "use client"
 
+import { SwitchRow } from "@/components/admin/switch-row"
 import { useRouter } from "next/navigation"
 import { type CSSProperties, useState, useTransition } from "react"
 import { toast } from "@/lib/toast"
 
 import { createBanner, createCoupon, saveOrderSettings, saveProfile, updateBanner } from "@/lib/restaurant/admin-actions"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { PromoBanner } from "@/components/restaurant/store/promo-banners"
 import { BANNER_TONES, BANNER_TONE_LABEL, type BannerTone } from "@/lib/restaurant/banners"
@@ -188,7 +188,7 @@ export function BannerForm({ onDone, destinations, banner, storeTheme, look }: {
   )
 }
 
-export function OrderSettingsForm({ initial, disabled, onlineReady, visits = false }: { initial: OrderSettings; disabled: boolean; onlineReady: boolean; /** A professional who visits customers: nothing is delivered or picked up. */ visits?: boolean }) {
+export function OrderSettingsForm({ initial, disabled, onlineReady, visits = false, online = false, people = "Guests" }: { people?: "Guests" | "Customers"; initial: OrderSettings; disabled: boolean; onlineReady: boolean; /** A professional who visits customers: nothing is delivered or picked up. */ visits?: boolean; /** Work done online: nobody travels, so there is no visit charge. */ online?: boolean }) {
   const [pending, start] = useTransition()
   const [s, setS] = useState({
     ...initial,
@@ -197,42 +197,39 @@ export function OrderSettingsForm({ initial, disabled, onlineReady, visits = fal
     gstPercent: String(initial.gstPercent),
     freeDeliveryAbove: initial.freeDeliveryAbove === null ? "" : String(initial.freeDeliveryAbove),
   })
+  // Online payment cannot be on before a bank account is connected, whatever was saved.
+  const locked = (key: string) => key === "acceptOnline" && !onlineReady
   const flag = (key: "acceptingOrders" | "delivery" | "pickup" | "dineIn" | "acceptCod" | "acceptOnline", label: string, help?: string) => (
-    <Field orientation="horizontal">
-      <Checkbox id={`os-${key}`} checked={s[key]} disabled={disabled} onCheckedChange={(v) => setS({ ...s, [key]: Boolean(v) })} />
-      <div className="grid gap-0.5">
-        <FieldLabel htmlFor={`os-${key}`}>{label}</FieldLabel>
-        {help ? <FieldDescription>{help}</FieldDescription> : null}
-      </div>
-    </Field>
+    <SwitchRow id={`os-${key}`} label={label} hint={help} checked={s[key] && !locked(key)} disabled={disabled || locked(key)} onChange={(on) => setS({ ...s, [key]: on })} />
   )
   return (
-    <FieldGroup className="max-w-md">
+    <FieldGroup className="grid form-grid">
       {visits ? (
         flag("acceptingOrders", "Accepting bookings", "Turn off when you are away. Customers can still see your services and call.")
       ) : (
         <>
-          {flag("acceptingOrders", "Accepting online orders", "Turn off when the kitchen is closed. Guests can still see the menu and call.")}
+          {flag("acceptingOrders", "Accepting online orders", people === "Guests" ? "Turn off when the kitchen is closed. Guests can still see the menu and call." : "Turn off when the shop is closed. Customers can still see your products and call.")}
           {flag("delivery", "Delivery")}
           {flag("pickup", "Pickup")}
-          {flag("dineIn", "Dine in (order from the table)")}
+          {/* A shop has no tables. Kept on screen only if it was switched on, so it can be switched off. */}
+          {people === "Guests" || initial.dineIn ? flag("dineIn", "Dine in (order from the table)") : null}
         </>
       )}
-      {visits ? flag("acceptCod", "Pay after the service", "Customers pay you in cash or UPI when the work is done.") : flag("acceptCod", "Accept cash on delivery or at the restaurant")}
-      {flag("acceptOnline", visits ? "Pay online when booking" : "Accept online payment", onlineReady ? (visits ? "Customers" : "Guests") + " pay with UPI, card or netbanking. The money goes straight to your bank account." : "Not available yet. Connect your bank account under Settings → Payments first.")}
+      {online ? flag("acceptCod", "Pay you directly later", "The brand settles with you by UPI or bank transfer.") : visits ? flag("acceptCod", "Pay after the service", "Customers pay you in cash or UPI when the work is done.") : flag("acceptCod", `Accept cash on delivery or at the ${people === "Guests" ? "restaurant" : "shop"}`)}
+      {flag("acceptOnline", visits ? "Pay online when booking" : "Accept online payment", onlineReady ? people + " pay with UPI, card or netbanking. The money goes straight to your bank account." : "Not available yet. Connect your bank account under Settings → Payments first.")}
       <Field>
         <FieldLabel htmlFor="os-gst">GST (%)</FieldLabel>
         <Input id="os-gst" inputMode="decimal" disabled={disabled} value={s.gstPercent} onChange={(e) => setS({ ...s, gstPercent: e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").slice(0, 5) })} />
-        <FieldDescription>{visits ? "Your prices already include this. It is shown on the bill so customers can see it. Use 0 if you are not registered for GST." : "Added to every bill on the items, after any coupon, and shown to guests as its own line. Use 0 if you do not charge GST."}</FieldDescription>
+        <FieldDescription>{visits ? "Your prices already include this. It is shown on the bill so customers can see it. Use 0 if you are not registered for GST." : `Added to every bill on the items, after any coupon, and shown to ${people.toLowerCase()} as its own line. Use 0 if you do not charge GST.`}</FieldDescription>
       </Field>
-      <Field>
+      {online ? null : <Field>
         <FieldLabel htmlFor="os-fee">{visits ? "Visit charge (₹)" : "Delivery fee (₹)"}</FieldLabel>
         <Input id="os-fee" inputMode="numeric" disabled={disabled} value={s.deliveryFee} onChange={(e) => setS({ ...s, deliveryFee: digits(e.target.value) })} />
-      </Field>
-      <Field>
+      </Field>}
+      {online ? null : <Field>
         <FieldLabel htmlFor="os-free">{visits ? "No visit charge above (₹, optional)" : "Free delivery above (₹, optional)"}</FieldLabel>
         <Input id="os-free" inputMode="numeric" disabled={disabled} value={s.freeDeliveryAbove} onChange={(e) => setS({ ...s, freeDeliveryAbove: digits(e.target.value) })} />
-      </Field>
+      </Field>}
       <Field>
         <FieldLabel htmlFor="os-min">{visits ? "Minimum booking (₹)" : "Minimum order (₹)"}</FieldLabel>
         <Input id="os-min" inputMode="numeric" disabled={disabled} value={s.minOrder} onChange={(e) => setS({ ...s, minOrder: digits(e.target.value) })} />
@@ -261,12 +258,14 @@ export function OrderSettingsForm({ initial, disabled, onlineReady, visits = fal
   )
 }
 
-export function ProfileForm({ initial, disabled, business }: { initial: RestaurantProfile; disabled: boolean; /** What the business is: "restaurant", "shop" or "business" (a professional). */ business: string }) {
+export function ProfileForm({ initial, disabled, business, online = false }: { /** An influencer: asks for their YouTube channel and follower counts. */ online?: boolean; initial: RestaurantProfile; disabled: boolean; /** What the business is: "restaurant", "shop" or "business" (a professional). */ business: string }) {
   const [pending, start] = useTransition()
   const [p, setP] = useState(initial)
+  // Typed freely ("48.2K"); the server turns them into numbers.
+  const [counts, setCounts] = useState({ instagramFollowers: String(initial.instagramFollowers ?? ""), youtubeSubscribers: String(initial.youtubeSubscribers ?? "") })
   const expert = business === "business"
-  const text = (key: Exclude<keyof RestaurantProfile, "photos">, label: string, props: { placeholder?: string; help?: string; area?: boolean } = {}) => (
-    <Field>
+  const text = (key: Exclude<keyof RestaurantProfile, "photos" | "instagramFollowers" | "youtubeSubscribers">, label: string, props: { placeholder?: string; help?: string; area?: boolean } = {}) => (
+    <Field className={props.area ? "form-wide" : undefined}>
       <FieldLabel htmlFor={`pf-${key}`}>{label}</FieldLabel>
       {props.area ? (
         <Textarea id={`pf-${key}`} rows={5} disabled={disabled} value={p[key]} placeholder={props.placeholder} onChange={(e) => setP({ ...p, [key]: e.target.value })} />
@@ -276,12 +275,19 @@ export function ProfileForm({ initial, disabled, business }: { initial: Restaura
       {props.help ? <FieldDescription>{props.help}</FieldDescription> : null}
     </Field>
   )
+  const count = (key: keyof typeof counts, label: string) => (
+    <Field>
+      <FieldLabel htmlFor={`pf-${key}`}>{label}</FieldLabel>
+      <Input id={`pf-${key}`} disabled={disabled} value={counts[key]} placeholder="48.2K" onChange={(e) => setCounts({ ...counts, [key]: e.target.value })} />
+      <FieldDescription>Copy it from your page, like 48200 or 48.2K. It does not update by itself.</FieldDescription>
+    </Field>
+  )
   return (
-    <FieldGroup className="max-w-xl">
-      {text("tagline", "Tagline", { placeholder: expert ? "Gentle grooming at your doorstep" : "Authentic Chettinad cooking since 1998", help: "One line shown on your home page." })}
+    <FieldGroup className="grid form-grid">
+      {text("tagline", "Tagline", { placeholder: online ? "Food, fashion and Chennai life" : expert ? "Gentle grooming at your doorstep" : "Authentic Chettinad cooking since 1998", help: "One line shown on your home page." })}
+      {text("category", expert ? "What you do" : "Type of place", { placeholder: online ? "Content creator" : expert ? "Pet groomer" : business === "restaurant" ? "South Indian restaurant" : "Supermarket", help: "Shown under your name on the Store info page, like on Google." })}
       {text("about", "Our story", { area: true, placeholder: expert ? "Tell customers who you are, your experience and how you work." : "Tell guests who you are, what you cook and what makes it special.", help: "Shown on your home page and the Our Story page." })}
-      {text("category", expert ? "What you do" : "Type of place", { placeholder: expert ? "Pet groomer" : business === "restaurant" ? "South Indian restaurant" : "Supermarket", help: "Shown under your name on the Store info page, like on Google." })}
-      <Field>
+      <Field className="form-wide">
         <FieldLabel>Photos</FieldLabel>
         <FieldDescription>Up to 8 photos of your {expert ? "work" : business}. The first one is shown large on the Store info page.</FieldDescription>
         {p.photos.length ? (
@@ -314,7 +320,10 @@ export function ProfileForm({ initial, disabled, business }: { initial: Restaura
       {text("whatsapp", "WhatsApp number", { placeholder: "98765 43210", help: `${expert ? "Customers" : "Guests"} can message you from your page.` })}
       {text("website", "Website", { placeholder: "www.yourshop.in" })}
       {expert ? null : text("mapsUrl", "Google Maps link", { placeholder: "https://maps.app.goo.gl/...", help: "Open your shop on Google Maps, tap Share, copy the link and paste it here. The Directions button uses it." })}
-      {text("instagram", "Instagram link", { placeholder: "https://instagram.com/yourshop" })}
+      {text("instagram", "Instagram link", { placeholder: online ? "@yourname" : "https://instagram.com/yourshop", help: online ? "Your handle or the full link." : undefined })}
+      {online ? count("instagramFollowers", "Instagram followers") : null}
+      {online ? text("youtube", "YouTube channel", { placeholder: "@yourchannel", help: "Your handle or the full link." }) : null}
+      {online ? count("youtubeSubscribers", "YouTube subscribers") : null}
       {text("facebook", "Facebook link", { placeholder: "https://facebook.com/yourshop" })}
       <Button
         type="button"
@@ -322,7 +331,7 @@ export function ProfileForm({ initial, disabled, business }: { initial: Restaura
         disabled={pending || disabled}
         onClick={() =>
           start(async () => {
-            const res = await saveProfile(p)
+            const res = await saveProfile({ ...p, ...counts })
             if (res.ok) toast.success("Storefront saved.")
             else toast.error(res.error)
           })

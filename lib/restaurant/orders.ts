@@ -4,7 +4,7 @@ import { type StatusGraph, defineStatusGraph } from "../core/status-graph"
 import type { OrderLine } from "../db/schema/restaurant.ts"
 import { type ZoneRow, findZone, PINCODE_RE } from "./delivery"
 import { validCoords } from "./location"
-import { type Fulfilment, FULFILMENTS, type OrderSettings, PAYMENT_METHODS, atCustomerPlace, enabledFulfilments } from "./settings"
+import { type Fulfilment, FULFILMENTS, type OrderSettings, PAYMENT_METHODS, atCustomerPlace, enabledFulfilments, isBooking } from "./settings"
 import { unitsByItem } from "./stock"
 
 export const ORDER_STATUSES = ["pending_payment", "new", "confirmed", "preparing", "ready", "out_for_delivery", "completed", "cancelled"] as const
@@ -21,7 +21,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 }
 
-/** How a business works an order: a restaurant cooks it (false), a shop packs it (true), a professional visits ("visit"). */
+/** How a business works an order: a restaurant cooks it (false), a shop packs it (true), a professional takes bookings ("visit", also for work done online). */
 export type WorkKind = boolean | "visit"
 export const workKind = (industry: string | null | undefined): WorkKind => (industry === "experts" ? "visit" : industry === "retail")
 
@@ -55,13 +55,30 @@ export const VISIT_MESSAGE: Record<OrderStatus, string> = {
   cancelled: "This booking was cancelled.",
 }
 
-/** The steps shown in order, per fulfilment. Pickup and dine-in skip "out for delivery". A visit has the journey first and the work after it. */
+/** The same for a booking done online (an influencer), where nobody travels and there is no time slot. */
+export const ONLINE_MESSAGE: Record<OrderStatus, string> = {
+  ...VISIT_MESSAGE,
+  pending_payment: "Complete your payment to send this booking. Unpaid bookings are released after 20 minutes.",
+  new: "We have received your booking. We will read your brief and reply shortly.",
+  preparing: "We are working on it.",
+  out_for_delivery: "We are working on it.",
+  completed: "Work completed. Thank you!",
+}
+
+/**
+ * The steps shown in order, per fulfilment. A visit has the journey first and the work after it. Pickup and dine-in skip "out for delivery". A delivery order is "ready" once it is
+ * cooked or packed and waiting for whoever takes it out (a delivery partner or the shop's own staff).
+ */
 export function timelineFor(fulfilment: Fulfilment): OrderStatus[] {
   if (fulfilment === "visit") return ["new", "confirmed", "out_for_delivery", "preparing", "completed"]
+  if (fulfilment === "online") return ["new", "confirmed", "preparing", "completed"]
   return fulfilment === "delivery"
-    ? ["new", "confirmed", "preparing", "out_for_delivery", "completed"]
+    ? ["new", "confirmed", "preparing", "ready", "out_for_delivery", "completed"]
     : ["new", "confirmed", "preparing", "ready", "completed"]
 }
+
+/** The guest's tracking message for a ready delivery order, which is waiting to go out rather than to be collected. */
+export const DELIVERY_READY_MESSAGE = "Your order is ready and will be on its way soon."
 
 /**
  * The order lifecycle for one kind of fulfilment: each step moves to the next one on its timeline, any unfinished order
@@ -153,7 +170,8 @@ export const checkoutSchema = z.object({
   /** Live location from the guest's phone, for delivery. Optional; ignored unless it is a real point in India. */
   latitude: z.number().nullable().default(null),
   longitude: z.number().nullable().default(null),
-  note: z.string().trim().max(300).default(""),
+  /** Long enough for a brand's brief to an influencer; the other checkouts stop at 300 on screen. */
+  note: z.string().trim().max(1000).default(""),
   couponCode: z.string().trim().toUpperCase().max(30).default(""),
   /** The start the customer picked for a visit, in epoch milliseconds. Checked against the calendar on the server. */
   startsAt: z.number().int().positive().nullable().default(null),
@@ -226,8 +244,8 @@ export function priceOrder(
   /** A shop's prices include GST at each product's rate; a restaurant's do not. */
   pricesIncludeGst = false,
 ): PriceResult {
-  if (!settings.acceptingOrders) return { ok: false, error: input.fulfilment === "visit" ? "We are not taking bookings right now." : "We are not taking orders right now." }
-  const visit = input.fulfilment === "visit"
+  if (!settings.acceptingOrders) return { ok: false, error: isBooking(input.fulfilment) ? "We are not taking bookings right now." : "We are not taking orders right now." }
+  const visit = isBooking(input.fulfilment)
   const toCustomer = atCustomerPlace(input.fulfilment)
   if (!enabledFulfilments(settings).includes(input.fulfilment)) return { ok: false, error: "That option is not available. Choose another.", field: "fulfilment" }
   if (toCustomer && input.address.length < 6) return { ok: false, error: visit ? "Enter the address for the visit." : "Enter your delivery address.", field: "address" }

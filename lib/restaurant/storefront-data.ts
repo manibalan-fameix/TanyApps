@@ -7,12 +7,12 @@ import { cache } from "react"
 import { banners, coupons, deliveryZones, menuCategories, menuItems, reviews } from "../db/schema"
 import { scopedDb } from "../db/scoped"
 import type { DealerProfile } from "../tenant/dealer"
-import { takesVisits } from "../verticals"
+import { takesVisits, worksOnline } from "../verticals"
 import { MAX_BANNERS, type StoreBanner, readTone } from "./banners"
 import { readHomepage } from "./homepage"
 import { readProfile } from "./profile"
 import { publicServiceArea, readServiceArea } from "./service-area"
-import { enabledFulfilments, paymentOptions, readOrderSettings } from "./settings"
+import { enabledFulfilments, paymentOptions, dealerOrderSettings } from "./settings"
 import { expireUnpaidOrders, onlinePaymentsAvailable, usingTestKeys } from "./payments"
 import { getBrandRazorpayKeyId } from "../tenant/payment-gateway"
 import { type StoreCategory, type StoreDish, categorySlugs } from "./storefront"
@@ -28,15 +28,17 @@ export const loadStorefront = cache(async (dealer: DealerProfile) => {
     db.menuItems.select(eq(menuItems.published, true), { orderBy: [desc(menuItems.isFeatured), asc(menuItems.sortOrder), asc(menuItems.name)] }),
     db.menuCategories.select(undefined, { orderBy: [asc(menuCategories.sortOrder), asc(menuCategories.id)] }),
   ]).then(([items,cats]) => ({items,cats,next:null,selected:undefined}))
-  const [{items,cats,next,selected}, bannerRows, reviewRows, couponRows, zoneCount, brandKeyId] = await Promise.all([
+  const [{items,cats,next,selected}, bannerRows, reviewRows, couponRows, zoneCount, brandKeyId, ratings] = await Promise.all([
     catalogue,
     db.banners.select(eq(banners.isActive, true), { orderBy: [asc(banners.sortOrder), asc(banners.createdAt)], limit: MAX_BANNERS }),
     db.reviews.select(eq(reviews.status, "approved"), { orderBy: [desc(reviews.createdAt)], limit: 12 }),
     db.coupons.select(eq(coupons.isActive, true), { orderBy: [desc(coupons.createdAt)], limit: 12 }),
     db.deliveryZones.count(eq(deliveryZones.isActive, true)),
     getBrandRazorpayKeyId(dealer.id),
+    takesVisits(dealer.industry) ? db.itemRatings() : null,
   ])
   const now = Date.now()
+  const online = worksOnline(dealer.industry, dealer.businessType)
   const slugs = categorySlugs(cats)
   const name = new Map(cats.map((c) => [c.id, c.name]))
   const dishes: StoreDish[] = items.map((i) => ({
@@ -48,16 +50,18 @@ export const loadStorefront = cache(async (dealer: DealerProfile) => {
     portions: i.portions,
     imageUrl: i.imageUrl,
     isVeg: i.isVeg,
-    details: i.details ?? {},
+    // Work done online has no length to show, even if one was filled in before the type was changed.
+    details: online ? { ...i.details, durationMinutes: undefined } : (i.details ?? {}),
     isAvailable: i.isAvailable,
     isFeatured: i.isFeatured,
+    ...(ratings ? { rating: ratings.get(i.id) ?? null } : {}),
     categoryId: i.categoryId && name.has(i.categoryId) ? i.categoryId : null,
     categoryName: (i.categoryId && name.get(i.categoryId)) || "",
   }))
   const categories: StoreCategory[] = cats
     .map((c) => ({ id: c.id, name: c.name, slug: slugs.get(c.id) ?? c.id, count: dishes.filter((d) => d.categoryId === c.id).length }))
     .filter((c) => c.count > 0)
-  const settings = readOrderSettings(dealer.orderSettings)
+  const settings = dealerOrderSettings(dealer)
   const average = reviewRows.length ? reviewRows.reduce((n, r) => n + r.rating, 0) / reviewRows.length : null
   return {
     dishes,
@@ -77,7 +81,7 @@ export const loadStorefront = cache(async (dealer: DealerProfile) => {
     rating: average === null ? null : { value: Math.round(average * 10) / 10, count: reviewRows.length },
     settings,
     /** Where the restaurant is and how far it delivers, for directions and the checkout. */
-    serviceArea: publicServiceArea(readServiceArea(dealer.serviceArea), takesVisits(dealer.industry)),
+    serviceArea: online ? null : publicServiceArea(readServiceArea(dealer.serviceArea), takesVisits(dealer.industry)),
     /** What a guest can choose at checkout right now. */
     paymentMethods: paymentOptions(settings, onlinePaymentsAvailable(dealer, brandKeyId)),
     /** Razorpay test keys are in use: no real money moves, and the checkout shows how to complete a test payment. */

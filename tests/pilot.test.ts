@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { activePilot, parsePilots } from "../lib/billing/pilot"
 import { billingState, effectivePlanKey } from "../lib/billing/state"
-import { priceFor } from "../lib/plans"
+import { PLANS, PLAN_KEYS, priceFor } from "../lib/plans"
 
 const env = (v: string) => ({ PILOT_DEALERS: v })
 const at = (iso: string) => new Date(iso)
@@ -82,12 +82,24 @@ describe("cab prices", () => {
     expect(priceFor("cabs", "starter", "yearly")).toBe(43_989)
     expect(priceFor("cabs", "pro", "yearly")).toBe(164_989)
   })
-  it("leave cars and restaurants on the shared table, yearly at eleven months", () => {
-    for (const industry of ["motors", "restaurants"]) {
+  it("leave cars and experts on the shared table, yearly at eleven months", () => {
+    for (const industry of ["motors", "experts"]) {
       expect(priceFor(industry, "starter", "monthly")).toBe(2_999)
       expect(priceFor(industry, "growth", "monthly")).toBe(4_999)
       expect(priceFor(industry, "pro", "monthly")).toBe(8_999)
       expect(priceFor(industry, "pro", "yearly")).toBe(98_989)
     }
+  })
+})
+
+describe("TanyEats and TanyRetail prices", () => {
+  it("are the launch prices: 1,499 / 1,999 / 2,999 a month, yearly at eleven months", () => {
+    for (const industry of ["restaurants", "retail"]) {
+      expect((["starter", "growth", "pro"] as const).map((p) => priceFor(industry, p, "monthly"))).toEqual([1_499, 1_999, 2_999])
+      expect((["starter", "growth", "pro"] as const).map((p) => priceFor(industry, p, "yearly"))).toEqual([16_489, 21_989, 32_989])
+    }
+  })
+  it("include automatic WhatsApp updates from the second paid plan", () => {
+    expect(PLAN_KEYS.filter((k) => PLANS[k].whatsappUpdates)).toEqual(["growth", "pro", "scale"])
   })
 })

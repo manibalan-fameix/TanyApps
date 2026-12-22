@@ -1,3 +1,4 @@
+import { peopleWord } from "@/lib/verticals/terms"
 import { desc } from "drizzle-orm"
 
 import { EmptyState, PageHeader } from "@/components/restaurant/page-header"
@@ -18,8 +19,8 @@ export default async function CustomersPage() {
   const visits = takesVisits(dealer.industry)
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title="Customers" description={visits ? "People who have booked you, grouped by mobile number." : "Guests who have ordered, grouped by mobile number."} />
-      {customers.length === 0 ? <EmptyState title={visits ? "No customers yet" : "No guests yet"} body={visits ? "Customers appear here after their first booking." : "Guests appear here after their first order."} /> : <CustomersGrid visits={visits} rows={customers} />}
+      <PageHeader title="Customers" description={visits ? "People who have booked you, grouped by mobile number." : `${peopleWord(dealer.industry)} who have ordered, grouped by mobile number.`} />
+      {customers.length === 0 ? <EmptyState title={visits ? "No customers yet" : `No ${peopleWord(dealer.industry).toLowerCase()} yet`} body={visits ? "Customers appear here after their first booking." : `${peopleWord(dealer.industry)} appear here after their first order.`} /> : <CustomersGrid visits={visits} people={peopleWord(dealer.industry)} rows={customers} />}
     </div>
   )
 }

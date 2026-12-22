@@ -47,14 +47,14 @@ function Result({ line, meta }: { line: Line; meta: Api }) {
         {problem}
       </span>
     )
-  if (plan?.action === "create") return <Badge>New</Badge>
+  if (plan?.action === "create") return <Badge variant="live">New</Badge>
   if (plan?.action === "update")
     return (
       <span title={plan.existingName}>
         <Badge variant="secondary">Update{plan.newStock !== null && plan.newStock !== undefined ? ` · stock ${plan.newStock}` : ""}</Badge>
       </span>
     )
-  if (plan?.action === "skip") return <Badge variant="outline">Already exists</Badge>
+  if (plan?.action === "skip") return <Badge variant="secondary">Already exists</Badge>
   return <span className="text-muted-foreground">Checking...</span>
 }
 
@@ -136,5 +136,5 @@ export function ImportPreviewTable({ rows, edit, setAll, planFor, markupPct }: {
     getPaginationRowModel: getPaginationRowModel(),
     meta: { edit, setAll, planFor, markupPct, included, allIncluded: rows.every((r) => r.include) } satisfies Api as object,
   })
-  return <DataTable table={table} toolbar={<DataTableToolbar table={table} labels={LABELS} sortable={false} />} />
+  return <DataTable phoneList={false} table={table} toolbar={<DataTableToolbar table={table} labels={LABELS} sortable={false} />} />
 }

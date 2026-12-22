@@ -4,6 +4,7 @@ import type { BusinessHours, DayKey } from "../hours"
 import { VISIT_ORDER_DEFAULTS } from "../experts/defaults"
 import { BUSINESS_TYPE_KEYS, LIVE_INDUSTRY_KEYS, businessTypesFor, getVertical, isBusinessTypeOf, takesVisits } from "../verticals"
 import { BILLING_CYCLES, SIGNUP_PLAN_KEYS, TRIAL_DAYS, isFreePlan } from "../plans"
+import { cleanGstin, isValidGstin } from "../gst/gstin"
 import { isValidSlug } from "../tenant/host"
 import { RADIUS_OPTIONS, type RadiusKey, dealerThemeSchema, readableOn } from "../theme/tokens"
 
@@ -90,6 +91,12 @@ export const onboardSchema = z
     radius: z.enum(RADIUS_KEYS),
     plan: z.enum(SIGNUP_PLAN_KEYS),
     billingCycle: z.enum(BILLING_CYCLES),
+    /** The GST number the owner looked up, if any (many small shops have none). Its details are taken from the server-side lookup, never from here. */
+    gstin: z
+      .string()
+      .transform(cleanGstin)
+      .refine((v) => v === "" || isValidGstin(v), "That GST number is not right.")
+      .optional(),
   })
   .refine((v) => getVertical(v.industry).offeredPlans.includes(v.plan), { path: ["plan"], message: "That plan is not available for this kind of business." })
   .refine((v) => v.industry !== "retail" || isBusinessTypeOf("retail", v.businessType), { path: ["businessType"], message: "Choose what kind of shop you run." })

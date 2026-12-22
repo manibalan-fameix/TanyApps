@@ -24,8 +24,7 @@ const TITLES: Record<string, string> = {
   account: msg("Account"),
   "book-table": msg("Book a table"),
   profile: msg("Profile"),
-  // An order's own page lives at /o/<code>.
-  o: msg("Your order"),
+  o: msg("Track order"),
 }
 /** A professional takes bookings, not orders. */
 const VISIT_TITLES: Record<string, string> = { "track-order": msg("Find my booking"), o: msg("Home visit") }
@@ -41,10 +40,10 @@ export function StoreHeader() {
   if (pathname === "/" || pathname === "/menu" || pathname.startsWith("/category/")) return null
 
   const first = pathname.split("/")[1] ?? ""
-  const title = first === "menu" ? t(terms.catalogue) : terms.visits && VISIT_TITLES[first] ? t(VISIT_TITLES[first]) : TITLES[first] ? t(TITLES[first]) : first.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())
+  const title = first === "menu" ? t(terms.catalogue) : first === "dish" ? t(terms.item).replace(/^./, (c) => c.toUpperCase()) : (terms.online && first === "o") || pathname.startsWith("/book-table/") ? t("Your booking") : terms.visits && VISIT_TITLES[first] ? t(VISIT_TITLES[first]) : TITLES[first] ? t(TITLES[first]) : first.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())
 
   // Profile and the shop info page are reached from the home header, so they get a way back.
-  const back = first === "profile" || first === "addresses" || first === "info" || first === "cart" || first === "checkout"
+  const back = first === "profile" || first === "addresses" || first === "info" || first === "cart" || first === "checkout" || first === "book-table"
 
   return (
     <>

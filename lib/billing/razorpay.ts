@@ -32,7 +32,7 @@ const planIds = new Map<string, string>()
 /** Finds the Razorpay plan for a plan and billing cycle, creating it on first use. Plans are keyed by notes.key. */
 async function ensurePlan(creds: Credentials, industry: string, plan: SellablePlanKey, cycle: BillingCycle): Promise<string> {
   // A kind of business with its own prices gets its own plans, so its prices can never be mixed up with the shared ones. Cars and
-  // restaurants keep the keys they already have.
+  // experts use the shared keys. A subscription already running keeps the Razorpay plan, and so the price, it was bought at.
   const key = getVertical(industry).planPrices ? `tany_${industry}_${plan}_${cycle}` : `tany_${plan}_${cycle}`
   const amount = priceFor(industry, plan, cycle) * 100
   const cached = planIds.get(`${key}:${amount}`)
@@ -102,9 +102,9 @@ export async function createSubscription(input: {
   return { subscriptionId: sub.id, keyId: creds.keyId, shortUrl }
 }
 
-/** Free trial: the first charge is after `TRIAL_DAYS`. */
-export const createTrialSubscription = (input: { dealerId: string; industry: string; plan: SellablePlanKey; cycle: BillingCycle }) =>
-  createSubscription({ ...input, startAt: Math.floor(Date.now() / 1000) + TRIAL_DAYS * 86_400 })
+/** Free trial: the first charge is after `trialDays`. */
+export const createTrialSubscription = ({ trialDays = TRIAL_DAYS, ...input }: { dealerId: string; industry: string; plan: SellablePlanKey; cycle: BillingCycle; trialDays?: number }) =>
+  createSubscription({ ...input, startAt: Math.floor(Date.now() / 1000) + trialDays * 86_400 })
 
 export async function getSubscription(id: string): Promise<RazorpaySubscription | null> {
   const creds = razorpayCredentials()

@@ -46,7 +46,7 @@ export default async function LiveDeliveriesPage() {
             <p className="font-medium">{o.code} · {o.customerName}</p>
             <p className="truncate text-sm text-muted-foreground">{o.address}{o.pincode ? ` · ${o.pincode}` : ""}</p>
           </div>
-          <Badge variant={o.status === "out_for_delivery" ? "default" : "secondary"}>{STATUS_LABEL[o.status as OrderStatus]}</Badge>
+          <Badge variant={o.status === "out_for_delivery" ? "live" : "secondary"}>{STATUS_LABEL[o.status as OrderStatus]}</Badge>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>{p ? `${p.name} · ${p.phone}` : "No rider yet"}</span>

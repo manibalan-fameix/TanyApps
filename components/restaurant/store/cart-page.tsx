@@ -60,7 +60,7 @@ export function CartPage({
 }) {
   const t = useT()
   const cart = useCart()
-  const { visits } = useStoreTerms()
+  const { visits, online } = useStoreTerms()
   const itemIcon = useItemIcon()
   const selected = useSelectedProducts(dishes,cart.lines.map(line=>line.itemId))
   const byId = new Map(selected.map((d) => [d.id, d]))
@@ -69,7 +69,7 @@ export function CartPage({
       <div className="-mx-4 flex flex-col items-center gap-4 bg-card px-4 py-16 text-center sm:-mx-6">
         <div>
           <h2 className="text-xl font-medium">{t(visits ? msg("No services chosen yet") : msg("Your cart is empty"))}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{t(visits ? msg("Add a service to book a time.") : msg("Add menu items to see them here."))}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t(visits ? online ? msg("Add a service to see it here.") : msg("Add a service to book a time.") : msg("Add menu items to see them here."))}</p>
         </div>
         <Link href="/menu" className={cn(buttonVariants({ size: "lg" }), "rounded-full")}>
           {t(visits ? msg("Browse services") : msg("Browse Menu"))}
@@ -146,10 +146,10 @@ export function CartPage({
         <dl className="grid [&>div]:py-3 [&>div:first-child]:pt-1 [&>div+div]:border-t [&>div+div]:border-dashed">
           <BillRow label={t("Item total")} value={<>{offerSaved > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(cart.subtotal + offerSaved)}</span> : null}{formatRupees(cart.subtotal)}</>} />
           {gst > 0 ? <BillRow label={gstIncluded ? t("Includes GST") : t("GST ({percent}%)", { percent: gstPercent })} value={formatRupees(gst)} /> : null}
-          <BillRow
+          {online ? null : <BillRow
             label={t(visits ? msg("Visit charge") : msg("Delivery fee"))}
             value={free || deliveryFee === 0 ? <>{free && deliveryFee > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(deliveryFee)}</span> : null}<span className="font-semibold text-success">{t("FREE")}</span></> : visits ? formatRupees(deliveryFee) : t("{amount} on delivery", { amount: formatRupees(deliveryFee) })}
-          />
+          />}
           <div className="flex items-baseline justify-between gap-3 text-[15px] font-bold md:text-[17px]">
             <dt>{t("To pay")}</dt>
             <dd>{offerSaved > 0 ? <span className="mr-2 text-[13px] font-normal text-muted-foreground line-through md:text-[15px]">{formatRupees(total + offerSaved)}</span> : null}{formatRupees(total)}</dd>
@@ -180,7 +180,7 @@ export function CartPage({
             aria-disabled={!checkout}
             className={cn(buttonVariants({ size: "lg" }), "h-14 rounded-full bg-info text-lg font-semibold text-background hover:bg-info/90", !checkout && "pointer-events-none opacity-50")}
           >
-            {t(visits ? msg("Choose date and time") : msg("Proceed to Checkout"))} | {formatRupees(total)}
+            {t(visits ? online ? msg("Continue") : msg("Choose date and time") : msg("Proceed to Checkout"))} | {formatRupees(total)}
           </Link>
         ) : (
           // Signed-out guests log in first (phone number), then land on the checkout.

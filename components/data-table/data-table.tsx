@@ -1,10 +1,12 @@
 "use client"
 
-import { flexRender, type Row, type RowData, type Table as TanstackTable } from "@tanstack/react-table"
+import { type Cell, flexRender, type Row, type RowData, type Table as TanstackTable } from "@tanstack/react-table"
 import { Reorder, useDragControls } from "motion/react"
-import { createContext, useContext } from "react"
+import { createContext, Fragment, useCallback, useContext, useRef } from "react"
 
+import { usePhone } from "@/components/app/phone"
 import { DataTablePagination } from "@/components/data-table/data-table-pagination"
+import { RowOpen } from "@/components/data-table/data-table-row-actions"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
@@ -15,6 +17,15 @@ declare module "@tanstack/react-table" {
     minWidth?: number
     headerClassName?: string
     cellClassName?: string
+    /** The column's name in words, shown beside its value in the phone list. */
+    label?: string
+    /** The cell shows the column's own value, so a row without one leaves it out of the phone list. Ready-made cells never say. */
+    skipEmpty?: boolean
+    /**
+     * Where the column goes in the phone list. Left out, it is worked out: the first column is the title, the "..." menu sits at the
+     * end, a status sits beside it, and the rest are named values underneath.
+     */
+    phone?: "title" | "end" | "line" | "detail" | "hidden"
   }
 }
 
@@ -52,9 +63,40 @@ export function DataTableDragHandle({ label, children }: { label: string; childr
   )
 }
 
+const CONTROLS = "a, button, input, label, select, textarea, [role=button], [role=checkbox], [role=menuitem]"
+const OPENABLE = "has-data-row-opens:cursor-pointer"
+
+/** A click anywhere on a row opens its record, when the row's menu has a View or Edit. Links and buttons inside it keep working. */
+function useRowOpen() {
+  const open = useRef<(() => void) | null>(null)
+  const setOpen = useCallback((next: (() => void) | null) => {
+    open.current = next
+  }, [])
+  const onClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    const target = e.target as Element
+    // Clicks inside a menu or question opened from this row also arrive here, although they are drawn elsewhere on the page.
+    if (!e.currentTarget.contains(target) || target.closest(CONTROLS) || window.getSelection()?.toString()) return
+    open.current?.()
+  }, [])
+  return { setOpen, onClick }
+}
+
+function OpenableRow({ children, ...props }: React.ComponentProps<typeof TableRow>) {
+  const { setOpen, onClick } = useRowOpen()
+  return (
+    <RowOpen.Provider value={setOpen}>
+      <TableRow {...props} className={OPENABLE} onClick={onClick}>
+        {children}
+      </TableRow>
+    </RowOpen.Provider>
+  )
+}
+
 function ReorderRow<TData>({ row, enabled, onDragEnd }: { row: Row<TData>; enabled: boolean; onDragEnd: () => void }) {
   const controls = useDragControls()
+  const { setOpen, onClick } = useRowOpen()
   return (
+    <RowOpen.Provider value={setOpen}>
     <DragCtx.Provider value={{ start: (e) => controls.start(e), enabled }}>
       <Reorder.Item
         as="tr"
@@ -63,8 +105,9 @@ function ReorderRow<TData>({ row, enabled, onDragEnd }: { row: Row<TData>; enabl
         dragListener={false}
         dragControls={controls}
         onDragEnd={onDragEnd}
+        onClick={onClick}
         whileDrag={{ boxShadow: "0 8px 24px rgb(0 0 0 / 0.12)", zIndex: 10 }}
-        className="border-b bg-card transition-colors last:border-b-0 hover:bg-muted/50"
+        className={cn("border-b bg-card transition-colors last:border-b-0 hover:bg-muted/50", OPENABLE)}
       >
         {row.getVisibleCells().map((cell) => (
           <TableCell key={cell.id} style={{ width: cell.column.getSize() === 150 ? undefined : cell.column.getSize() }}>
@@ -73,6 +116,109 @@ function ReorderRow<TData>({ row, enabled, onDragEnd }: { row: Row<TData>; enabl
         ))}
       </Reorder.Item>
     </DragCtx.Provider>
+    </RowOpen.Provider>
+  )
+}
+
+/** Which part of a phone row each cell fills. */
+function phoneParts<TData>(row: Row<TData>) {
+  const parts = { start: [] as Cell<TData, unknown>[], title: null as Cell<TData, unknown> | null, end: [] as Cell<TData, unknown>[], lines: [] as Cell<TData, unknown>[], details: [] as Cell<TData, unknown>[], menu: [] as Cell<TData, unknown>[] }
+  for (const cell of row.getVisibleCells()) {
+    const { id, columnDef } = cell.column
+    const place = columnDef.meta?.phone
+    if (place === "hidden" || id === "select") continue
+    if (id === "actions") parts.menu.push(cell)
+    else if (id === "drag") parts.start.push(cell)
+    else if (place === "title" || (!place && !parts.title)) parts.title = cell
+    else if (place === "end" || (!place && id === "status")) parts.end.push(cell)
+    else if (place === "line") parts.lines.push(cell)
+    else parts.details.push(cell)
+  }
+  return parts
+}
+
+/** One record in the phone list. A tap anywhere but a button opens it. */
+function PhoneRow<TData>({ row }: { row: Row<TData> }) {
+  const p = phoneParts(row)
+  const draw = (cell: Cell<TData, unknown>) => <Fragment key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</Fragment>
+  const empty = (cell: Cell<TData, unknown>) => Boolean(cell.column.columnDef.meta?.skipEmpty) && [null, undefined, ""].includes(cell.getValue() as string)
+  const oneLine = [...p.lines, ...p.details].every(empty)
+  return (
+    <div className="flex items-center gap-3 px-4 py-3 text-sm">
+      {p.start.map(draw)}
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1.5">
+        <div className={cn("flex gap-2", oneLine ? "items-center" : "items-start")}>
+          <div className="min-w-0 flex-1 font-medium">{p.title ? draw(p.title) : null}</div>
+          {p.end.length ? <div className="flex shrink-0 items-center gap-1.5">{p.end.map(draw)}</div> : null}
+        </div>
+        {p.lines.filter((c) => !empty(c)).map((cell) => <div key={cell.id} className="line-clamp-2 min-w-0 text-muted-foreground [&_*]:max-w-full!">{draw(cell)}</div>)}
+        {p.details.some((c) => !empty(c)) ? (
+          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            {p.details.filter((c) => !empty(c)).map((cell) => (
+              <div key={cell.id} className="flex min-w-0 items-center gap-1.5 has-[dd:empty]:hidden">
+                {cell.column.columnDef.meta?.label ? <dt className="shrink-0 text-muted-foreground">{cell.column.columnDef.meta.label}</dt> : null}
+                <dd className="min-w-0">{draw(cell)}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </div>
+      {p.menu.map(draw)}
+    </div>
+  )
+}
+
+const PHONE_ITEM = "border-b transition-colors last:border-b-0 has-data-row-opens:active:bg-muted"
+
+function PhoneItem<TData>({ row, testId }: { row: Row<TData>; testId?: string }) {
+  const { setOpen, onClick } = useRowOpen()
+  return (
+    <RowOpen.Provider value={setOpen}>
+      <li onClick={onClick} data-testid={testId} className={PHONE_ITEM}>
+        <PhoneRow row={row} />
+      </li>
+    </RowOpen.Provider>
+  )
+}
+
+function PhoneReorderItem<TData>({ row, enabled, onDragEnd }: { row: Row<TData>; enabled: boolean; onDragEnd: () => void }) {
+  const controls = useDragControls()
+  const { setOpen, onClick } = useRowOpen()
+  return (
+    <RowOpen.Provider value={setOpen}>
+      <DragCtx.Provider value={{ start: (e) => controls.start(e), enabled }}>
+        <Reorder.Item as="li" value={row.original} dragListener={false} dragControls={controls} onDragEnd={onDragEnd} onClick={onClick} className={cn("bg-card", PHONE_ITEM)}>
+          <PhoneRow row={row} />
+        </Reorder.Item>
+      </DragCtx.Provider>
+    </RowOpen.Provider>
+  )
+}
+
+/** The same rows as the table, as a list made for a thumb: nothing to scroll sideways. */
+function PhoneList<TData>({ rows, reorder, empty, rowTestId, footer, labels }: { rows: Row<TData>[]; reorder?: DataTableReorder<TData>; empty: React.ReactNode; rowTestId?: (row: TData) => string | undefined; footer?: Record<string, React.ReactNode>; labels: Record<string, string | undefined> }) {
+  if (rows.length === 0) return <div className="px-4 py-10 text-center text-sm text-muted-foreground">{empty}</div>
+  const totals = Object.entries(footer ?? {}).filter(([, value]) => value !== null && value !== undefined && value !== "")
+  return (
+    <>
+      {reorder ? (
+        <Reorder.Group as="ul" axis="y" values={reorder.values} onReorder={reorder.onReorder}>
+          {rows.map((row) => <PhoneReorderItem key={row.id} row={row} enabled={reorder.enabled} onDragEnd={reorder.onDragEnd} />)}
+        </Reorder.Group>
+      ) : (
+        <ul>{rows.map((row) => <PhoneItem key={row.id} row={row} testId={rowTestId?.(row.original)} />)}</ul>
+      )}
+      {totals.length ? (
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 border-t bg-muted/50 px-4 py-3 text-sm font-medium">
+          {totals.map(([id, value], i) => (
+            <div key={id} className="flex gap-1.5">
+              {i > 0 && labels[id] ? <dt className="text-muted-foreground">{labels[id]}</dt> : null}
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </>
   )
 }
 
@@ -86,6 +232,7 @@ export function DataTable<TData>({
   rowHeight,
   rowTestId,
   footer,
+  phoneList = true,
 }: {
   table: TanstackTable<TData>
   /** Search, filters and the column menu, shown above the table (see DataTableToolbar). */
@@ -98,7 +245,10 @@ export function DataTable<TData>({
   rowTestId?: (row: TData) => string | undefined
   /** A totals line, by column id. */
   footer?: Record<string, React.ReactNode>
+  /** False keeps the table on phones, for cells people type in. */
+  phoneList?: boolean
 }) {
+  const list = usePhone() && phoneList
   const rows = table.getRowModel().rows
   const colSpan = table.getVisibleLeafColumns().length
   return (
@@ -112,7 +262,10 @@ export function DataTable<TData>({
       )}
     >
       {toolbar ? <div className="empty:hidden in-data-backend:p-4">{toolbar}</div> : null}
-      <div className="overflow-hidden rounded-md border in-data-backend:rounded-none in-data-backend:border-x-0 in-data-backend:border-b-0 in-data-backend:first:border-t-0 [&_td_[data-slot=badge]:not([data-variant=destructive])]:border-border [&_td_[data-slot=badge]:not([data-variant=destructive])]:bg-transparent [&_td_[data-slot=badge]:not([data-variant=destructive])]:text-foreground">
+      <div className="overflow-hidden rounded-md border in-data-backend:rounded-none in-data-backend:border-x-0 in-data-backend:border-b-0 in-data-backend:first:border-t-0">
+        {list ? (
+          <PhoneList rows={rows} reorder={reorder} empty={empty} rowTestId={rowTestId} footer={footer} labels={Object.fromEntries(table.getAllLeafColumns().map((c) => [c.id, c.columnDef.meta?.label]))} />
+        ) : (
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
@@ -140,7 +293,7 @@ export function DataTable<TData>({
             <TableBody>
               {rows.length ? (
                 rows.map((row) => (
-                  <TableRow
+                  <OpenableRow
                     key={row.id}
                     data-state={row.getIsSelected() ? "selected" : undefined}
                     data-testid={rowTestId?.(row.original)}
@@ -150,7 +303,7 @@ export function DataTable<TData>({
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
-                  </TableRow>
+                  </OpenableRow>
                 ))
               ) : (
                 <TableRow className="hover:bg-transparent">
@@ -173,8 +326,9 @@ export function DataTable<TData>({
             </TableFooter>
           ) : null}
         </Table>
+        )}
       </div>
-      {pagination ? <div className="in-data-backend:border-t in-data-backend:px-4 in-data-backend:py-3"><DataTablePagination table={table} /></div> : null}
+      {pagination ? <div className="in-data-backend:border-t in-data-backend:px-4 in-data-backend:py-3 max-md:empty:hidden"><DataTablePagination table={table} /></div> : null}
     </div>
   )
 }

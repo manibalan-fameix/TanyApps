@@ -3,7 +3,6 @@ import { asc } from "drizzle-orm"
 
 import { CategoriesManager } from "@/components/restaurant/categories-manager"
 import { PageHeader } from "@/components/restaurant/page-header"
-import { Card, CardContent } from "@/components/ui/card"
 import { menuCategories } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { requireRestaurant } from "@/lib/restaurant/guard"
@@ -23,11 +22,7 @@ export default async function CategoriesPage() {
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader title="Categories" description={categoriesHelp(dealer.industry)} />
-      <Card>
-        <CardContent className="pt-6">
-          <CategoriesManager industry={dealer.industry} businessType={dealer.businessType} categories={categories.map((c) => ({ id: c.id, name: c.name, itemCount: counts.get(c.id) ?? 0 }))} />
-        </CardContent>
-      </Card>
+      <CategoriesManager industry={dealer.industry} businessType={dealer.businessType} categories={categories.map((c) => ({ id: c.id, name: c.name, itemCount: counts.get(c.id) ?? 0 }))} />
     </div>
   )
 }

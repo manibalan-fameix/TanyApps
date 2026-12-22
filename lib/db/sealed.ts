@@ -12,12 +12,15 @@ import { encrypt, tryDecrypt } from "../crypto/index.ts"
  */
 export const SEALED_COLUMNS: Record<string, readonly string[]> = {
   orders: ["customerName", "customerPhone", "address", "note"],
+  leads: ["message"],
   enquiries: ["name", "phone", "message"],
   tableBookings: ["name", "phone", "note"],
   orderReturns: ["shopNote", "changeReason", "refundRef"],
   returnMessages: ["body"],
   returnMedia: ["storageKey"],
   appointments: ["note"],
+  whatsappConversations: ["contactPhone", "contactName", "lastPreview"],
+  whatsappChatMessages: ["body"],
 }
 
 /** A keyed hash of a phone number, to find a guest's orders without decrypting. Every spelling of a number gives the same hash. */

@@ -1,5 +1,6 @@
 "use client"
 
+import { DataTableSearch } from "@/components/data-table/data-table-search"
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState, useTransition } from "react"
 import { ArrowDown01Icon, ArrowLeft01Icon, Call02Icon, WhatsappIcon } from "@hugeicons/core-free-icons"
@@ -11,7 +12,6 @@ import { ReturnPanel } from "@/components/returns/return-panel"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { fetchReturnInbox, fetchReturnThread, replyToReturn } from "@/lib/returns/admin-actions"
 import type { InboxRow, InboxTab, ShopThread } from "@/lib/returns/shop"
@@ -71,7 +71,7 @@ export function ReturnsInbox({ initialRows, initialId, owner, dealerId, quickRep
   return (
     <div className="grid min-h-0 gap-3 lg:h-[calc(100dvh-13.5rem)] lg:grid-cols-[19rem_minmax(0,1fr)]">
       <section aria-label="Conversations" className={cn("flex min-h-0 flex-col gap-2", selected && "max-lg:hidden")}>
-        <Input type="search" aria-label="Search returns" placeholder="Search return, order or name" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <DataTableSearch value={query} onChange={setQuery} placeholder="Search return, order or name" label="Search returns" className="h-9 sm:w-full" />
         {q ? (
           <p className="text-xs text-muted-foreground">Searching every tab</p>
         ) : (
@@ -80,7 +80,7 @@ export function ReturnsInbox({ initialRows, initialId, owner, dealerId, quickRep
               {TABS.map((t) => {
                 const n = rows.filter((r) => r.tab === t.value).length
                 return (
-                  <TabsTrigger key={t.value} value={t.value} className="flex-1 gap-1 px-1.5 text-xs">
+                  <TabsTrigger key={t.value} value={t.value} className="gap-1 px-1.5">
                     {t.label}
                     {n > 0 && t.value !== "done" ? <span className="tabular-nums">({n})</span> : null}
                   </TabsTrigger>
@@ -102,8 +102,8 @@ export function ReturnsInbox({ initialRows, initialId, owner, dealerId, quickRep
                   <span>Order {r.orderCode}</span>
                   {r.amount !== null ? <span>{rupees(r.amount)}</span> : null}
                   {r.tab !== "done" && now ? <span>{ago(r.waitingSince, now)}</span> : null}
-                  {r.needsHelp ? <Badge variant="destructive">Needs help</Badge> : null}
-                  {r.status === "refund_due" ? <Badge variant="outline">Refund to pay</Badge> : null}
+                  {r.needsHelp ? <Badge>Needs help</Badge> : null}
+                  {r.status === "refund_due" ? <Badge>Refund to pay</Badge> : null}
                 </span>
               </button>
             </li>

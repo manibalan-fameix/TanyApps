@@ -10,21 +10,34 @@ import { normalizePhone, phoneHash } from "../crypto/blind-index"
 import { encrypt } from "../crypto"
 import { notificationOptins, notifications, orders, whatsappAccounts } from "../db/schema"
 import { scopedDb, type Savepoint, type ScopedDb } from "../db/scoped"
-import { isPilotBusiness, whatsappSendingEnabled } from "./config"
+import { canUseWhatsApp, whatsappSendingEnabled } from "./config"
+import { planHasWhatsApp } from "./lookup"
 import { UPDATE_LIFETIME_MS, type UpdateKey } from "./updates"
 
 export type WhatsAppAccount = typeof whatsappAccounts.$inferSelect
 
-/** The account, only if this business can send updates right now: global switch, pilot, connected, and switched on by the owner. */
+/** The account, only if this business can send updates right now: global switch, pilot, connected, switched on by the owner, and on a plan that includes updates. */
 export async function sendingAccount(db: ScopedDb): Promise<WhatsAppAccount | null> {
-  if (!whatsappSendingEnabled() || !isPilotBusiness(db.dealerId)) return null
+  if (!whatsappSendingEnabled() || !canUseWhatsApp(db.dealerId)) return null
   const [account] = await db.whatsappAccounts.select(undefined, { limit: 1 })
-  return account && account.status === "connected" && account.updatesEnabled && account.phoneNumberId && account.tokenEnc ? account : null
+  if (!account || account.status !== "connected" || !account.updatesEnabled || !account.phoneNumberId || !account.tokenEnc) return null
+  return (await planHasWhatsApp(db.dealerId)) ? account : null
+}
+
+/**
+ * The account, if this business may send its own approved templates now: global switch, pilot, connected and on a plan with
+ * WhatsApp. Unlike `sendingAccount`, the order-updates switch does not matter.
+ */
+export async function liveAccount(db: ScopedDb): Promise<WhatsAppAccount | null> {
+  if (!whatsappSendingEnabled() || !canUseWhatsApp(db.dealerId)) return null
+  const [account] = await db.whatsappAccounts.select(undefined, { limit: 1 })
+  if (!account || account.status !== "connected" || !account.phoneNumberId || !account.tokenEnc) return null
+  return (await planHasWhatsApp(db.dealerId)) ? account : null
 }
 
 /** Whether to do any WhatsApp work for this business. Never throws; with the global switch off it does not touch the database. */
 export async function whatsappActive(dealerId: string): Promise<boolean> {
-  if (!whatsappSendingEnabled() || !isPilotBusiness(dealerId)) return false
+  if (!whatsappSendingEnabled() || !canUseWhatsApp(dealerId)) return false
   try {
     return (await sendingAccount(scopedDb(dealerId))) !== null
   } catch (error) {
@@ -46,10 +59,10 @@ export async function recordConsent(db: ScopedDb, phone: string, source: "checko
   if (!e164) return
   const now = new Date()
   await db.notificationOptins
-    .insert({ recipientHash: phoneHash(e164), channel: "whatsapp", source, consentedAt: now })
+    .insert({ recipientHash: phoneHash(e164), recipientEnc: encrypt(e164, db.dealerId), channel: "whatsapp", source, consentedAt: now })
     .onConflictDoUpdate({
       target: [notificationOptins.dealerId, notificationOptins.recipientHash, notificationOptins.channel],
-      set: { consentedAt: now, source, revokedAt: null },
+      set: { consentedAt: now, source, revokedAt: null, recipientEnc: encrypt(e164, db.dealerId) },
     })
 }
 

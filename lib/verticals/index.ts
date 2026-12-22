@@ -9,6 +9,7 @@ import type { Vertical } from "./types"
 export { DEFAULT_INDUSTRY, INDUSTRY_KEYS, type IndustryKey } from "./keys"
 export type { CabPlanLimits, PlanLimitKind, Vertical } from "./types"
 export { RETAIL_TYPES, RETAIL_TYPE_KEYS, DEFAULT_RETAIL_TYPE, retailTypeList, getRetailType, isRetailType, type RetailType, type RetailTypeKey } from "./retail-types"
+import { getExpertType } from "./expert-types"
 export { EXPERT_TYPES, EXPERT_TYPE_KEYS, expertTypeList, getExpertType, isExpertType, type ExpertType, type ExpertTypeKey } from "./expert-types"
 export { BUSINESS_TYPE_KEYS, businessTypesFor, getBusinessType, isBusinessTypeOf, type BusinessType, type BusinessTypeKey } from "./business-types"
 export { storeTerms, type StoreTerms } from "./terms"
@@ -42,3 +43,7 @@ export const pricesIncludeGst = (industry: string | null | undefined): boolean =
 
 /** Whether customers pick a time and the business comes to them (TanyExpert), instead of ordering something to be sent or collected. */
 export const takesVisits = (industry: string | null | undefined): boolean => industry === "experts"
+
+/** Whether a professional's bookings are done online (an influencer), with a brief instead of an address, a time and a calendar. */
+export const worksOnline = (industry: string | null | undefined, businessType: string | null | undefined): boolean =>
+  industry === "experts" && getExpertType(businessType).online === true

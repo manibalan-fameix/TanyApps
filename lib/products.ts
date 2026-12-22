@@ -6,7 +6,7 @@ export const PRODUCTS = [
   { key: "tanyeats", name: "TanyEats", blurb: "Restaurants, cafes and cloud kitchens. Share your menu and take orders.", industry: "restaurants" },
   { key: "tanycabs", name: "TanyCabs", blurb: "Taxi and cab operators. Take ride bookings and manage drivers.", industry: "cabs" },
   { key: "tanyecom", name: "TanyEcom", blurb: "Online stores. Sell products with a catalogue and checkout." },
-  { key: "tanyexpert", name: "TanyExpert", blurb: "Pet groomers, makeup artists, plumbers, electricians and more. Share your services and take bookings.", industry: "experts" },
+  { key: "tanyexpert", name: "TanyExpert", blurb: "Pet groomers, makeup artists, plumbers, influencers and more. Share your services and take bookings.", industry: "experts" },
   { key: "tanygaming", name: "TanyGaming", blurb: "Gaming cafes and game stores. Manage slots, tournaments and sales." },
   { key: "tanygarage", name: "TanyGarage", blurb: "Garages and service centres. Book services and track repairs." },
   { key: "tanymeat", name: "TanyMeat", blurb: "Meat and fish shops. Share your daily stock and take orders." },

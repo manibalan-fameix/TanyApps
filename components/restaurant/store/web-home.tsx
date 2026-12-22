@@ -6,9 +6,11 @@ import Link from "next/link"
 import { Fragment } from "react"
 
 import { CategoryIcon } from "@/components/restaurant/category-icon"
+import { type CreatorPages, CreatorLinks } from "@/components/restaurant/store/creator-links"
 import { DishTile } from "@/components/restaurant/store/dish-tile"
 import { FilterBar, useDishFilters } from "@/components/restaurant/store/filter-bar"
 import { useWebStrip } from "@/components/restaurant/store/web-header"
+import { ServiceSection } from "@/components/restaurant/store/service-card"
 import { PromoBanner } from "@/components/restaurant/store/promo-banners"
 import { PRODUCT_SLOT, ScrollRow } from "@/components/restaurant/store/scroll-row"
 import { StoreTabs } from "@/components/restaurant/store/store-tabs"
@@ -18,6 +20,7 @@ import { type StoreCategory, type StoreDish, offerPercent } from "@/lib/restaura
 import { cn } from "@/lib/utils"
 import { RequestPrompt } from "@/components/restaurant/store/request-prompt"
 import { useStoreTerms } from "@/components/restaurant/store/terms-context"
+import { TablesFree } from "@/components/tables/tables-free"
 
 type Props = {
   dishes: StoreDish[]
@@ -26,6 +29,8 @@ type Props = {
   canOrder: boolean
   banners: StoreBanner[]
   layout: Homepage
+  /** An influencer's pages and follower counts. */
+  creator?: CreatorPages | null
 }
 
 
@@ -34,7 +39,7 @@ type Props = {
  * rows of dish tiles with arrows, then the categories. It is the wide version of the phone home screen and
  * uses the same tiles, banners and categories.
  */
-export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners, layout }: Props) {
+export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners, layout, creator = null }: Props) {
   const t = useT()
   const terms = useStoreTerms()
   const strip = useWebStrip()
@@ -79,7 +84,9 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
       </>
     ),
     picks:
-      shown.length > 0 && gems.length > 0 ? (
+      shown.length > 0 && gems.length > 0 ? terms.visits ? (
+        <ServiceSection className="mt-10" title={layout.picks.title || t(picks.length ? terms.picksTitle : msg("Popular Now"))} dishes={gems} canOrder={canOrder} />
+      ) : (
         <ScrollRow className="mt-10" title={layout.picks.title || t(picks.length ? terms.picksTitle : msg("Popular Now"))}>
           {gems.map((d) => (
             <li key={d.id} className={PRODUCT_SLOT}>
@@ -89,7 +96,9 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
         </ScrollRow>
       ) : null,
     offers:
-      onOffer.length > 0 ? (
+      onOffer.length > 0 ? terms.visits ? (
+        <ServiceSection className="mt-10" title={layout.offers.title || t("Offers for You")} subtitle={layout.offers.subtitle || (couponHint ?? t("Fresh deals on {items} you will love", { items: t(terms.items) }))} dishes={onOffer} canOrder={canOrder} />
+      ) : (
         <ScrollRow className="mt-10" title={layout.offers.title || t("Offers for You")} subtitle={layout.offers.subtitle || (couponHint ?? t("Fresh deals on {items} you will love", { items: t(terms.items) }))}>
           {onOffer.map((d) => (
             <li key={d.id} className={PRODUCT_SLOT}>
@@ -119,11 +128,13 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
 
   return (
     <main className={cn("hidden md:block", strip ? "[--head-h:7.5rem]" : "[--head-h:5rem]")}>
-      <div className="relative z-10 bg-background pt-2 pb-24">
+      <div className="relative z-10 bg-store pt-2 pb-24">
       <div className="mx-auto max-w-7xl">
         {dishes.length === 0 ? (
           <p className="mx-4 mt-10 rounded-2xl border bg-card p-10 text-center text-muted-foreground">{t("Our {catalogue} is coming soon. Please check back shortly.", { catalogue: t(terms.catalogue).toLowerCase() })}</p>
         ) : null}
+        {terms.tableBookings ? <TablesFree link className="mx-4 mt-6 w-fit min-w-80" /> : null}
+        <CreatorLinks pages={creator} className="mx-4 mt-6" />
         {layout.sections.map((section) => (section.visible ? <Fragment key={section.id}>{blocks[section.id]}</Fragment> : null))}
         <RequestPrompt className="mx-4 mt-10" />
       </div>

@@ -10,15 +10,14 @@ describe("connecting a shop computer is confirmed by an OTP to the owner's own m
     expect(maskPhone(OWNER)).toBe("+91 ••••• ••899")
   })
 
-  it("asks for an OTP only when the owner has a mobile number and phone sign-in is set up", () => {
-    expect(pairOtp(OWNER, true)).toEqual({ required: true, phone: OWNER, masked: "+91 ••••• ••899" })
-    expect(pairOtp(null, true)).toEqual({ required: false })
-    expect(pairOtp(OWNER, false)).toEqual({ required: false })
-    expect(pairOtp("98765", true)).toEqual({ required: false })
+  it("asks for an OTP only when the owner has a mobile number", () => {
+    expect(pairOtp(OWNER)).toEqual({ required: true, phone: OWNER, masked: "+91 ••••• ••899" })
+    expect(pairOtp(null)).toEqual({ required: false })
+    expect(pairOtp("98765")).toEqual({ required: false })
   })
 
   it("accepts a proof for the owner's own number only", async () => {
-    const otp = pairOtp(OWNER, true)
+    const otp = pairOtp(OWNER)
     expect(await checkPairOtp(otp, token, async () => OWNER)).toBeNull()
     expect(await checkPairOtp(otp, token, async () => "+919999999999")).toMatch(/different mobile number/)
     expect(await checkPairOtp(otp, token, async () => null)).toMatch(/could not be checked/)
@@ -26,7 +25,7 @@ describe("connecting a shop computer is confirmed by an OTP to the owner's own m
   })
 
   it("refuses to approve without the OTP when one is needed", async () => {
-    const otp = pairOtp(OWNER, true)
+    const otp = pairOtp(OWNER)
     expect(await checkPairOtp(otp, undefined, async () => OWNER)).toMatch(/Enter the OTP/)
     expect(await checkPairOtp(otp, "short", async () => OWNER)).toMatch(/Enter the OTP/)
   })

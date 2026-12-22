@@ -9,7 +9,7 @@ const KEYWORDS: Record<ProductKey, string[]> = {
   tanyeats: ["restaurant", "cafe", "food", "kitchen", "biryani", "bakery", "hotel", "catering"],
   tanycabs: ["taxi", "cab", "driver", "travels", "ride"],
   tanyecom: ["online", "gift", "ecommerce", "store", "d2c", "clothes", "jewellery", "handmade"],
-  tanyexpert: ["consult", "coach", "lawyer", "doctor", "tutor", "trainer", "advisor", "freelanc"],
+  tanyexpert: ["consult", "coach", "lawyer", "doctor", "tutor", "trainer", "advisor", "freelanc", "influencer", "content creator", "instagram", "youtuber", "ugc"],
   tanygaming: ["gaming", "game", "esports", "playstation"],
   tanygarage: ["garage", "mechanic", "service centre", "service center", "car wash", "repair"],
   tanymeat: ["meat", "fish", "chicken", "mutton", "poultry", "seafood"],

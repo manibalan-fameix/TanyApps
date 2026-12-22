@@ -15,16 +15,16 @@ export default async function AboutPage({ params }: { params: Promise<{ dealer: 
   const { dealer, store } = await restaurantPage(params)
   const { profile } = store
   const t = storeTerms(dealer.industry, dealer.businessType)
-  const hours = summariseHours(dealer.businessHours)
+  const hours = t.online ? null : summariseHours(dealer.businessHours)
   return (
     <StorePage className="max-w-3xl">
       <Eyebrow>Our story</Eyebrow>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{profile.tagline || dealer.displayName}</h1>
       <p className="mt-6 leading-8 whitespace-pre-line text-muted-foreground">
-        {profile.about ? profile.about : t.visits ? `${dealer.displayName} takes bookings in ${dealer.city}. Choose a service, pick a date and time, and we come to you.` : dealer.industry === "retail" ? `${dealer.displayName} is a shop in ${dealer.city}. Browse our ${t.catalogue.toLowerCase()} and order for pickup or delivery.` : `${dealer.displayName} serves fresh food in ${dealer.city}. Browse the menu and order for pickup or delivery.`}
+        {profile.about ? profile.about : t.online ? `${dealer.displayName} works with brands online. Choose a service, send your brief, and we will reply.` : t.visits ? `${dealer.displayName} takes bookings in ${dealer.city}. Choose a service, pick a date and time, and we come to you.` : dealer.industry === "retail" ? `${dealer.displayName} is a shop in ${dealer.city}. Browse our ${t.catalogue.toLowerCase()} and order for pickup or delivery.` : `${dealer.displayName} serves fresh food in ${dealer.city}. Browse the menu and order for pickup or delivery.`}
       </p>
       <dl className="mt-8 grid gap-4 rounded-2xl border bg-card p-5 text-sm sm:grid-cols-2">
-        <div><dt className="font-medium">{t.visits ? "Based in" : "Address"}</dt><dd className="mt-1 text-muted-foreground">{profile.address || dealer.city}</dd></div>
+        <div><dt className="font-medium">{t.visits ? "Based in" : "Address"}</dt><dd className="mt-1 text-muted-foreground">{t.online ? dealer.city : profile.address || dealer.city}</dd></div>
         {hours ? <div><dt className="font-medium">{t.visits ? "Working hours" : "Opening hours"}</dt><dd className="mt-1 text-muted-foreground">{hours}</dd></div> : null}
         {dealer.phone ? <div><dt className="font-medium">Phone</dt><dd className="mt-1"><a href={`tel:${dealer.phone}`} className="underline">{dealer.phone}</a></dd></div> : null}
         {t.visits ? (

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 import { customers } from "./cabs.ts"
 import { dealers } from "./dealers.ts"
@@ -239,7 +239,30 @@ export const enquiries = pgTable(
   (t) => [index("enquiries_dealer_idx").on(t.dealerId, t.status)],
 )
 
-/** A guest's request for a table. The restaurant confirms or declines it by phone. */
+/** A table guests can book (TanyEats). Guests see these on the seating plan, grouped by area. */
+export const diningTables = pgTable(
+  "dining_tables",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dealerId: uuid("dealer_id").notNull().references(() => dealers.id, { onDelete: "cascade" }),
+    /** "Main hall", "Rooftop". */
+    area: text("area").notNull(),
+    /** "T1". Unique in the restaurant, so staff never mix two up. */
+    name: text("name").notNull(),
+    seats: integer("seats").notNull(),
+    /** Place on the plan, lowest first. An area stands where its first table does. */
+    position: integer("position").notNull().default(0),
+    /** Off: kept on the list, but guests cannot book it. */
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("dining_tables_name_uq").on(t.dealerId, t.name), check("dining_tables_seats_ck", sql`${t.seats} between 1 and 50`)],
+)
+
+/**
+ * A table booking. With a seating plan the guest picks the table, so `startsAt`, `endsAt`, `code` and `tables` are set. Without one it
+ * is only a request, which the restaurant confirms by phone.
+ */
 export const tableBookings = pgTable(
   "table_bookings",
   {
@@ -247,16 +270,51 @@ export const tableBookings = pgTable(
     dealerId: uuid("dealer_id").notNull().references(() => dealers.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     phone: text("phone").notNull(),
+    /** Keyed hash of the phone, so a signed-in guest finds their own bookings. */
+    phoneHash: text("phone_hash"),
     guests: integer("guests").notNull(),
     /** The day and time the guest wants, as the restaurant's own clock reads them: YYYY-MM-DD and HH:MM. */
     bookingDate: text("booking_date").notNull(),
     bookingTime: text("booking_time").notNull(),
     note: text("note").notNull().default(""),
-    /** new | confirmed | declined */
+    /** new | confirmed | seated | completed | no_show | declined | cancelled (lib/tables/status.ts) */
     status: text("status").notNull().default("new"),
+    /** What the guest shows at the door. Null on a request. */
+    code: text("code"),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    /** The tables as they were called when booked. */
+    tables: jsonb("tables").$type<{ id: string; name: string; area: string; seats: number }[]>().notNull().default([]),
+    /** guest | staff */
+    source: text("source").notNull().default("guest"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("table_bookings_dealer_idx").on(t.dealerId, t.status)],
+  (t) => [
+    index("table_bookings_dealer_idx").on(t.dealerId, t.status),
+    uniqueIndex("table_bookings_code_uq").on(t.dealerId, t.code),
+    index("table_bookings_start_idx").on(t.dealerId, t.startsAt),
+    index("table_bookings_phone_idx").on(t.dealerId, t.phoneHash),
+  ],
+)
+
+/**
+ * One table held for one booking. Two active holds of a table can never overlap: the migration adds an exclusion constraint,
+ * table_holds_no_overlap_ex, which drizzle cannot describe here.
+ */
+export const tableHolds = pgTable(
+  "table_holds",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dealerId: uuid("dealer_id").notNull().references(() => dealers.id, { onDelete: "cascade" }),
+    bookingId: uuid("booking_id").notNull().references(() => tableBookings.id, { onDelete: "cascade" }),
+    /** No cascade: a table cannot go while a hold still needs it (see removeTable). */
+    tableId: uuid("table_id").notNull().references(() => diningTables.id),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    /** False once the booking is cancelled, declined, finished or missed, which frees the table. */
+    isActive: boolean("is_active").notNull().default(true),
+  },
+  (t) => [index("table_holds_dealer_end_idx").on(t.dealerId, t.endsAt), index("table_holds_booking_idx").on(t.bookingId), check("table_holds_range_ck", sql`${t.endsAt} > ${t.startsAt}`)],
 )
 
 export const banners = pgTable(

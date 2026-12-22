@@ -5,7 +5,6 @@ import { SettingsPage } from "@/components/settings/settings-page"
 import { PairApproval } from "@/components/settings/erp/erp-pair"
 import { getDealerContext } from "@/lib/auth/context"
 import { clientIp } from "@/lib/core/client-ip"
-import { getFirebaseWebConfig } from "@/lib/auth/firebase"
 import { hasOtherDevice, markPairingOpened, viewPairing } from "@/lib/erp/devices"
 import { ownerPairOtp } from "@/lib/erp/pair-otp-owner"
 import { ERP_PROFILES, isAgentProvider, type AgentProvider } from "@/lib/erp/profiles"
@@ -37,8 +36,6 @@ export default async function PairPage({ searchParams }: { searchParams: Promise
   let current: { provider: string; label: string; agent: AgentProvider | null } | null = null
   let replacesComputer = false
   const otp = await ownerPairOtp(ctx)
-  // Development only: Firebase test numbers, which get their code without an SMS or reCAPTCHA.
-  const testPhone = process.env.NODE_ENV === "development" && otp.required && (process.env.FIREBASE_TEST_PHONES ?? "").split(",").map((n) => n.trim()).includes(otp.phone.replace(/^\+91/, ""))
   try {
     const ip = clientIp(await headers())
     pairing = code ? await viewPairing(code, ip) : null
@@ -55,7 +52,7 @@ export default async function PairPage({ searchParams }: { searchParams: Promise
 
   return (
     <SettingsPage title={TITLE} description={DESCRIPTION}>
-      <PairApproval code={code ?? ""} pairing={pairing} shopName={ctx.dealer.displayName} current={current} replacesComputer={replacesComputer} otp={otp.required ? { phone: otp.phone, masked: otp.masked, firebase: getFirebaseWebConfig(), testPhone } : null} />
+      <PairApproval code={code ?? ""} pairing={pairing} shopName={ctx.dealer.displayName} current={current} replacesComputer={replacesComputer} otp={otp.required ? { masked: otp.masked } : null} />
     </SettingsPage>
   )
 }

@@ -47,7 +47,7 @@ function Option({
         <span className="flex flex-wrap items-center gap-2 text-xl font-semibold">
           {title}
           {locked ? (
-            <Badge variant="secondary" className="h-6 gap-1 px-2.5">
+            <Badge variant="secondary">
               <HugeiconsIcon icon={LockIcon} strokeWidth={2} />
               {locked}
             </Badge>

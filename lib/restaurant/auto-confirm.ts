@@ -11,6 +11,8 @@ import { bookingRules } from "../experts/store"
 import { dealerServiceArea } from "../tenant/settings"
 import { checkRadius, readServiceArea } from "./service-area"
 import { orderStockProblems } from "./stock"
+import { pushNewOrderSoon } from "../push/new-order"
+import { sendBookingAlertSoon } from "../vendor-messages/booking-alert"
 import { queueSafely, whatsappActive } from "../whatsapp/queue"
 
 type OrderRow = typeof orders.$inferSelect
@@ -60,6 +62,8 @@ export async function autoConfirmOrder(dealerId: string, code: string, now = new
     if (order.paymentMethod === "online" && order.paymentStatus !== "paid") return { outcome: "skipped" }
 
     const visit = order.fulfilment === "visit"
+    // An influencer reads the brief and decides whether to work with the brand, so online work always waits for a person.
+    if (order.fulfilment === "online") return { outcome: "skipped" }
     if (visit && !(await bookingRules(dealerId)).autoConfirm) return { outcome: "skipped" }
     const to = visit ? "confirmed" : "preparing"
 
@@ -93,11 +97,14 @@ export async function runStockBot(dealerId: string, code: string): Promise<void>
   }
   // A new booking shows in the owner's Google Calendar, confirmed or not.
   syncBookingsSoon(dealerId)
+  // After the bot, so the alerts say whether the order still needs someone.
+  sendBookingAlertSoon(dealerId, code)
+  pushNewOrderSoon(dealerId, code)
 }
 
 /** For the order page: why a still-new order is waiting. Computed live, so it clears once inventory is fixed. */
 export async function heldReasons(dealerId: string, order: OrderRow): Promise<string[]> {
-  if (order.status !== "new") return []
+  if (order.status !== "new" || order.fulfilment === "online") return []
   if (order.fulfilment !== "visit") return checkOrderStock(scopedDb(dealerId), order)
   const area = readServiceArea(await dealerServiceArea(dealerId))
   return area && area.radiusKm !== null && order.latitude === null && (await bookingRules(dealerId)).autoConfirm ? [TOO_FAR_TO_TELL] : []

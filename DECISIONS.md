@@ -39,6 +39,7 @@ Choices made without asking, newest first within each phase. Reverse any of them
 - The proxy strips any client-supplied `x-tenant-slug` and sets its own. Tenant hosts can reach `/api/t/*` only; everything else under `/api` is 404 there.
 
 **Plans (no billing)**
+- TanyEats and TanyRetail: Starter 1,499, Growth 1,999, Pro 2,999 a month (launch prices, 2026-12-18), in `lib/verticals`. Motos and Expert stay on the shared table in `lib/plans.ts`; Cabs has its own. Razorpay never changes the price of a running subscription, so a shop that bought at the old price keeps paying it until it chooses a plan again.
 - starter 25 cars (raised from 20), growth 50, pro 100, scale 1000 (the "100+" tier). White label and custom domain on for pro and scale. Adjust in `lib/plans.ts`.
 
 **Other**
@@ -117,11 +118,85 @@ Choices made without asking, newest first within each phase. Reverse any of them
 
 - Shares the ordering engine with TanyEats and TanyRetail (industry `experts`). A service is a `menu_items` row with `details.durationMinutes`; a booking is an `orders` row with `fulfilment = "visit"` plus one row in `appointments`. A row there with no order is time the owner blocked.
 - Two bookings can never hold the same time: the database refuses it (`appointments_no_overlap_ex`), so it also holds when many people book at once. Cancelling gives the time back.
-- Calendar, both ways. With Google, the owner picks an account ("Connect with Google") and allows two narrow things: seeing when their main calendar is busy (`calendar.freebusy`), and one calendar Tany creates there for bookings (`calendar.app.created`). Google counts both as non-sensitive, so neither needs its review. Tany never sees what an event is, and stores only busy start and end times.
-- The Google connection is kept encrypted in `expert_settings.busy_url_enc`, after the prefix `google:`, so it needed no migration. Bookings are sent after the answer to the customer, and each send compares everything with what Google has, so a missed change is put right by the next one or by "Check now". Changes made in Google do not come back. Disconnecting removes the calendar and Tany's access.
-- Without Google, or where `GOOGLE_CALENDAR_CLIENT_ID` is not set: the owner subscribes to a private link in their calendar app, and pastes their calendar's secret iCal address so that their own events block bookings. The calendar app decides how often it re-reads the link, which can take hours.
+- Calendar, both ways, without a Google login: the owner subscribes to a private link in their calendar app, and pastes their calendar's secret iCal address so that their own events block bookings. Only busy times are stored. Google decides how often it re-reads the private link, which can take hours. Writing to Google Calendar at once would need Google's approval of our app.
 - The secret address may only point at Google, Apple or Outlook, over https, and redirects are checked again, because the server fetches it.
 - Bookings are confirmed automatically by default. If the distance could not be checked (the map service did not answer), the booking waits for the owner.
 - A professional often works from home, so their public page gets only a rough spot (about 1 km) and the range, never the saved address or directions.
 - Prices include GST, and GST starts at 0.
-- Migration 0058 adds the `experts` industry and needs the `btree_gist` extension, which a database owner can create. Apply it before anyone can sign up for TanyExpert; the shops' scheduled jobs work with or without it.
+- An influencer (business type `influencer`) works online, so a booking has `fulfilment = "online"`: no appointment, address, visit charge, opening hours or calendar. The brand must write a brief, and the booking always waits for the influencer to accept or decline it; declining refunds an online payment in full. This follows the business type at the time (`dealerOrderSettings`, `worksOnline`), so changing the type in Business details switches it. No migration was needed. Follower counts are typed by the influencer, not checked with Instagram or YouTube.
+- The owner gets a WhatsApp alert for each new booking, from Tany's own number (`lib/vendor-messages/booking-alert.ts`), right after it is placed or paid for; what could not go out is tried again by the `vendor-messages` job for an hour. It holds the booking code, service, time, pincode and whether it still needs the owner, never the customer's name, number, address or note. The wording is the Meta templates `expert_new_booking` and `expert_new_request` in the messaging service. Off unless `VENDOR_MESSAGES_ENABLED` is "true".
+- Migration 0059 adds the `experts` industry and needs the `btree_gist` extension, which a database owner can create. Apply it before anyone can sign up for TanyExpert; the shops' scheduled jobs work with or without it.
+
+## Orders: table and Kanban
+
+- The Orders page (and Bookings, for a professional) has a Table / Kanban switch. The choice is a cookie on `/orders`, so the server draws the right view first time and it survives opening an order.
+- A card moves one step at a time, or to Cancelled, under the same rule as the table (`nextStatuses`), because each step can send the customer a WhatsApp message. Dropping it further ahead explains the next step instead.
+- Cancelling, finishing with cash still to collect, and sending out without a delivery partner each ask first.
+- The photos on a card are the menu items' current photos, looked up when the page is drawn. They are not copied onto the order, so an item that was deleted or has no photo is not pictured.
+- An open board is read again when a new order arrives, when the tab is returned to, and every minute. Finished columns show the latest 20; both views read the latest 500 orders.
+
+## Table booking (TanyEats)
+
+- Guests book a table the way they book a cinema seat: guests, day and time, a table on the plan, details, then a ticket with a code. The steps are in `components/tables/table-booking.tsx`; the rules shared by the screen and the server are in `lib/tables/plan.ts`.
+- A guest picks whole tables, not single chairs. Up to 4 tables in one area can be joined for a larger group.
+- Two bookings can never hold the same table at the same time: the database refuses it (`table_holds_no_overlap_ex`). A table is held when the booking is made, not while the guest types; the plan is read again every 20 seconds, and a guest whose table went is told.
+- Visitors get which tables are taken and when, never by whom. Names, numbers and notes are sealed like other customer data.
+- Times come from the opening hours. The sitting length, notice, days ahead, largest group and automatic confirmation are in `orderSettings.tables`, changed on Tables and rules.
+- Without tables or opening hours, the Book table page is the old request form and the restaurant calls back.
+- No payment is taken to book. A deposit would need its own payment and refund flow.
+- The plan is rows of tables by area, not a drawn floor plan. Guests get no WhatsApp message: that needs a template approved by Meta.
+- Table bookings opens on Live tables: each table is free, booked or seated right now (`lib/tables/live.ts`), read again every 15 seconds. A booked table stops being free 15 minutes before its guests are due. Guests who stay past their time keep the table until staff tap "Guests left", for at most 3 hours.
+- Guests see "5 tables free now" on the shop home and the Book table page (`tablesFreeNow`): the number only, while the restaurant is open and takes table bookings. Owners can hide it (`showFree`), and should if staff do not mark walk-ins.
+- A walk-in is a staff booking with status seated. It is kept for a normal sitting, or until the table's next booking. The live view is only as right as the taps: dine-in orders carry no table, so they do not mark one as in use.
+- Migration 0060 must be applied before this code runs: both table booking pages read its columns.
+
+## WhatsApp from a business's own number
+
+- Every Retail, Eats and Expert business can connect its own Meta WhatsApp account. Meta charges that business directly for messages. Tany provides the feature and never carries or resells those charges.
+- Automatic updates need Growth or above (`whatsappUpdates` in `lib/plans.ts`), checked when a message is queued and again when it is sent. On a lower plan the number stays connected and nothing is sent.
+- `WHATSAPP_PILOT_DEALER_IDS` is `all`, or a list of business ids for a limited start.
+- Wording follows the kind of work: orders, visits or online requests. A message is sent only if the wording Meta approved is the one for that kind of booking.
+
+## Branches (TanyEats and TanyRetail)
+
+- One account, many branches. Each branch is a complete business (a `dealers` row) with its own page, orders, stock, staff, payment gateway and plan; `brand_branches` only says which belong together. Signing up again for the same product is still refused: branches are added in Settings, Branches.
+- Every branch pays full price through its own subscription, and branches can be on different plans. An added branch cannot use the free plan and gets a 7-day trial (`BRANCH_TRIAL_DAYS`). While an added branch's trial has ended and it was never paid for, no further branch can be added.
+- The look, hours, ordering rules and, if asked, the catalogue are copied once. Address, map pin, payment gateway, WhatsApp, ERP, coupons, banners, delivery zones, staff and customers are not. Where stock is counted, the copy starts at 0.
+- Copied items keep photos stored under the first branch's folder, so editing an item accepts the photos already on it.
+- A branch's contact number is proved and kept on `brand_branches.verified_phone`, so it never replaces the number its owner signs in and gets codes on.
+- The links are in their own table, not a column on `dealers`, so the app works before migration 0061 is applied: the Branches page then says it needs the update.
+- The brand page is `/branches` on every branch's address. It lists branches that are online, have a map pin and are not hidden (`profile.brandPageHidden`). Distance is worked out in the customer's browser; their location is not sent to us.
+- The brand's one address is its main branch's, own domain included. With "Ask customers to choose a branch first" on (`profile.brandPageFirst` of the main branch), opening its home page leads to `/branches` until the customer picks the main branch (a 30-day cookie). Links to inner pages, taps on Home inside the shop, search engines, link previews and SEO pilot shops are never sent there.
+- `/branches` is drawn outside the shop's frame (no cart, no location pop-up), so links to it are plain links that load the page in full. It stays up when the branch whose address it is on is offline.
+- Carts, sign-in and the browser's location permission belong to one branch's address, so a customer can be asked for their location again after choosing a branch.
+- **Managers** are staff who also run one shop's day-to-day settings (`canManageShop` in `lib/core/permissions.ts`): hours, ordering rules, location and range, delivery zones and partners, coupons, banners, home page, storefront words, return rules, monthly offer, tables. Refunds, payouts, billing, the team, business details, colours, the web address, connected software, other branches and their combined sales stay with the owner. A manager belongs to one branch; someone who runs two is made a manager in each.
+- A manager is a row in `team_managers` (migration 0062) beside an ordinary `staff` membership, so an older version of the app, or a database without 0062, sees staff. Without 0062 the role is not offered.
+- **Combined sales** (Analytics, All branches) are added up in SQL for branches the signed-in user owns. No order or customer is loaded. Cancelled and unpaid online orders are not sales, here and on the one-branch Analytics page.
+- **Sending products** to other branches is the owner's only. Products match by barcode, else by name; where more than one fits, nothing is guessed. Prices, details and adding missing ones are chosen separately. Stock, sold out, bestseller and hidden are never sent. A rename is only sent where the barcode matches. A branch connected to billing software can have its prices changed back by the next sync, and the screen says so.
+- Not built yet: branches for TanyExpert, TanyCabs and TanyMotos.
+
+## Phone app (store backend)
+
+- Below 768px the store backend behaves like an installed app; from 768px it keeps the desktop layout. It is one set of pages, not a second app: `usePhone()`, CSS in the "Phone app" part of `app/globals.css`, and the shared table, sheet and dialog parts do the work.
+- The server guesses phone or desktop from the browser's name, so the first paint is already right.
+- The tab bar is Home, the inbox (orders, bookings or leads), add, the catalogue and More. It is hidden on screens for one task, such as adding an item.
+- There is no `loading.tsx` in the shell (it caused a render loop), so a thin progress line shows that a tap was heard.
+- The service worker only shows an offline page. It never stores shop or customer data.
+- Android's back button closes an open sheet or dialog first, in browsers with `CloseWatcher`. iPhones have no equivalent, so every sheet has its own back button.
+
+## New-order alerts on phones (Web Push)
+
+- Each person turns alerts on for each phone or computer, in Notifications or from the offer on the Orders page (`components/app/push-alerts.tsx`). One browser speaks for one person: signing out, or someone else signing in, stops the old alerts.
+- They go out from `runStockBot`, the one place every real order passes (cash, paid online, monthly), after the customer has their answer. TanyEats, TanyRetail and TanyExpert. The vendor-messages job retries for 15 minutes. An order is announced once (`push:new_order:<id>` in `notifications`).
+- An alert shows the amount, number of items, kind of order and shop name. Never the customer's name, number, address or note: it can show on a locked phone.
+- The protocol is written out in `lib/push/web-push.ts` with Web Crypto, tested against the RFC 8291 example, so no package is needed and it runs on Cloudflare. Our server only calls the browser makers' own push services.
+- Needs `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (one pair per environment, never changed later) and migration 0063. Without either, the switch is not offered and orders work as before.
+- On an iPhone alerts need the installed app (iOS 16.4 or later). Apple allows nothing else.
+- TanyMotos leads (test drive, enquiry, paid booking) use the same engine: `lib/push/new-lead.ts`, key `push:new_lead:<id>`. The alert shows the car, the time asked for and the showroom, never the buyer or the question. It sounds even while Tany is open, because the app has no lead sound of its own.
+- Not built yet: alerts for TanyCabs bookings, table bookings and returns while the app is closed.
+
+## New-order sound
+
+- While Tany is open, a new order plays a spoken alert ("voice 1" unless changed) from `public/sounds`. Each device picks voice 1, voice 2 or the plain chime in Notifications (`components/restaurant/order-sound.ts`, kept in that browser).
+- TanyExpert bookings, table bookings and returns keep the chime, because the voices say "order". If a recording cannot be loaded, the chime plays.
+- With Tany closed the phone's own alert sound plays: browsers do not let a website choose it.

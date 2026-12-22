@@ -5,7 +5,7 @@ import { summariseHours } from "@/lib/hours"
 import { mapsUrl } from "@/lib/restaurant/location"
 import { formatKm } from "@/lib/restaurant/service-area"
 import { enabledFulfilments } from "@/lib/restaurant/settings"
-import { takesVisits } from "@/lib/verticals"
+import { takesVisits, worksOnline } from "@/lib/verticals"
 import type { Storefront } from "@/lib/restaurant/storefront-data"
 import type { DealerProfile } from "@/lib/tenant/dealer"
 
@@ -15,6 +15,8 @@ const ENGLISH = createTranslator("en", {})
 export function storeInfo(dealer: DealerProfile, store: Storefront, t: Translator = ENGLISH) {
   const { profile } = store
   const visits = takesVisits(dealer.industry)
+  // Nobody goes anywhere and there are no hours to keep when the work is done online.
+  const online = worksOnline(dealer.industry, dealer.businessType)
   // A professional's page shows no map or directions of its own: the customer does not go there.
   const coords = store.serviceArea && !visits ? { lat: store.serviceArea.lat, lng: store.serviceArea.lng } : null
   return {
@@ -23,14 +25,15 @@ export function storeInfo(dealer: DealerProfile, store: Storefront, t: Translato
       photos: profile.photos,
       website: profile.website,
       instagram: profile.instagram,
+      creator: online ? { instagram: profile.instagram, instagramFollowers: profile.instagramFollowers, youtube: profile.youtube, youtubeSubscribers: profile.youtubeSubscribers } : null,
       facebook: profile.facebook,
       whatsapp: profile.whatsapp,
       coords,
       tagline: profile.tagline,
       about: profile.about,
-      address: profile.address || store.serviceArea?.address || "",
-      hours: summariseHours(dealer.businessHours),
-      schedule: dealer.businessHours ?? null,
+      address: online ? "" : profile.address || store.serviceArea?.address || "",
+      hours: online ? "" : summariseHours(dealer.businessHours),
+      schedule: online ? null : (dealer.businessHours ?? null),
       phone: dealer.phone,
       email: profile.email,
       deliveryText: store.serviceArea
@@ -39,7 +42,7 @@ export function storeInfo(dealer: DealerProfile, store: Storefront, t: Translato
           : t("Set by delivery zones.")
         : null,
       // The owner's own Google Maps link wins; otherwise the pin they set on the map.
-      directionsUrl: profile.mapsUrl || (store.serviceArea && !visits ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null),
+      directionsUrl: online ? null : profile.mapsUrl || (store.serviceArea && !visits ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null),
     }
 }
 

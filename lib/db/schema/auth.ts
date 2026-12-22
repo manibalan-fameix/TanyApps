@@ -48,3 +48,15 @@ export const userProductPhones = pgTable(
     index("user_product_phones_phone_idx").on(t.phone),
   ],
 )
+
+/**
+ * Vendors' numbers the Tany team has stopped from getting WhatsApp codes (/super/otp-access). A number not listed here may ask for one.
+ * Who changed what, and when, is in security_audit_events.
+ */
+export const vendorOtpBlocks = pgTable("vendor_otp_blocks", {
+  /** E.164 (+91...). */
+  phone: text("phone").primaryKey(),
+  /** Verified email of the Tany team member. */
+  blockedBy: text("blocked_by").notNull(),
+  blockedAt: timestamp("blocked_at", { withTimezone: true }).notNull().defaultNow(),
+})

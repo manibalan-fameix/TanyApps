@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
-const chip = "rounded-sm px-1.5 font-normal capitalize"
+const chip = "capitalize"
 
 /** What a filter button shows after its name once something is chosen. */
 function Chosen({ values }: { values: string[] }) {
@@ -51,7 +51,7 @@ function OptionsFilter<T>({ column, title, params }: { column: Column<T, unknown
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="h-8 rounded-md" />}>
+      <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
         <HugeiconsIcon icon={PlusSignCircleIcon} strokeWidth={2} className="size-4" />
         {title}
         <Chosen values={selected.map(name)} />
@@ -92,7 +92,6 @@ function RangeFilter<T>({ column, title, kind }: { column: Column<T, unknown>; t
       <Button
         variant="outline"
         size="sm"
-        className="h-8 rounded-md"
         onClick={() => {
           setDraft(saved ?? {})
           setOpen(true)

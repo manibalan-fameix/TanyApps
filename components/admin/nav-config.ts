@@ -3,11 +3,8 @@ import {
   Calendar03Icon,
   Car01Icon,
   CheckmarkBadge01Icon,
-  DocumentValidationIcon,
-  KanbanIcon,
   ChartLineData01Icon,
   Home01Icon,
-  HelpCircleIcon,
   LinkSquare02Icon,
   DashboardSquare01Icon,
   DeliveryReturn01Icon,
@@ -34,7 +31,9 @@ import {
   WhatsappIcon,
 } from "@hugeicons/core-free-icons"
 
+import { buildMenu, type MenuBlock, type MenuLayout } from "@/components/admin/nav-menu"
 import { copy } from "@/lib/copy"
+import { canHaveBranches } from "@/lib/dealers/branches"
 import { offersCustomDomain } from "@/lib/domains/rollout"
 import type { IndustryKey } from "@/lib/verticals"
 
@@ -46,7 +45,7 @@ export type NavMainItem = {
   icon: IconSvgElement
   /** Shows how many return conversations are waiting for the shop. */
   badge?: "returns"
-  /** With `items`, the entry is a dropdown only: `url` marks its section but is not a page. */
+  /** The pages inside this one, for search, page titles and the Settings home. The left menu shows the entry as one row. */
   items?: { title: string; url: string }[]
 }
 
@@ -61,27 +60,19 @@ export const navMain: NavMainItem[] = [
     items: [
       { title: n.allCars, url: "/cars" },
       { title: n.addCar, url: "/cars/new" },
-      { title: n.soldCars, url: "/cars/sold" },
     ],
   },
-  {
-    title: n.leads,
-    url: "/leads",
-    icon: UserMultiple02Icon,
-    items: [
-      { title: n.allLeads, url: "/leads" },
-      { title: n.pipeline, url: "/leads/pipeline" },
-    ],
-  },
-  { title: n.transfers, url: "/transfers", icon: RouteIcon },
+  { title: n.leads, url: "/leads", icon: UserMultiple02Icon },
   { title: SHARE_TITLE, url: "/campaigns", icon: Megaphone01Icon },
   { title: n.reports, url: "/reports", icon: ChartLineData01Icon },
+  { title: n.notifications, url: "/notifications", icon: Notification01Icon },
   {
     title: n.settings,
     url: "/settings",
     icon: Settings02Icon,
     items: [
       { title: "Business details", url: "/settings/business" },
+      { title: "GST details", url: "/settings/gst" },
       { title: n.hours, url: "/settings/hours" },
       { title: n.theme, url: "/settings/theme" },
       { title: "Custom domain", url: "/settings/domain" },
@@ -98,11 +89,13 @@ const motorsSettings = navMain.find((i) => i.url === "/settings")!
 /** The settings every product shares: the Motos list without the pages only some products are offered. */
 const settingsFor = (industry: IndustryKey) => ({
   ...motorsSettings,
-  items: motorsSettings.items!.filter((i) => i.url !== "/settings/domain" || offersCustomDomain(industry)),
+  items: motorsSettings
+    .items!.filter((i) => i.url !== "/settings/domain" || offersCustomDomain(industry))
+    .flatMap((i) => (i.url === "/settings/business" && canHaveBranches(industry) ? [i, { title: "Branches", url: "/settings/branches" }] : [i])),
 })
 
 /**
- * Sidebar for car showrooms, in the retail layout: labelled sections of flat links, with only Settings opening a sub-list.
+ * Pages for car showrooms, by section.
  * Built from the same pages as `navMain`, so page titles and placeholders stay as they were.
  */
 export const navMotorsGroups: NavGroup[] = [
@@ -116,24 +109,16 @@ export const navMotorsGroups: NavGroup[] = [
   {
     label: "Inventory",
     items: [
-      { title: n.allCars, url: "/cars", icon: Car01Icon },
-      { title: n.soldCars, url: "/cars/sold", icon: CheckmarkBadge01Icon },
+      { title: n.cars, url: "/cars", icon: Car01Icon },
     ],
   },
-  {
-    label: "Customers",
-    items: [
-      { title: n.allLeads, url: "/leads", icon: UserMultiple02Icon },
-      { title: n.pipeline, url: "/leads/pipeline", icon: KanbanIcon },
-      { title: n.transfers, url: "/transfers", icon: DocumentValidationIcon },
-    ],
-  },
+  { label: "Customers", items: [{ title: n.leads, url: "/leads", icon: UserMultiple02Icon }] },
   { label: "Insights", items: [{ title: n.reports, url: "/reports", icon: ChartLineData01Icon }] },
-  { label: "System", items: [settingsFor("motors")] },
+  { label: "System", items: [{ title: n.notifications, url: "/notifications", icon: Notification01Icon }, settingsFor("motors")] },
 ]
 
 /**
- * Sidebar for restaurants: the same seven sections as the Lala Sweets admin (Main, Catalog, Delivery, Customers,
+ * Pages for restaurants, in the same seven sections as the Lala Sweets admin (Main, Catalog, Delivery, Customers,
  * Payments, Insights, System). Only Settings opens a sub-list, because Tanyverse's settings are shared with every industry.
  */
 export const navRestaurantGroups: NavGroup[] = [
@@ -205,7 +190,7 @@ export const navRestaurantGroups: NavGroup[] = [
 export const navRestaurant: NavMainItem[] = navRestaurantGroups.flatMap((g) => g.items)
 
 /**
- * Sidebar for retail shops: the restaurant sections with shop wording, and no table bookings. Derived, so a page added to the
+ * Pages for retail shops: the restaurant sections with shop wording, and no table bookings. Derived, so a page added to the
  * ordering admin shows up for both products.
  */
 /** TanyRetail only: connecting the shop's ERP or billing software, listed right after Ordering. */
@@ -276,6 +261,15 @@ export const navExpertGroups: NavGroup[] = [
 ]
 export const navExperts: NavMainItem[] = navExpertGroups.flatMap((g) => g.items)
 
+/** Pages that only make sense when the professional goes to the customer at a set time. */
+const VISIT_ONLY = new Set(["/calendar", "/settings/calendar", "/settings/location", "/settings/hours"])
+
+/** A professional who works online (an influencer): the same admin without the calendar, opening hours and travel range. */
+const navOnlineExpertGroups: NavGroup[] = navExpertGroups.map((g) => ({
+  ...g,
+  items: g.items.filter((i) => !VISIT_ONLY.has(i.url)).map((i) => (i.items ? { ...i, items: i.items.filter((s) => !VISIT_ONLY.has(s.url)) } : i)),
+}))
+
 export const navCabsGroups: NavGroup[] = [
   { label: "Main", items: [{ title: n.dashboard, url: "/dashboard", icon: DashboardSquare01Icon }, { title: SHARE_TITLE, url: "/campaigns", icon: Megaphone01Icon }] },
   {
@@ -318,8 +312,10 @@ const under = (pathname: string, url: string) => pathname === url || pathname.st
  * compile until its navigation is described here.
  */
 export type AdminNavSpec = {
-  /** Sidebar groups; null means the flat `items` list. */
-  groups: NavGroup[] | null
+  /** Every page by section. Search and the phone menu use these. */
+  groups: NavGroup[]
+  /** The same pages as the rows of the left menu. */
+  menu: MenuBlock[]
   items: NavMainItem[]
   /** The "recent cars" block under the main nav. */
   showRecentCars: boolean
@@ -332,18 +328,75 @@ export type AdminNavSpec = {
   tabUrls: string[]
 }
 
+/**
+ * The left menu of each product: a dozen rows or fewer, as in the Wix dashboard, with related pages inside a row that opens.
+ * A new page needs a place here as well as in its groups above (a test checks that none is missing).
+ */
+const WEBSITE = { title: "Website", icon: Home01Icon, urls: ["/homepage", "/banners"] }
+const MARKETING = { title: "Marketing", icon: Megaphone01Icon, urls: ["/campaigns", "/whatsapp", "/coupons"] }
+const CUSTOMERS = { title: "Customers", icon: UserMultiple02Icon, urls: ["/customers", "/reviews", "/enquiries"], first: "All customers" }
+const ANALYTICS = { title: "Analytics", icon: ChartLineData01Icon, urls: ["/analytics", "/order-by-location"], first: "Overview" }
+const SYSTEM = ["/notifications", "/settings"]
+
+const orderingLayout = (catalogue: { title: string; icon: IconSvgElement; first: string }): MenuLayout => [
+  [
+    "/dashboard",
+    { title: "Orders", icon: ShoppingBag01Icon, urls: ["/orders", "/table-bookings", "/monthly", "/returns"], first: "All orders" },
+    { ...catalogue, urls: ["/menu", "/categories"] },
+    { title: "Delivery", icon: DeliveryTruck01Icon, urls: ["/live-deliveries", "/delivery-partners", "/delivery-zones"] },
+    "/payments",
+  ],
+  [WEBSITE, MARKETING, CUSTOMERS, ANALYTICS],
+  SYSTEM,
+]
+
+const MENU_LAYOUT: Record<IndustryKey, MenuLayout> = {
+  motors: [
+    ["/dashboard", "/cars", "/leads"],
+    ["/campaigns", "/reports"],
+    SYSTEM,
+  ],
+  restaurants: orderingLayout({ title: "Menu", icon: Restaurant01Icon, first: "Dishes" }),
+  retail: orderingLayout({ title: "Products", icon: Store01Icon, first: "All products" }),
+  experts: [
+    [
+      "/dashboard",
+      { title: "Bookings", icon: CheckmarkBadge01Icon, urls: ["/orders", "/calendar"], first: "All bookings" },
+      { title: "Services", icon: SparklesIcon, urls: ["/menu", "/categories"], first: "All services" },
+      "/payments",
+    ],
+    [WEBSITE, MARKETING, CUSTOMERS, ANALYTICS],
+    SYSTEM,
+  ],
+  cabs: [
+    [
+      "/dashboard",
+      { title: "Bookings", icon: ShoppingBag01Icon, urls: ["/cabs/bookings", "/cabs/bookings/new"], first: "All bookings" },
+      { title: "Fleet", icon: Car01Icon, urls: ["/cabs/vehicles", "/cabs/vehicle-classes", "/cabs/drivers"] },
+      { title: "Pricing", icon: Wallet01Icon, urls: ["/cabs/pricing", "/cabs/pricing/surcharges", "/cabs/packages"] },
+    ],
+    ["/cabs/customers", "/campaigns"],
+    ["/settings"],
+  ],
+}
+
+const menuOf = (industry: IndustryKey, groups: NavGroup[]) => buildMenu(groups.flatMap((g) => g.items), MENU_LAYOUT[industry])
+
 export const ADMIN_NAV: Record<IndustryKey, AdminNavSpec> = {
   motors: {
     groups: navMotorsGroups,
+    menu: menuOf("motors", navMotorsGroups),
     items: navMain,
     showRecentCars: true,
     addItem: { href: "/cars/new", label: n.addCar },
     catalogueTab: { href: "/cars", icon: Car01Icon, label: n.cars, isActive: (p) => under(p, "/cars") && p !== "/cars/new" },
+    // Sold cars, Pipeline and RC transfers join the menu once they have screens.
     inboxTab: { href: "/leads", icon: UserMultiple02Icon, label: n.leads, isActive: (p) => under(p, "/leads") },
     tabUrls: ["/dashboard", "/cars", "/leads"],
   },
   restaurants: {
     groups: navRestaurantGroups,
+    menu: menuOf("restaurants", navRestaurantGroups),
     items: navRestaurant,
     showRecentCars: false,
     addItem: { href: "/menu/new", label: "Add dish" },
@@ -353,6 +406,7 @@ export const ADMIN_NAV: Record<IndustryKey, AdminNavSpec> = {
   },
   retail: {
     groups: navRetailGroups,
+    menu: menuOf("retail", navRetailGroups),
     items: navRetail,
     showRecentCars: false,
     addItem: { href: "/menu/new", label: "Add product" },
@@ -362,6 +416,7 @@ export const ADMIN_NAV: Record<IndustryKey, AdminNavSpec> = {
   },
   experts: {
     groups: navExpertGroups,
+    menu: menuOf("experts", navExpertGroups),
     items: navExperts,
     showRecentCars: false,
     addItem: { href: "/menu/new", label: "Add service" },
@@ -372,6 +427,7 @@ export const ADMIN_NAV: Record<IndustryKey, AdminNavSpec> = {
   // Not selectable yet (Vertical.adminReady is false). Phase 1 replaces this with the real cab navigation.
   cabs: {
     groups: navCabsGroups,
+    menu: menuOf("cabs", navCabsGroups),
     items: navCabs,
     showRecentCars: false,
     addItem: { href: "/cabs/bookings/new", label: "New booking" },
@@ -381,17 +437,26 @@ export const ADMIN_NAV: Record<IndustryKey, AdminNavSpec> = {
   },
 }
 
+const ONLINE_EXPERT_NAV: AdminNavSpec = {
+  ...ADMIN_NAV.experts,
+  groups: navOnlineExpertGroups,
+  menu: menuOf("experts", navOnlineExpertGroups),
+  items: navOnlineExpertGroups.flatMap((g) => g.items),
+  catalogueTab: { href: "/menu", icon: SparklesIcon, label: "Services", isActive: (p) => under(p, "/menu") && p !== "/menu/new" },
+  tabUrls: ["/dashboard", "/menu", "/orders"],
+}
+
+/** The menu for one business. `online`: a professional whose work is done online (see `worksOnline`). */
+export const adminNav = (industry: IndustryKey, online = false): AdminNavSpec => (online && industry === "experts" ? ONLINE_EXPERT_NAV : ADMIN_NAV[industry])
+
 export const navSecondary = {
-  help: { title: n.help, url: "/help", icon: HelpCircleIcon },
   viewPage: { title: n.viewPage, icon: LinkSquare02Icon },
 }
 
-/** Destinations reachable from the sidebar and user menu that have no screen yet. */
+/** Pages in the user menu. Help, Account and alert settings join once they have screens. */
 export const userMenuPages = [
   { title: n.upgrade, url: "/settings/plan" },
-  { title: n.account, url: "/settings/account" },
   { title: n.billing, url: "/settings/billing" },
-  { title: n.notifications, url: "/settings/notifications" },
 ]
 
 const allPages: { title: string; url: string }[] = [
@@ -399,7 +464,6 @@ const allPages: { title: string; url: string }[] = [
     { title: i.title, url: i.url },
     ...(i.items ?? []),
   ]),
-  { title: n.help, url: "/help" },
   ...userMenuPages,
   { title: n.recentCars, url: "/cars" },
 ]
@@ -418,7 +482,7 @@ export function pageTitleFor(pathname: string): string {
   return parent?.title ?? n.dashboard
 }
 
-/** Sidebar and user-menu destinations without a screen yet, plus per-car pages. */
+/** Sidebar and user-menu destinations without a screen yet. */
 export function isPlaceholderPath(pathname: string): boolean {
-  return Boolean(pageFor(pathname)) || /^\/cars\/[\w-]+$/.test(pathname)
+  return Boolean(pageFor(pathname))
 }

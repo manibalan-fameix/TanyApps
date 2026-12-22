@@ -2,19 +2,18 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { RecaptchaVerifier, signInWithPhoneNumber, signOut as firebaseSignOut, type ConfirmationResult } from "firebase/auth"
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react"
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 
-import { approveErpDevice, denyErpDevice } from "@/app/(admin)/(shell)/settings/erp/actions"
+import { approveErpDevice, denyErpDevice, sendErpPairOtp } from "@/app/(admin)/(shell)/settings/erp/actions"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { confirmOtp } from "@/lib/auth/whatsapp-otp-actions"
 import type { PairingView } from "@/lib/erp/devices"
 import { AGENT_PROVIDERS, ERP_PROFILES, agentReader, isAgentProvider, type AgentProvider } from "@/lib/erp/profiles"
-import { friendlyAuthError, getFirebaseAuth, type FirebaseWebConfig } from "@/lib/firebase/client"
 import { toast } from "@/lib/toast"
 
 import { ErpMark } from "./erp-mark"
@@ -57,7 +56,7 @@ export function EnterCodeForm({ initial = "" }: { initial?: string }) {
  * screen, so a link someone sent cannot connect a stranger's computer to the shop.
  */
 /** The OTP to the signed-in owner's own mobile that confirms the approval. Null: approve with one press. */
-export type PairOtpProps = { phone: string; masked: string; firebase: FirebaseWebConfig | null; testPhone: boolean } | null
+export type PairOtpProps = { masked: string } | null
 
 const RESEND_SECONDS = 30
 
@@ -73,24 +72,16 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
   const [done, setDone] = useState<"approved" | "denied" | null>(null)
   const [error, setError] = useState("")
   const [pending, start] = useTransition()
-  const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null)
+  const [challenge, setChallenge] = useState<string | null>(null)
+  const [local, setLocal] = useState(false)
   const [otpCode, setOtpCode] = useState("")
   const [cooldown, setCooldown] = useState(0)
-  const verifier = useRef<RecaptchaVerifier | null>(null)
 
   useEffect(() => {
     if (cooldown <= 0) return
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000)
     return () => clearTimeout(t)
   }, [cooldown])
-  // reCAPTCHA refuses to render twice into one element, so every send gets a fresh one.
-  const resetRecaptcha = () => {
-    verifier.current?.clear()
-    verifier.current = null
-    document.getElementById("pair-recaptcha")?.replaceChildren()
-  }
-  useEffect(() => resetRecaptcha, [])
-
   if (!code) {
     return (
       <div className="grid gap-4">
@@ -145,41 +136,28 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
     setDone("approved")
     router.refresh()
   }
-  // The code goes by SMS to the owner's own number, the one on their Tany login.
+  // The code goes on WhatsApp to the owner's own number, the one on their Tany login.
   const sendOtp = () =>
     start(async () => {
-      if (!otp?.firebase) return
       setError("")
-      try {
-        const auth = getFirebaseAuth(otp.firebase)
-        auth.settings.appVerificationDisabledForTesting = otp.testPhone
-        resetRecaptcha()
-        const host = document.createElement("div")
-        document.getElementById("pair-recaptcha")?.appendChild(host)
-        verifier.current = new RecaptchaVerifier(auth, host, { size: "invisible" })
-        setConfirmation(await signInWithPhoneNumber(auth, otp.phone, verifier.current))
-        setOtpCode("")
-        setCooldown(RESEND_SECONDS)
-      } catch (e) {
-        resetRecaptcha() // a verifier cannot be reused after a failed attempt
-        setError(friendlyAuthError(e))
-      }
+      const sent = await sendErpPairOtp()
+      if (!sent.ok) return setError(sent.error)
+      setChallenge(sent.challenge)
+      setLocal(sent.local === true)
+      setOtpCode("")
+      setCooldown(RESEND_SECONDS)
     })
-  // The typed code proves the owner has their phone. Only the proof goes to Tany; this browser keeps no Firebase session.
+  // The typed code proves the owner has their phone; the signed proof goes with the approval.
   const verifyOtp = (value = otpCode) =>
     start(async () => {
-      if (!confirmation || !otp?.firebase || value.length !== 6) return
+      if (!challenge || value.length !== 6) return
       setError("")
-      let proof: string
-      try {
-        const { user } = await confirmation.confirm(value)
-        proof = await user.getIdToken()
-        await firebaseSignOut(getFirebaseAuth(otp.firebase))
-      } catch (e) {
+      const checked = await confirmOtp(challenge, value)
+      if (!checked.ok) {
         setOtpCode("")
-        return setError(friendlyAuthError(e))
+        return setError(checked.error)
       }
-      await approveNow(proof)
+      await approveNow(checked.proof)
     })
   const deny = () =>
     start(async () => {
@@ -241,10 +219,10 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
       {replacesComputer ? <p className="text-sm text-muted-foreground">Another computer is connected now. It stops syncing when this one connects.</p> : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-      {otp && confirmation ? (
+      {otp && challenge ? (
         <div className="grid gap-3" data-testid="erp-pair-otp">
           <div className="grid gap-1.5">
-            <Label htmlFor="erp-pair-otp">Enter the OTP sent to {otp.masked}</Label>
+            <Label htmlFor="erp-pair-otp">{local ? "Local test: enter the code from the server log" : `Enter the OTP sent on WhatsApp to ${otp.masked}`}</Label>
             <InputOTP id="erp-pair-otp" maxLength={6} value={otpCode} onChange={setOtpCode} onComplete={verifyOtp} autoFocus containerClassName="w-fit">
               <InputOTPGroup>
                 {[0, 1, 2, 3, 4, 5].map((i) => <InputOTPSlot key={i} index={i} className="size-11 text-lg" />)}
@@ -256,17 +234,17 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={() => verifyOtp()} disabled={pending || otpCode.length !== 6}>{pending ? "Connecting…" : "Verify and connect"}</Button>
-            <Button type="button" variant="outline" onClick={() => { setConfirmation(null); setOtpCode("") }} disabled={pending}>Back</Button>
+            <Button type="button" variant="outline" onClick={() => { setChallenge(null); setOtpCode("") }} disabled={pending}>Back</Button>
           </div>
         </div>
       ) : otp ? (
         <div className="grid gap-3">
           <div className="rounded-lg border p-4">
             <p className="text-sm font-medium">Your mobile: {otp.masked}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">We send a one-time code to this number to confirm it is you. This is needed once: after it, the computer connects by itself.</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">We send a one-time code on WhatsApp to this number to confirm it is you. This is needed once: after it, the computer connects by itself.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={sendOtp} disabled={pending || (needsTyping && !typedOk)}>{pending ? "Sending…" : "Send OTP"}</Button>
+            <Button type="button" onClick={sendOtp} disabled={pending || (needsTyping && !typedOk)}>{pending ? "Sending…" : "Send OTP on WhatsApp"}</Button>
             <Button type="button" variant="outline" onClick={deny} disabled={pending}>This wasn&apos;t me</Button>
           </div>
         </div>
@@ -276,7 +254,6 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
           <Button type="button" variant="outline" onClick={deny} disabled={pending}>This wasn&apos;t me</Button>
         </div>
       )}
-      <div id="pair-recaptcha" />
     </div>
   )
 }

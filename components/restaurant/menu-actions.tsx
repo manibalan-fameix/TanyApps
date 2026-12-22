@@ -8,6 +8,7 @@ import { BulkPhotos, type PhotoProduct } from "@/components/restaurant/bulk-phot
 import { CategoriesManager, CategoryDialogs, useCategoryDialogs } from "@/components/restaurant/categories-manager"
 import { ImportWizard } from "@/components/restaurant/import-wizard"
 import { MenuItemForm } from "@/components/restaurant/menu-item-form"
+import type { GuideSource } from "@/lib/restaurant/service-guide"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Popup } from "@/components/restaurant/popup"
 import { cn } from "@/lib/utils"
@@ -26,6 +27,7 @@ export function MenuActions({
   atLimit,
   sample,
   products,
+  guideSources: sources = [],
 }: {
   industry: string
   businessType: string | null
@@ -33,6 +35,8 @@ export function MenuActions({
   atLimit: boolean
   sample: { name: string; category: string; price: string }[]
   products: PhotoProduct[]
+  /** TanyExpert: services whose details page can be copied into a new one. */
+  guideSources?: GuideSource[]
 }) {
   const t = storeTerms(industry, businessType)
   const router = useRouter()
@@ -64,7 +68,7 @@ export function MenuActions({
       </Popup>
 
       <Popup open={panel === "add"} onOpenChange={(open) => !open && close()} title={`Add ${article}`} description={`It shows on your ${pageName(industry)} page as soon as you save.`}>
-        {panel === "add" ? <MenuItemForm industry={industry} businessType={businessType} categories={categories.map((c) => ({ id: c.id, name: c.name }))} onDone={close} /> : null}
+        {panel === "add" ? <MenuItemForm industry={industry} businessType={businessType} categories={categories.map((c) => ({ id: c.id, name: c.name }))} guideSources={sources} onDone={close} /> : null}
       </Popup>
       <Popup
         covered={covered}

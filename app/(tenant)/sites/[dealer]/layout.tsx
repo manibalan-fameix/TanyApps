@@ -13,10 +13,13 @@ import { PullToRefresh } from "@/components/pull-to-refresh"
 import { Toaster } from "@/components/ui/toaster"
 import { TenantMobileNav } from "@/components/tenant/mobile-nav"
 import { currentLang } from "@/lib/cabs/lang-server"
-import { storeLocale } from "@/lib/i18n/server"
+import { getStoreT, storeLocale } from "@/lib/i18n/server"
 import { currentCustomer } from "@/lib/core/login/customer"
 import { getVertical } from "@/lib/verticals"
 import { linkPreview } from "@/lib/share/preview"
+import { buttonVariants } from "@/components/ui/button"
+import { BRANCHES_PATH, canHaveBranches } from "@/lib/dealers/branches"
+import { brandPage } from "@/lib/tenant/branches"
 import { getPublicDealer } from "@/lib/tenant/dealer"
 import { themeToCssVars } from "@/lib/theme/tokens"
 import { isOrderIndustry } from "@/lib/verticals"
@@ -67,12 +70,18 @@ export default async function TenantLayout({
   const vertical = getVertical(dealer.industry)
   // A vertical whose public pages are not built yet has no site to show.
   if (!vertical.adminReady) notFound()
-  if (dealer.suspended) {
+  const path = ((await headers()).get("x-tany-catalogue-path") ?? "/").split("?")[0]
+  const brand = canHaveBranches(dealer.industry) ? await brandPage(dealer.id) : null
+  // The brand's page stands apart from the shop: no cart, menu or location pop-up of a branch the customer has not chosen. It stays up
+  // when this branch is offline, so the brand's address still leads to the others.
+  const choosing = path === BRANCHES_PATH && brand !== null
+  if (dealer.suspended && !choosing) {
     if (dealer.seoEnrolled) notFound()
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-2 p-6 text-center">
         <h1 className="text-xl font-semibold">{dealer.displayName}</h1>
         <p className="text-sm text-muted-foreground">This showroom is temporarily unavailable. Please check back soon.</p>
+        {brand ? <a href={BRANCHES_PATH} className={buttonVariants({ variant: "outline" })}>{(await getStoreT())("Our branches")}</a> : null}
       </main>
     )
   }
@@ -80,12 +89,15 @@ export default async function TenantLayout({
   return (
     <div
       data-tenant={dealer.slug}
+      data-store-soft={vertical.key === "experts" ? "" : undefined}
       lang={isOrderIndustry(vertical.key) ? await storeLocale() : undefined}
       style={themeToCssVars(dealer.theme) as CSSProperties}
-      className="flex min-h-svh flex-col bg-background text-foreground"
+      className="flex min-h-svh flex-col bg-store text-foreground"
     >
       <div className="flex-1">
-        {isOrderIndustry(vertical.key) ? (
+        {choosing ? (
+          children
+        ) : isOrderIndustry(vertical.key) ? (
           <StoreShell dealer={dealer}>{children}</StoreShell>
         ) : vertical.key === "cabs" ? (
           <CabsShell dealer={dealer} lang={await currentLang()} signedIn={Boolean(await currentCustomer(dealer.id))}>{children}</CabsShell>

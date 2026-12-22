@@ -143,7 +143,7 @@ export function LocationPicker({ restaurant, themeVars, centre }: { restaurant: 
       <DialogContent className="max-w-2xl" style={themeVars}>
         <DialogHeader>
           <DialogTitle>{visits ? "Where should we come?" : "Choose your delivery spot"}</DialogTitle>
-          <DialogDescription>Search for your place, then drag the pin (or tap the map) to your exact door. {restaurant} delivers to that spot.</DialogDescription>
+          <DialogDescription>Search for your place, then drag the pin (or tap the map) to your exact door. {restaurant} {visits ? "comes" : "delivers"} to that spot.</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-3">
@@ -191,9 +191,9 @@ export function LocationPicker({ restaurant, themeVars, centre }: { restaurant: 
               {ok.address ? <p className="mt-0.5 text-muted-foreground">{ok.address}</p> : null}
               <p className={cn("mt-1.5 font-medium", deliverable ? "text-primary" : "text-destructive")}>
                 {deliverable
-                  ? `We deliver here${ok.etaMinutes ? ` in about ${ok.etaMinutes} min` : ""}${ok.fee !== null ? ` · ₹${ok.fee} delivery` : ""}${ok.radius?.distanceKm != null ? ` · ${formatKm(ok.radius.distanceKm)} km away` : ""}.`
+                  ? `We ${visits ? "come" : "deliver"} here${ok.etaMinutes && !visits ? ` in about ${ok.etaMinutes} min` : ""}${ok.fee !== null ? ` · ₹${ok.fee} ${visits ? "visit charge" : "delivery"}` : ""}${ok.radius?.distanceKm != null ? ` · ${formatKm(ok.radius.distanceKm)} km away` : ""}.`
                   : ok.reason === "radius" && ok.radius
-                    ? `Sorry, this is ${ok.radius.distanceKm !== null ? `about ${formatKm(ok.radius.distanceKm)} km` : "too far"} away and we deliver up to ${formatKm(ok.radius.km)} km. You can still order for pickup.`
+                    ? `Sorry, this is ${ok.radius.distanceKm !== null ? `about ${formatKm(ok.radius.distanceKm)} km` : "too far"} away and we ${visits ? "travel" : "deliver"} up to ${formatKm(ok.radius.km)} km. ${visits ? "Please call us." : "You can still order for pickup."}`
                     : visits ? "Sorry, we do not come to this area yet. Please call us." : "Sorry, we do not deliver to this area yet. You can still order for pickup."}
               </p>
             </div>

@@ -30,6 +30,8 @@ export type StoreTerms = {
   tableBookings: boolean
   /** Whether customers book a time for a visit, instead of ordering something to be sent or collected. */
   visits: boolean
+  /** Bookings are done online (an influencer): `visits` is also true, but there is no address, time or calendar. */
+  online: boolean
   /** What the monthly subscription is called: a restaurant does not sell groceries. */
   monthlyTitle: string
   /** Sample name and description for the add form. */
@@ -46,6 +48,9 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const aOrAn = (word: string) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`
 
 /** "It shows on your ___ page". */
+/** What the people who order are called at the start of a sentence: a restaurant has guests, everyone else has customers. */
+export const peopleWord = (industry: string | null | undefined): "Guests" | "Customers" => (industry === "restaurants" ? "Guests" : "Customers")
+
 export const pageName = (industry: string | null | undefined): string => (industry === "retail" ? "store" : industry === "experts" ? "booking" : "menu")
 
 /** What categories are for, with examples the owner recognises. */
@@ -65,6 +70,7 @@ const RESTAURANT_TERMS: StoreTerms = {
   searchHint: "Search dishes",
   tableBookings: true,
   visits: false,
+  online: false,
   monthlyTitle: "Monthly orders",
   itemPlaceholder: "Chicken Biryani",
   descriptionPlaceholder: "Slow-cooked with freshly ground spices.",
@@ -86,9 +92,10 @@ export function storeTerms(industry: IndustryKey | string | null | undefined, bu
       searchHint: e.searchHint,
       tableBookings: false,
       visits: true,
+      online: e.online === true,
       monthlyTitle: "Monthly visits",
       itemPlaceholder: e.previewItems[0]?.name ?? "Service name",
-      descriptionPlaceholder: "What is included, what you bring, and what the customer should keep ready.",
+      descriptionPlaceholder: e.online ? "30-second reel with your product." : "What is included, what you bring, and what the customer should keep ready.",
     }
   }
   if (industry !== "retail") return RESTAURANT_TERMS
@@ -106,6 +113,7 @@ export function storeTerms(industry: IndustryKey | string | null | undefined, bu
     searchHint: t.searchHint,
     tableBookings: false,
     visits: false,
+    online: false,
     monthlyTitle: "Monthly groceries",
     itemPlaceholder: t.previewItems[0]?.name ?? "Product name",
     descriptionPlaceholder: "Brand, size, material or anything a customer should know.",

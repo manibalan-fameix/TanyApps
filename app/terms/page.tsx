@@ -3,7 +3,7 @@ import Link from "next/link"
 import { TextPage } from "@/components/site/text-page"
 import { company } from "@/lib/company"
 import { copy } from "@/lib/copy"
-import { TRIAL_DAYS } from "@/lib/plans"
+import { BRANCH_TRIAL_DAYS, TRIAL_DAYS } from "@/lib/plans"
 import { GRACE_DAYS } from "@/lib/billing/state"
 
 export const metadata = { title: "Terms of Service | " + copy.brand.name }
@@ -20,6 +20,7 @@ export default function Page() {
       <p>Prices are in Indian rupees and are shown on our <Link className="underline" href="/pricing">pricing page</Link>. Paid plans are billed monthly or yearly through a third-party payment gateway. We do not store your card details.</p>
       <ul>
         <li>Paid plans start with a {TRIAL_DAYS}-day free trial.</li>
+        <li>Each branch you add to a business needs its own paid plan, which starts with a {BRANCH_TRIAL_DAYS}-day free trial.</li>
         <li>Once you authorise a payment method, your plan renews automatically at the end of each billing period until you cancel. The first charge is made when the trial ends.</li>
         <li>An upgrade to a paid plan you are already paying for takes effect at once and is charged straight away. A downgrade takes effect when the period you have paid for ends.</li>
         <li>If a renewal payment fails, your page stays online for {GRACE_DAYS} days while the payment is retried. If it is still unpaid, your page goes offline.</li>

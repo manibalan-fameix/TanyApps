@@ -72,7 +72,7 @@ export function QuickShareSheet({ target, onClose }: { target: ShareTarget | nul
           <SheetTitle>Share</SheetTitle>
           <SheetDescription>Send it on WhatsApp, Instagram or Facebook.</SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-4">{target ? <ShareBody key={JSON.stringify(target)} target={target} /> : null}</div>
+        <div className="px-6 pb-6">{target ? <ShareBody key={JSON.stringify(target)} target={target} /> : null}</div>
       </SheetContent>
     </Sheet>
   )

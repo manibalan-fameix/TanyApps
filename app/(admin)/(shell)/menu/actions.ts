@@ -66,7 +66,7 @@ export async function createMenuItem(draft: unknown): Promise<Result<{ id: strin
   const parsed = menuItemSchema.safeParse(draft)
   if (!parsed.success) return invalid(parsed.error)
   if (!(await ownsCategory(d.id, parsed.data.categoryId))) return { ok: false, error: "Pick a category from your list." }
-  if (!isOwnImage(getStorage(), d.id, parsed.data.imageUrl)) return { ok: false, error: "Upload the photo again.", fieldErrors: { imageUrl: "Upload the photo again." } }
+  if (!ownPhotos(d.id, parsed.data)) return { ok: false, error: "Upload the photo again.", fieldErrors: { imageUrl: "Upload the photo again." } }
 
   const db = scopedDb(d.id)
   const count = await db.menuItems.count()
@@ -77,7 +77,7 @@ export async function createMenuItem(draft: unknown): Promise<Result<{ id: strin
   if (!billingState(d).hasAccess) return { ok: false, error: "Your trial has ended. Add a payment method to keep editing." }
 
   const [row] = await db.menuItems
-    .insert({ ...toRow(parsed.data), ...(parsed.data.durationMinutes ? { details: { durationMinutes: parsed.data.durationMinutes } } : {}) })
+    .insert({ ...toRow(parsed.data), details: detailsFrom(parsed.data) })
     .returning({ id: menuItems.id })
   done()
   return { ok: true, id: row.id }
@@ -90,11 +90,13 @@ export async function updateMenuItem(id: string, draft: unknown): Promise<Result
   const parsed = menuItemSchema.safeParse(draft)
   if (!parsed.success) return invalid(parsed.error)
   if (!(await ownsCategory(d.id, parsed.data.categoryId))) return { ok: false, error: "Pick a category from your list." }
-  if (!isOwnImage(getStorage(), d.id, parsed.data.imageUrl)) return { ok: false, error: "Upload the photo again.", fieldErrors: { imageUrl: "Upload the photo again." } }
-  const minutes = parsed.data.durationMinutes
+  const [current] = await scopedDb(d.id).menuItems.select(eq(menuItems.id, id), { limit: 1 })
+  if (!current) return { ok: false, error: "Dish not found." }
+  if (!ownPhotos(d.id, parsed.data, current)) return { ok: false, error: "Upload the photo again.", fieldErrors: { imageUrl: "Upload the photo again." } }
+  const details = detailsFrom(parsed.data)
   await scopedDb(d.id).menuItems.update(
-    // Only the time changes inside the details; the other facts stay.
-    { ...toRow(parsed.data), ...(minutes ? { details: sql`${menuItems.details} || ${JSON.stringify({ durationMinutes: minutes })}::jsonb` as unknown as { durationMinutes: number } } : {}) },
+    // Only the time, the extra photos and the guide change inside the details; the other facts stay.
+    { ...toRow(parsed.data), ...(Object.keys(details).length ? { details: sql`${menuItems.details} || ${JSON.stringify(details)}::jsonb` as unknown as typeof details } : {}) },
     eq(menuItems.id, id),
   )
   done()
@@ -246,6 +248,25 @@ export async function deleteCategory(id: string): Promise<Result> {
   await scopedDb(d.id).menuCategories.delete(eq(menuCategories.id, id))
   done()
   return { ok: true }
+}
+
+type Photos = { photos?: string[]; guide?: { equipment: { photo: string }[]; results: { before: string; after: string }[] } }
+const photosOf = (cover: string | null, { photos, guide }: Photos) =>
+  [cover ?? "", ...(photos ?? []), ...(guide?.equipment.map((e) => e.photo) ?? []), ...(guide?.results.flatMap((r) => [r.before, r.after]) ?? [])]
+
+/**
+ * The cover and every other photo must be files this business uploaded, or ones already on the item: a branch's catalogue is copied
+ * from another branch, and its photos stay under that one's folder.
+ */
+function ownPhotos(dealerId: string, data: z.infer<typeof menuItemSchema>, current?: typeof menuItems.$inferSelect) {
+  const storage = getStorage()
+  const kept = new Set(current ? photosOf(current.imageUrl, current.details) : [])
+  return photosOf(data.imageUrl, data).every((url) => kept.has(url) || isOwnImage(storage, dealerId, url))
+}
+
+/** The facts this form edits that live in the details column; those left out of the form are not touched. */
+function detailsFrom(data: z.infer<typeof menuItemSchema>) {
+  return { ...(data.durationMinutes ? { durationMinutes: data.durationMinutes } : {}), ...(data.photos ? { photos: data.photos } : {}), ...(data.guide ? { guide: data.guide } : {}) }
 }
 
 function toRow(data: z.infer<typeof menuItemSchema>) {

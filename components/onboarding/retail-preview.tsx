@@ -11,6 +11,7 @@ import {
   UserCircleIcon,
 } from "@hugeicons/core-free-icons"
 
+import { worksOnline } from "@/lib/verticals"
 import { getBusinessType } from "@/lib/verticals/business-types"
 import { getRetailType } from "@/lib/verticals/retail-types"
 import { RADIUS_OPTIONS, type RadiusKey, readableOn } from "@/lib/theme/tokens"
@@ -37,6 +38,7 @@ export function RetailPreview({
   businessType?: string | null
 }) {
   const visits = industry === "experts"
+  const online = worksOnline(industry, businessType)
   const type = getBusinessType(industry, businessType) ?? getRetailType(businessType)
   const fg = readableOn(primary)
   const r = RADIUS_OPTIONS[radius]
@@ -94,10 +96,10 @@ export function RetailPreview({
               <HugeiconsIcon icon={Location01Icon} className="size-3" />
               {city}
             </p>
-            <p className="flex items-center gap-1 text-[11px] opacity-90">
+            {online ? null : <p className="flex items-center gap-1 text-[11px] opacity-90">
               <HugeiconsIcon icon={Clock01Icon} className="size-3" />
               Open today, 9 am to 9 pm
-            </p>
+            </p>}
           </div>
 
           <ul className="flex shrink-0 gap-1.5">

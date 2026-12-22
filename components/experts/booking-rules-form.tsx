@@ -1,9 +1,9 @@
 "use client"
 
+import { SwitchRow } from "@/components/admin/switch-row"
 import { useState, useTransition } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { saveRules } from "@/lib/experts/actions"
@@ -42,13 +42,7 @@ export function BookingRulesForm({ initial, disabled }: { initial: BookingRules;
         {pick("noticeHours", "Notice you need", NOTICE, (n) => (n === 0 ? "None" : n < 24 ? durationLabel(n * 60) : days(n / 24)), "The soonest someone can book from now.")}
         {pick("daysAhead", "How far ahead", AHEAD, days, "The last day customers can pick.")}
       </div>
-      <Field orientation="horizontal">
-        <Checkbox id="br-auto" checked={v.autoConfirm} disabled={disabled} onCheckedChange={(on) => setV({ ...v, autoConfirm: Boolean(on) })} />
-        <div className="grid gap-0.5">
-          <FieldLabel htmlFor="br-auto">Confirm bookings automatically</FieldLabel>
-          <FieldDescription>Off: each booking waits for you to confirm it. The time is held for the customer either way.</FieldDescription>
-        </div>
-      </Field>
+      <SwitchRow id="br-auto" label="Confirm bookings automatically" hint="When this is off, each booking waits for you to confirm it. The time is held for the customer either way." checked={v.autoConfirm} disabled={disabled} onChange={(autoConfirm) => setV({ ...v, autoConfirm })} />
       <Button
         type="button"
         className="w-fit"

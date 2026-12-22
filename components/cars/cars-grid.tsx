@@ -98,10 +98,8 @@ function StatusCell({ data }: CustomCellRendererProps<CarRow>) {
   if (!data) return null
   const variant =
     data.status === "live"
-      ? "default"
-      : data.status === "sold"
-        ? "outline"
-        : "secondary"
+      ? "live"
+      : "secondary"
   return <Badge variant={variant}>{t.status[data.status]}</Badge>
 }
 
@@ -241,6 +239,8 @@ export function CarsGrid({ rows }: { rows: CarRow[] }) {
       {
         field: "year",
         headerName: t.grid.year,
+        // The car's name already starts with it.
+        phone: "hidden",
         width: 120,
         filter: "number",
         valueFormatter: (p: ValueFormatterParams) => p.value ?? "—",

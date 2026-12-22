@@ -67,4 +67,4 @@ export function CategoryChip({ href, label, active }: { href: string; label: str
 }
 
 /** Card grid used for every dish list. Same columns and gaps as the motors listings. */
-export const DISH_GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3"
+export const DISH_GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3 xl:has-data-service-card:grid-cols-4"

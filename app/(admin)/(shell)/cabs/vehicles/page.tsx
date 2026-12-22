@@ -1,5 +1,4 @@
 import { VehiclesGrid } from "@/components/cabs/fleet"
-import { EmptyState, PageHeader } from "@/components/restaurant/page-header"
 import { cabLimitsFor } from "@/lib/cabs/limits"
 import { classOptions, loadClasses, loadVehicles } from "@/lib/cabs/page-data"
 import { effectivePlanKey } from "@/lib/billing/state"
@@ -16,9 +15,7 @@ export default async function VehiclesPage() {
   const limit = cabLimitsFor(effectivePlanKey(dealer))?.vehicles ?? 0
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title="Vehicles" description={`Your fleet and its paperwork. ${rows.length} of ${limit} vehicles used on your plan.`} />
-      {classes.length === 0 ? <EmptyState title="Add a vehicle class first" body="Every vehicle belongs to a class such as Sedan or SUV. Add one under Vehicle classes." /> : null}
-      <VehiclesGrid rows={rows} classes={classOptions(classes)} usage={{ used: rows.length, limit }} />
+      <VehiclesGrid header={{ title: "Vehicles", description: `Your fleet and its paperwork. ${rows.length} of ${limit} vehicles used on your plan.` }} rows={rows} classes={classOptions(classes)} usage={{ used: rows.length, limit }} />
     </div>
   )
 }

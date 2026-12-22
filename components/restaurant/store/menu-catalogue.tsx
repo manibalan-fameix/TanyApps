@@ -37,7 +37,7 @@ export function MenuCatalogue({ dishes, categories, canOrder }: { dishes: StoreD
 
   return (
     <div className="mt-6 grid min-h-0 flex-1 grid-rows-[auto_auto_minmax(0,1fr)] gap-3 overflow-x-hidden md:grid-cols-[240px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)]">
-      <aside className="min-w-0 self-start rounded-2xl border border-border bg-card/95 p-4 shadow-lg backdrop-blur md:row-span-2">
+      <aside className="min-w-0 self-start rounded-2xl border border-border bg-card/95 p-4 shadow-lg in-data-store-soft:shadow-(--card-shadow) backdrop-blur md:row-span-2">
         <p className="text-sm font-medium">{t(terms.catalogue)}</p>
         <div className="mt-5 grid gap-2 text-sm">
           {categories.map((c) => (
@@ -50,7 +50,7 @@ export function MenuCatalogue({ dishes, categories, canOrder }: { dishes: StoreD
       </aside>
 
       <section className="min-w-0">
-        <div className="max-w-full rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur">
+        <div className="max-w-full rounded-2xl border border-border bg-card/95 p-3 shadow-lg in-data-store-soft:shadow-(--card-shadow) backdrop-blur">
           <div className="flex max-w-full flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1 basis-64">
               <HugeiconsIcon icon={Search01Icon} className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -77,7 +77,7 @@ export function MenuCatalogue({ dishes, categories, canOrder }: { dishes: StoreD
             {shown.length === 0 ? (
               <StoreEmpty title={t("No {items} found", { items: t(terms.items) })} body={t("Try another search or clear a filter.")} action={{ href: requestHref(query), label: requestLabel(t, terms.item) }} />
             ) : (
-              <div className={DISH_GRID}>
+              <div className={cn(DISH_GRID, "xl:has-data-service-card:grid-cols-3")}>
                 {shown.map((d) => (
                   <DishCard key={d.id} dish={d} canOrder={canOrder} />
                 ))}

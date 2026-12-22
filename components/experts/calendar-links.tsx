@@ -66,7 +66,7 @@ export function CalendarLinks({ feedUrl, linked, disabled, googleReady, calendar
           <CardTitle className="flex items-center gap-2">
             <HugeiconsIcon icon={CalendarSyncIcon} strokeWidth={2} className="size-5 text-primary" />
             Use my calendar
-            {linked.connected ? <Badge variant={linked.error ? "destructive" : "secondary"}>{linked.error ? "Needs attention" : "Connected"}</Badge> : null}
+            {linked.connected ? <Badge variant={linked.error ? "destructive" : "live"}>{linked.error ? "Needs attention" : "Connected"}</Badge> : null}
           </CardTitle>
           <CardDescription>When you are busy in your own Google, Apple or Outlook calendar, customers cannot book that time.</CardDescription>
         </CardHeader>

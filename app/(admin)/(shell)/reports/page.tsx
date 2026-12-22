@@ -1,8 +1,7 @@
-import Link from "next/link"
+import { RangeSwitch } from "@/components/restaurant/range-switch"
 import { redirect } from "next/navigation"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { SimpleTable } from "@/components/data-table/simple-table"
 import { getDealerContext } from "@/lib/auth/context"
@@ -42,22 +41,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader title="Listing performance" description="How each car is doing once you share it. Counted from real visits to your showroom link.">
-        <div className="flex gap-1 rounded-lg border bg-card p-1" role="group" aria-label="Time range">
-          {RANGES.map((r) => (
-            <Link key={r} href={`/reports?days=${r}`} aria-current={r === days} className={cn(buttonVariants({ size: "sm", variant: r === days ? "default" : "ghost" }))}>
-              {r} days
-            </Link>
-          ))}
-        </div>
+        <RangeSwitch path="/reports" days={days} ranges={RANGES} />
       </PageHeader>
 
       {!result.ok ? (
         <Alert variant={result.reason === "failed" ? "destructive" : "default"}>
-          <AlertTitle>{result.reason === "failed" ? "Could not load the numbers" : "Analytics is not connected yet"}</AlertTitle>
+          <AlertTitle>{result.reason === "failed" ? "Could not load the numbers" : "Visit numbers are not ready yet"}</AlertTitle>
           <AlertDescription>
             {result.reason === "failed"
-              ? "Cloudflare did not answer. Try again in a minute."
-              : "The Cloudflare token needs the Account Analytics: Read permission. Add it and reload."}
+              ? "Try again in a minute."
+              : "They will show here once Tany switches them on. Your listings and links keep working."}
           </AlertDescription>
         </Alert>
       ) : (

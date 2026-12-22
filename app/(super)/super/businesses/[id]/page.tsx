@@ -179,7 +179,7 @@ export default async function BusinessPage({
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title={r.name}
-        description={`${label(r.industry)} · ${r.city} · joined ${fmtDate(r.createdAt)} · last active ${r.lastActivityAt ? fmtDate(r.lastActivityAt) : "never"}`}
+        detail={`${label(r.industry)} · ${r.city} · joined ${fmtDate(r.createdAt)} · last active ${r.lastActivityAt ? fmtDate(r.lastActivityAt) : "never"}`}
       >
         <Link
           href="/super/businesses"
@@ -262,6 +262,7 @@ export default async function BusinessPage({
                 ["Public address", url],
                 ["Phone", r.phone],
                 ["City", r.city],
+                ["GST number", b.gstin ? <span className="font-mono">{b.gstin}</span> : "Not added"],
                 ["Email", text(b.profile.email)],
                 ["Address", text(b.profile.address)],
                 ["Tagline", text(b.profile.tagline)],

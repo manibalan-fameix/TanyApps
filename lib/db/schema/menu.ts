@@ -17,6 +17,17 @@ export const menuCategories = pgTable(
 )
 
 /** Extra product facts (retail): brand, barcode, HSN, GST %, pack size, shelf life, origin, unit. Shown on the product page. `sku` is the shop's item code, set by an ERP sync. */
+/** What a professional tells customers about a service (TanyExpert). Every part is optional, and an empty one is not shown. */
+export type ServiceGuide = {
+  covered: string[]
+  notCovered: string[]
+  /** What the customer should have ready: water, a power point, some space. */
+  needs: string[]
+  equipment: { name: string; photo: string }[]
+  /** Before and after photos of real work. */
+  results: { before: string; after: string }[]
+}
+
 export type MenuItemDetails = {
   sku?: string
   brand?: string
@@ -29,6 +40,10 @@ export type MenuItemDetails = {
   unit?: string
   /** TanyExpert: how long one of this service takes, in minutes. */
   durationMinutes?: number
+  /** TanyExpert: more photos after the cover (`imageUrl`), in the order customers swipe through them. */
+  photos?: string[]
+  /** TanyExpert: the sections of the service's details page. */
+  guide?: ServiceGuide
   /** Added from the shop's billing software without a selling price: kept hidden, and published by the sync once it has one. */
   awaitingPrice?: boolean
 }

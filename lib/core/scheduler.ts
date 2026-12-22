@@ -5,6 +5,7 @@ import { safeErrorMessage } from "./safe-error"
 import { cronRuns } from "../db/schema"
 import { checkCustomDomainsJob } from "./jobs/check-custom-domains"
 import { createMonthlyOrdersJob } from "./jobs/create-monthly-orders"
+import { dailyJob } from "./jobs/daily"
 import { erpSyncJob } from "./jobs/erp-sync"
 import { expireTripHoldsJob } from "./jobs/expire-trip-holds"
 import { expireUnpaidOrdersJob } from "./jobs/expire-unpaid-orders"
@@ -12,6 +13,7 @@ import { retryBookingRefundsJob } from "./jobs/retry-booking-refunds"
 import { reconcileSubscriptionsJob } from "./jobs/reconcile-subscriptions"
 import { retryOrderRefundsJob } from "./jobs/retry-order-refunds"
 import { sendWhatsAppJob } from "./jobs/send-whatsapp"
+import { vendorMessagesJob } from "./jobs/vendor-messages"
 
 /**
  * Scheduled jobs. A job is a function plus a name; the Cloudflare cron worker (workers/cron) calls
@@ -34,11 +36,12 @@ export const JOBS: Record<string, Job> = Object.fromEntries(
     reconcileSubscriptionsJob,
     createMonthlyOrdersJob,
     sendWhatsAppJob,
+    vendorMessagesJob,
     checkCustomDomainsJob,
     erpSyncJob,
-    // Placeholders for the daily (08:00 IST) and monthly (06:00 IST, 1st) triggers, so the whole path is proven end to end.
+    dailyJob,
+    // Placeholder for the monthly (06:00 IST, 1st) trigger, so the whole path is proven end to end.
     // Document-expiry digests, corporate invoices and the like replace these in the phases that build them.
-    noop("daily"),
     noop("monthly"),
     noop("ping"),
   ].map((j) => [j.name, j]),

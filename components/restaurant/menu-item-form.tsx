@@ -1,5 +1,6 @@
 "use client"
 
+import { SwitchRow } from "@/components/admin/switch-row"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { toast } from "@/lib/toast"
@@ -10,7 +11,6 @@ import {
   updateMenuItem,
 } from "@/app/(admin)/(shell)/menu/actions"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   Field,
   FieldDescription,
@@ -19,6 +19,8 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { ImageUpload } from "@/components/restaurant/image-upload"
+import { ServiceGuideFields } from "@/components/restaurant/service-guide-fields"
+import { ServicePhotos } from "@/components/restaurant/service-photos"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -28,7 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { MAX_PORTIONS, type MenuItemDraft } from "@/lib/restaurant/menu"
+import { MAX_PHOTOS, MAX_PORTIONS, type MenuItemDraft } from "@/lib/restaurant/menu"
+import { type GuideSource, guideDraft, guideFrom } from "@/lib/restaurant/service-guide"
 import { PopupFooter } from "@/components/restaurant/popup"
 import { DEFAULT_SERVICE_MINUTES, durationLabel } from "@/lib/experts/settings"
 import { storeTerms } from "@/lib/verticals/terms"
@@ -45,6 +48,7 @@ export function MenuItemForm({
   onDone,
   industry,
   businessType,
+  guideSources = [],
 }: {
   categories: CategoryOption[]
   /** Set when editing an existing dish. */
@@ -55,6 +59,8 @@ export function MenuItemForm({
   /** The business this form belongs to, so the words match (dish or product). Defaults to a restaurant. */
   industry?: string
   businessType?: string | null
+  /** TanyExpert: other services whose details page can be copied. */
+  guideSources?: GuideSource[]
 }) {
   const t = storeTerms(industry, businessType)
   const router = useRouter()
@@ -69,6 +75,9 @@ export function MenuItemForm({
     (initial?.portions ?? []).map((p) => ({ label: p.label, price: String(p.price) }))
   )
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "")
+  // A service has several photos, the cover first; other shops have the one photo above.
+  const [photos, setPhotos] = useState(() => [initial?.imageUrl ?? "", ...(initial?.photos ?? [])].filter(Boolean))
+  const [guide, setGuide] = useState(() => guideDraft(initial?.guide))
   const [isVeg, setIsVeg] = useState(initial?.isVeg ?? true)
   const [isAvailable, setIsAvailable] = useState(initial?.isAvailable ?? true)
   const [isFeatured, setIsFeatured] = useState(initial?.isFeatured ?? false)
@@ -87,11 +96,11 @@ export function MenuItemForm({
     price: Number(price),
     compareAtPrice: compareAt ? Number(compareAt) : null,
     portions: portions.map((p) => ({ label: p.label, price: Number(p.price) })),
-    imageUrl,
+    imageUrl: t.visits ? (photos[0] ?? "") : imageUrl,
     isVeg,
     isAvailable,
     isFeatured,
-    ...(t.visits ? { durationMinutes: Number(minutes) } : {}),
+    ...(t.visits ? { durationMinutes: t.online ? initial?.durationMinutes : Number(minutes), photos: photos.slice(1), guide: guideFrom(guide) } : {}),
   })
 
   function submit() {
@@ -126,8 +135,8 @@ export function MenuItemForm({
   }
 
   return (
-    <FieldGroup className={onDone ? undefined : "max-w-xl"}>
-      <Field data-invalid={Boolean(errors.name)}>
+    <FieldGroup className="grid form-grid">
+      <Field className="form-wide" data-invalid={Boolean(errors.name)}>
         <FieldLabel htmlFor="dish-name">{t.Item} name</FieldLabel>
         <Input
           id="dish-name"
@@ -138,7 +147,7 @@ export function MenuItemForm({
         {errors.name ? <FieldError>{errors.name}</FieldError> : null}
       </Field>
 
-      <Field data-invalid={Boolean(errors.description)}>
+      <Field className="form-wide" data-invalid={Boolean(errors.description)}>
         <FieldLabel htmlFor="dish-description">Description</FieldLabel>
         <Textarea
           id="dish-description"
@@ -147,6 +156,7 @@ export function MenuItemForm({
           placeholder={t.descriptionPlaceholder}
           onChange={(e) => setDescription(e.target.value)}
         />
+        {t.visits ? <FieldDescription>Keep it short. Customers see it when they open the service; {t.online ? "the card shows your rating instead." : "the card shows your rating and the time instead."}</FieldDescription> : null}
         {errors.description ? <FieldError>{errors.description}</FieldError> : null}
       </Field>
 
@@ -164,10 +174,10 @@ export function MenuItemForm({
             ))}
           </SelectContent>
         </Select>
-        <FieldDescription>Create categories under {t.visits ? "Services" : "Catalog"} → Categories.</FieldDescription>
+        <FieldDescription>To add one, open Categories in the menu.</FieldDescription>
       </Field>
 
-      {t.visits ? (
+      {t.visits && !t.online ? (
         <Field data-invalid={Boolean(errors.durationMinutes)}>
           <FieldLabel>Time needed</FieldLabel>
           <Select items={lengths} value={minutes} onValueChange={(v) => setMinutes(String(v))}>
@@ -193,7 +203,7 @@ export function MenuItemForm({
           id="dish-price"
           inputMode="numeric"
           value={price}
-          placeholder="250"
+          placeholder={t.online ? "5000" : "250"}
           onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))}
         />
         {errors.price ? <FieldError>{errors.price}</FieldError> : null}
@@ -205,13 +215,13 @@ export function MenuItemForm({
           id="dish-compare"
           inputMode="numeric"
           value={compareAt}
-          placeholder="300"
+          placeholder={t.online ? "6000" : "300"}
           onChange={(e) => setCompareAt(e.target.value.replace(/\D/g, ""))}
         />
         <FieldDescription>Higher than the price above? The {t.item} shows as on offer, with the old price crossed out.</FieldDescription>
       </Field>
 
-      <Field data-invalid={Boolean(errors.portions)}>
+      <Field className="form-wide" data-invalid={Boolean(errors.portions)}>
         <FieldLabel>{t.visits ? "Options (optional)" : t.units.length ? "Sizes and packs (optional)" : "Portions (optional)"}</FieldLabel>
         <FieldDescription>
           {t.visits ? <>Charge a different price for each option, like {t.units.slice(0, 2).join(" and ")}. Customers pick one.</> : t.units.length
@@ -256,7 +266,7 @@ export function MenuItemForm({
             type="button"
             variant="outline"
             size="sm"
-            className="w-fit"
+            className="w-fit!"
             onClick={() => setPortions((all) => [...all, { label: "", price: "" }])}
           >
             {t.visits ? "Add option" : t.units.length ? "Add size or pack" : "Add portion"}
@@ -265,38 +275,32 @@ export function MenuItemForm({
         {errors.portions ? <FieldError>{errors.portions}</FieldError> : null}
       </Field>
 
-      <Field data-invalid={Boolean(errors.imageUrl)}>
+      {t.visits ? (
+        <Field className="form-wide" data-invalid={Boolean(errors.imageUrl || errors.photos)}>
+          <FieldLabel>Photos (optional)</FieldLabel>
+          <FieldDescription>Add up to {MAX_PHOTOS}. The cover shows first, and customers swipe to see the rest.</FieldDescription>
+          <ServicePhotos value={photos} onChange={setPhotos} />
+          {errors.imageUrl || errors.photos ? <FieldError>{errors.imageUrl || errors.photos}</FieldError> : null}
+        </Field>
+      ) : (
+      <Field className="form-wide" data-invalid={Boolean(errors.imageUrl)}>
         <FieldLabel>Photo (optional)</FieldLabel>
         <ImageUpload kind="menu" label="photo" value={imageUrl} onChange={setImageUrl} />
         <FieldDescription>A bright, clear photo helps customers choose. JPG, PNG or a phone photo.</FieldDescription>
         {errors.imageUrl ? <FieldError>{errors.imageUrl}</FieldError> : null}
       </Field>
+      )}
 
-      <div className="grid gap-3">
-        {t.diet ? <Field orientation="horizontal">
-          <Checkbox checked={isVeg} onCheckedChange={(v) => setIsVeg(Boolean(v))} id="dish-veg" />
-          <FieldLabel htmlFor="dish-veg">Vegetarian</FieldLabel>
-        </Field> : null}
-        <Field orientation="horizontal">
-          <Checkbox
-            checked={isAvailable}
-            onCheckedChange={(v) => setIsAvailable(Boolean(v))}
-            id="dish-available"
-          />
-          <FieldLabel htmlFor="dish-available">{t.visits ? "Customers can book this" : t.diet && t.item === "dish" ? "Available today" : "In stock"}</FieldLabel>
-        </Field>
-        <Field orientation="horizontal">
-          <Checkbox
-            checked={isFeatured}
-            onCheckedChange={(v) => setIsFeatured(Boolean(v))}
-            id="dish-featured"
-          />
-          <FieldLabel htmlFor="dish-featured">{t.visits ? "Show as a popular service" : "Show as a bestseller"}</FieldLabel>
-        </Field>
+      {t.visits ? <ServiceGuideFields online={t.online} value={guide} onChange={setGuide} error={errors.guide} sources={guideSources} /> : null}
+
+      <div className="form-wide grid gap-5">
+        {t.diet ? <SwitchRow id="dish-veg" label="Vegetarian" checked={isVeg} onChange={setIsVeg} /> : null}
+        <SwitchRow id="dish-available" label={t.visits ? "Customers can book this" : t.diet && t.item === "dish" ? "Available today" : "In stock"} checked={isAvailable} onChange={setIsAvailable} />
+        <SwitchRow id="dish-featured" label={t.visits ? "Show as a popular service" : "Show as a bestseller"} checked={isFeatured} onChange={setIsFeatured} />
       </div>
 
       <PopupFooter>
-      <div className="flex items-center justify-between gap-2">
+      <div className="app-savebar flex items-center justify-between gap-2">
         {itemId ? (
           <Button type="button" variant="ghost" disabled={pending} onClick={remove}>
             Delete {t.item}

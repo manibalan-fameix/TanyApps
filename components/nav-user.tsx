@@ -22,10 +22,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { signOutAction } from "@/lib/auth/actions"
+import { signOutHere } from "@/components/app/push-client"
 import { copy } from "@/lib/copy"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { UnfoldMoreIcon, SparklesIcon, CheckmarkBadgeIcon, CreditCardIcon, NotificationIcon, LogoutIcon } from "@hugeicons/core-free-icons"
+import { UnfoldMoreIcon, SparklesIcon, CreditCardIcon, LogoutIcon } from "@hugeicons/core-free-icons"
 
 function initials(text: string) {
   return text.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")
@@ -79,23 +79,15 @@ export function NavUser({
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuItem render={<Link href="/settings/account" />}>
-          <HugeiconsIcon icon={CheckmarkBadgeIcon} strokeWidth={2} />
-          {copy.admin.nav.account}
-        </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/settings/billing" />}>
           <HugeiconsIcon icon={CreditCardIcon} strokeWidth={2} />
           {copy.admin.nav.billing}
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/settings/notifications" />}>
-          <HugeiconsIcon icon={NotificationIcon} strokeWidth={2} />
-          {copy.admin.nav.notifications}
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
         </>
       )}
-      <DropdownMenuItem onClick={() => void signOutAction()}>
+      <DropdownMenuItem onClick={() => void signOutHere()}>
         <HugeiconsIcon icon={LogoutIcon} strokeWidth={2} />
         {copy.auth.signOut}
       </DropdownMenuItem>

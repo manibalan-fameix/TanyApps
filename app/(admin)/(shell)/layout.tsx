@@ -1,6 +1,11 @@
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { ConnectionBar } from "@/components/app/connection-bar"
+import { AppInstaller } from "@/components/app/install-app"
+import { NavProgress } from "@/components/app/nav-progress"
+import { PushKeeper } from "@/components/app/push-alerts"
+import { PhoneProvider } from "@/components/app/phone"
 import { AdminMobileNav } from "@/components/admin/mobile-nav"
 import { AdminTopBar } from "@/components/admin/top-bar"
 import { eq, sql } from "drizzle-orm"
@@ -10,6 +15,7 @@ import { PullToRefresh } from "@/components/pull-to-refresh"
 import { UploadProvider } from "@/components/capture/upload-provider"
 import { AppSidebar } from "@/components/app-sidebar"
 import type { RecentCar } from "@/components/nav-projects"
+import { SheetDock } from "@/components/ui/sheet"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { addableProducts } from "@/lib/auth/businesses"
 import { copy } from "@/lib/copy"
@@ -24,7 +30,8 @@ import type { IndustryKey } from "@/lib/industries"
 import { billingState, effectivePlanKey } from "@/lib/billing/state"
 import { bookingsBanner, bookingsUsage } from "@/lib/cabs/limits"
 import { monthlyBookingCount, recordBookingsThreshold } from "@/lib/cabs/usage"
-import { isOrderIndustry } from "@/lib/verticals"
+import { isOrderIndustry, takesVisits, worksOnline } from "@/lib/verticals"
+import { getVertical } from "@/lib/verticals"
 
 const DEMO_CARS = [
   { id: "demo-1", year: 2017, regPrefix: "tn11", shortCode: "k7x2m" },
@@ -60,17 +67,18 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   }
 
   const billing = ctx.status === "ok" && ctx.dealerInDb ? billingState(ctx.dealer) : null
+  const page = getVertical(ctx.status === "ok" ? ctx.dealer.industry : null).pageNoun
   const banner =
     billing?.phase === "suspended"
-      ? { title: "Your showroom is offline", body: "Your free trial has ended. Add a payment method to bring it back online.", destructive: true }
+      ? { title: `Your ${page} is offline`, body: "Your free trial has ended. Add a payment method to bring it back online.", destructive: true }
       : billing?.phase === "grace"
-        ? { title: "Payment pending", body: "We could not collect your last payment. Your showroom stays online for a few days while we retry.", destructive: false }
+        ? { title: "Payment pending", body: `We could not collect your last payment. Your ${page} stays online for a few days while we retry.`, destructive: false }
         : billing?.paymentIssue
-          ? { title: "Your last payment failed", body: "Add a payment method again so your showroom is not taken offline.", destructive: true }
+          ? { title: "Your last payment failed", body: `Add a payment method again so your ${page} is not taken offline.`, destructive: true }
           : billing?.cancelling && billing.accessUntil
-            ? { title: "Your plan is cancelled", body: `Your showroom stays online until ${billing.accessUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, then goes offline.`, destructive: false }
+            ? { title: "Your plan is cancelled", body: `Your ${page} stays online until ${billing.accessUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, then goes offline.`, destructive: false }
         : billing?.phase === "trial" && !billing.hasPaymentMethod && billing.daysLeft <= 7
-          ? { title: `${billing.daysLeft} ${billing.daysLeft === 1 ? "day" : "days"} left in your free trial`, body: "Add a payment method to keep your showroom online. You are not charged until the trial ends.", destructive: false }
+          ? { title: `${billing.daysLeft} ${billing.daysLeft === 1 ? "day" : "days"} left in your free trial`, body: `Add a payment method to keep your ${page} online. You are not charged until the trial ends.`, destructive: false }
           : null
 
   // Cab operators see how much of the month's bookings allowance is used. It is a soft limit: customers are never turned away.
@@ -97,9 +105,11 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           active: { id: ctx.dealer.id, name: ctx.dealer.displayName, industry: ctx.dealer.industry, logoUrl: ctx.dealer.logoUrl },
           businesses: ctx.businesses,
           addable: addableProducts(ctx.businesses, ctx.user.email),
+          canAddBranch: ctx.role === "owner" && ctx.dealerInDb,
         }
       : undefined
   const industry = ctx.status === "ok" ? (ctx.dealer.industry as IndustryKey) : undefined
+  const online = ctx.status === "ok" && worksOnline(ctx.dealer.industry, ctx.dealer.businessType)
   // The menu stays collapsed or open between visits (the cookie is written by SidebarProvider).
   const menuOpen = (await cookies()).get("sidebar_state")?.value !== "false"
   const shell = (
@@ -109,6 +119,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-30 w-full shrink-0 border-b border-border bg-card pt-[var(--safe-area-inset-top)] md:pt-0">
         <AdminTopBar
           industry={industry}
+          online={online}
           dealerName={dealerName}
           publicUrl={publicUrl}
           user={user}
@@ -117,14 +128,15 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           orderAlerts={restaurant}
           newLeads={newLeads}
         />
+        <ConnectionBar />
       </header>
       <div className="flex flex-1">
-      <AppSidebar className="md:top-(--header-height) md:h-[calc(100svh-var(--header-height))]!" switcher={switcher} dealerName={dealerName} dealerLogoUrl={ctx.status === "ok" ? ctx.dealer.logoUrl : null} planLabel={planLabel} publicUrl={publicUrl} user={user} recentCars={recentCars} industry={industry} />
+      <AppSidebar className="md:top-(--header-height) md:h-[calc(100svh-var(--header-height))]!" switcher={switcher} dealerName={dealerName} dealerLogoUrl={ctx.status === "ok" ? ctx.dealer.logoUrl : null} planLabel={planLabel} publicUrl={publicUrl} user={user} recentCars={recentCars} industry={industry} online={online} />
       {/* Store backend canvas: a grey page with white cards in a centred column (layout borrowed from the Wix dashboard). */}
       <SidebarInset className="min-w-0 bg-(--backend-canvas)">
         {/* Uploads run for the whole admin session, so they carry on while the dealer navigates. */}
         <UploadProvider>
-          <div data-backend-column className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-6 p-4 pt-4 pb-[calc(5.5rem+var(--safe-area-inset-bottom))] md:px-10 md:pt-8 md:pb-12">
+          <div data-backend-column className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-4 p-4 pt-4 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] md:gap-6 md:px-10 md:pt-8 md:pb-12">
             {banner ? (
               <Alert variant={banner.destructive ? "destructive" : "default"}>
                 <AlertTitle>{banner.title}</AlertTitle>
@@ -153,9 +165,17 @@ export default async function ShellLayout({ children }: { children: React.ReactN
       </SidebarInset>
       </div>
       <PullToRefresh />
-      <AdminMobileNav publicUrl={publicUrl} industry={industry} />
+      <NavProgress />
+      <AppInstaller />
+      {(restaurant || newLeads !== null) && ctx.status === "ok" && ctx.dealerInDb ? <PushKeeper shopId={ctx.dealer.id} /> : null}
+      <AdminMobileNav industry={industry} online={online} />
     </SidebarProvider>
   )
   // Restaurants hear about new orders on every page, not only on the Orders screen.
-  return restaurant ? <OrderAlertsProvider>{shell}</OrderAlertsProvider> : shell
+  const onPhone = /Mobi/.test((await headers()).get("user-agent") ?? "")
+  return (
+    <PhoneProvider guess={onPhone}>
+      <SheetDock>{restaurant ? <OrderAlertsProvider visits={ctx.status === "ok" && takesVisits(ctx.dealer.industry)}>{shell}</OrderAlertsProvider> : shell}</SheetDock>
+    </PhoneProvider>
+  )
 }

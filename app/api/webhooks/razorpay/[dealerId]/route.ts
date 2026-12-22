@@ -2,12 +2,10 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 
 import { verifyWebhookSignature } from "@/lib/billing/razorpay"
-import { applyBookingPayment } from "@/lib/bookings/service"
 import { countMetric } from "@/lib/core/metrics"
-import { clearException, recordException } from "@/lib/core/payment-exceptions"
+import { recordException } from "@/lib/core/payment-exceptions"
 import { safeErrorMessage } from "@/lib/core/safe-error"
-import { applyOrderPayment } from "@/lib/restaurant/payments"
-import { brandHoldsPayment } from "@/lib/route/brand-razorpay"
+import { applyBrandPayment, capturedPayment, type RazorpayPaymentEvent } from "@/lib/route/brand-webhook"
 import { getBrandRazorpay } from "@/lib/tenant/payment-gateway"
 
 /**
@@ -29,24 +27,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ dealerI
       return NextResponse.json({ error: "bad_signature" }, { status: 400 })
     }
 
-    let event: { event?: string; payload?: { payment?: { entity?: { id?: string; order_id?: string | null } } } }
+    let event: RazorpayPaymentEvent
     try {
       event = JSON.parse(raw)
     } catch {
       return NextResponse.json({ error: "bad_body" }, { status: 400 })
     }
-    const payment = event.payload?.payment?.entity
-    if ((event.event !== "order.paid" && event.event !== "payment.captured") || !payment?.id || !payment.order_id) {
-      return NextResponse.json({ ok: true, ignored: true })
-    }
+    const payment = capturedPayment(event)
+    if (!payment) return NextResponse.json({ ok: true, ignored: true })
     paymentRef = payment.id
-    // A brand may use the same account for other sales: a payment that is not for one of our orders is simply not ours.
-    if (!(await brandHoldsPayment(brand, payment.order_id, payment.id))) return NextResponse.json({ ok: true, ignored: true })
-
-    const order = await applyOrderPayment(payment.order_id, payment.id, new Date(), dealerId)
-    const refundFailed = order.found ? order.refundFailed : (await applyBookingPayment(payment.order_id, payment.id, dealerId)).refundFailed
-    if (refundFailed) throw new Error("refund of a late payment failed")
-    await clearException("webhook_failed", payment.id)
+    if (!(await applyBrandPayment(dealerId, brand, payment))) return NextResponse.json({ ok: true, ignored: true })
   } catch (error) {
     // A non-2xx makes Razorpay retry.
     console.error(`brand webhook failed: ${safeErrorMessage(error)}`)

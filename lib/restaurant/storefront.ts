@@ -1,3 +1,4 @@
+import type { ServiceGuide } from "../db/schema/menu.ts"
 import { msg } from "../i18n/translate.ts"
 
 export type StoreDish = {
@@ -13,7 +14,9 @@ export type StoreDish = {
   isFeatured: boolean
   categoryId: string | null
   categoryName: string
-  details: { brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number }
+  /** From approved reviews of orders with this item. Loaded for services only; null when nobody has reviewed it yet. */
+  rating?: { value: number; count: number } | null
+  details: { brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number; photos?: string[]; guide?: ServiceGuide }
 }
 
 export type StoreCategory = { id: string; name: string; slug: string; count: number }
@@ -29,6 +32,11 @@ export function categorySlugs(names: { id: string; name: string; publicSlug?: st
     out.set(c.id, c.publicSlug ?? (n === 0 ? base : `${base}-${n + 1}`))
   }
   return out
+}
+
+/** Every photo of a dish or service, the cover first. */
+export function dishPhotos(d: Pick<StoreDish, "imageUrl" | "details">): string[] {
+  return [...new Set([d.imageUrl, ...(d.details.photos ?? [])].filter((u): u is string => Boolean(u)))]
 }
 
 /** Whole-percent saving when a dish is on offer, else null. */

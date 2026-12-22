@@ -1,5 +1,6 @@
 "use client"
 
+import { ToggleChip } from "@/components/app/toggle-chip"
 import { useEffect, useRef, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Mic01Icon, StopIcon } from "@hugeicons/core-free-icons"
@@ -379,10 +380,9 @@ export function VoiceStep({
           {(FIELD_DEF[f].options ?? []).map((option) => {
             const on = chosen.includes(option)
             return (
-              <button
+              <ToggleChip
                 key={option}
-                type="button"
-                aria-pressed={on}
+                on={on}
                 onClick={() => {
                   setActive(f)
                   setValues((v) => {
@@ -396,16 +396,10 @@ export function VoiceStep({
                     )
                   })
                 }}
-                data-testid={`voice-pill-${option}`}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  on
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-dashed border-muted-foreground/30 text-muted-foreground/60 hover:border-muted-foreground/60 hover:text-foreground"
-                )}
+                testId={`voice-pill-${option}`}
               >
                 {lang === "ta" ? tamilOption(option) : option}
-              </button>
+              </ToggleChip>
             )
           })}
         </span>

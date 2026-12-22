@@ -3,6 +3,7 @@ import { pilotEnabled } from "@/lib/seo/policy"
 import { notFound } from "next/navigation"
 
 import { CategoryBrowser } from "@/components/restaurant/store/category-browser"
+import { ServiceSection } from "@/components/restaurant/store/service-card"
 import { DishTile } from "@/components/restaurant/store/dish-tile"
 import { restaurantPage } from "@/lib/restaurant/page-data"
 import { storeTerms } from "@/lib/verticals/terms"
@@ -39,11 +40,15 @@ export default async function CategoryPage({
           {dishes.length} {dishes.length === 1 ? t.item : t.items} in{" "}
           {t.catalogue.toLowerCase()}
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {dishes.map((d) => (
-            <DishTile key={d.id} dish={d} canOrder={store.canOrder} badge size="lg" />
-          ))}
-        </div>
+        {t.visits ? (
+          <ServiceSection className="px-0" dishes={dishes} canOrder={store.canOrder} />
+        ) : (
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {dishes.map((d) => (
+              <DishTile key={d.id} dish={d} canOrder={store.canOrder} badge size="lg" />
+            ))}
+          </div>
+        )}
       </main>
     </>
   )

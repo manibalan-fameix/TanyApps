@@ -99,13 +99,13 @@ export function CampaignsHome({ rows, business, catalog, countsOrders, owner, re
       ) : (
         <DataGrid<CampaignRow> rows={rows} columns={columns} searchPlaceholder="Search campaigns…" noMatches="No campaigns match your search." />
       )}
-      <Sheet open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
+      <Sheet dock={false} open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-4xl">
           <SheetHeader>
             <SheetTitle>{open?.campaign ? "Edit campaign" : "New campaign"}</SheetTitle>
             <SheetDescription>What you see in the preview is what gets shared.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-6">
+          <div className="px-6 pb-6">
             {open ? <CampaignBuilder key={open.session} business={business} catalog={catalog} saved={open.campaign} /> : null}
           </div>
         </SheetContent>

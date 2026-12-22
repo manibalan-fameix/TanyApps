@@ -1,5 +1,6 @@
 "use client"
 
+import { SwitchRow } from "@/components/admin/switch-row"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { Location01Icon, Search01Icon } from "@hugeicons/core-free-icons"
@@ -7,7 +8,6 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { toast } from "@/lib/toast"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
@@ -19,7 +19,7 @@ import { MAX_RADIUS_KM, MIN_RADIUS_KM, type ServiceArea, formatKm, osmEmbedUrl }
 const DEFAULT_RADIUS = 5
 
 /** Where the restaurant is and how far it delivers. The owner can use this device's location, search an address, or type coordinates. */
-export function ServiceAreaForm({ initial, disabled, visits = false }: { initial: ServiceArea | null; disabled: boolean; /** A professional who travels to the customer. */ visits?: boolean }) {
+export function ServiceAreaForm({ initial, disabled, visits = false, people = "Guests" }: { people?: "Guests" | "Customers"; initial: ServiceArea | null; disabled: boolean; /** A professional who travels to the customer. */ visits?: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [lat, setLat] = useState<number | null>(initial?.lat ?? null)
@@ -89,12 +89,13 @@ export function ServiceAreaForm({ initial, disabled, visits = false }: { initial
   }
 
   return (
-    <FieldGroup className="max-w-xl">
+    <FieldGroup className="grid form-grid">
+      <div className="grid gap-4">
       <Field>
-        <FieldLabel>{visits ? "Where you start from" : "Restaurant location"}</FieldLabel>
-        <FieldDescription>{visits ? "Travel distance is measured from here. Customers never see this address or the exact spot." : "Delivery distance is measured from here. Guests also get a Get directions link."}</FieldDescription>
+        <FieldLabel>{visits ? "Where you start from" : people === "Guests" ? "Restaurant location" : "Shop location"}</FieldLabel>
+        <FieldDescription>{visits ? "Travel distance is measured from here. Customers never see this address or the exact spot." : `Delivery distance is measured from here. ${people} also get a Get directions link.`}</FieldDescription>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={disabled || busy !== null} onClick={() => void pinThisDevice()}>
+          <Button type="button" variant="outline" size="sm" disabled={disabled || busy !== null} onClick={() => void pinThisDevice()}>
             <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-4" />
             {busy === "gps" ? "Finding this device…" : "Use my current location"}
           </Button>
@@ -106,7 +107,7 @@ export function ServiceAreaForm({ initial, disabled, visits = false }: { initial
             void search()
           }}
         >
-          <Input aria-label={visits ? "Search for your starting address" : "Search for the restaurant's address"} placeholder="Or search an address, e.g. South Usman Road, T. Nagar" value={query} disabled={disabled} onChange={(e) => setQuery(e.target.value)} />
+          <Input aria-label={visits ? "Search for your starting address" : "Search for the restaurant's address"} placeholder="Or search an address" value={query} disabled={disabled} onChange={(e) => setQuery(e.target.value)} />
           <Button type="submit" variant="outline" size="icon" aria-label="Search" disabled={disabled || busy !== null}>
             <HugeiconsIcon icon={Search01Icon} strokeWidth={2} />
           </Button>
@@ -123,6 +124,15 @@ export function ServiceAreaForm({ initial, disabled, visits = false }: { initial
           </ul>
         ) : null}
       </Field>
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">Type coordinates instead</summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <Input aria-label="Latitude" inputMode="decimal" placeholder="Latitude, 13.0418" value={manual.lat} disabled={disabled} onChange={(e) => setManual({ ...manual, lat: e.target.value })} />
+          <Input aria-label="Longitude" inputMode="decimal" placeholder="Longitude, 80.2341" value={manual.lng} disabled={disabled} onChange={(e) => setManual({ ...manual, lng: e.target.value })} />
+          <Button type="button" variant="outline" disabled={disabled} onClick={applyManual}>Set</Button>
+        </div>
+      </details>
+      </div>
 
       {has ? (
         <div className="grid gap-2">
@@ -139,22 +149,8 @@ export function ServiceAreaForm({ initial, disabled, visits = false }: { initial
         <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No location set yet. Use your current location or search for the address above.</p>
       )}
 
-      <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground">Type coordinates instead</summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-          <Input aria-label="Latitude" inputMode="decimal" placeholder="Latitude, 13.0418" value={manual.lat} disabled={disabled} onChange={(e) => setManual({ ...manual, lat: e.target.value })} />
-          <Input aria-label="Longitude" inputMode="decimal" placeholder="Longitude, 80.2341" value={manual.lng} disabled={disabled} onChange={(e) => setManual({ ...manual, lng: e.target.value })} />
-          <Button type="button" variant="outline" disabled={disabled} onClick={applyManual}>Set</Button>
-        </div>
-      </details>
 
-      <Field>
-        <div className="flex items-center gap-3">
-          <Checkbox id="sa-limit" checked={limit} disabled={disabled} onCheckedChange={(v) => setLimit(Boolean(v))} />
-          <FieldLabel htmlFor="sa-limit">{visits ? "Only take bookings within a distance" : "Limit delivery to a distance"}</FieldLabel>
-        </div>
-        <FieldDescription>{visits ? "On: customers further away cannot book. Off: anyone can book, wherever they are." : "On: anyone inside the distance can order delivery, and your delivery zones only set the charge and time. Off: only pincodes inside your delivery zones can order. Pickup and dine in are never limited."}</FieldDescription>
-      </Field>
+      <SwitchRow id="sa-limit" label={visits ? "Only take bookings within a distance" : "Limit delivery to a distance"} hint={visits ? "On: customers further away cannot book. Off: anyone can book, wherever they are." : "On: anyone inside the distance can order delivery, and your delivery zones only set the charge and time. Off: only pincodes inside your delivery zones can order. Pickup and dine in are never limited."} checked={limit} disabled={disabled} onChange={setLimit} />
 
       {limit ? (
         <Field>
@@ -170,7 +166,7 @@ export function ServiceAreaForm({ initial, disabled, visits = false }: { initial
             {has
               ? visits
                 ? `Customers more than ${formatKm(radius)} km away in a straight line cannot book. Roads are longer than the straight line, so keep some margin.`
-                : `Guests more than ${formatKm(radius)} km in a straight line from ${address ? "this address" : "your location"} cannot order delivery. Roads are longer than the straight line, so keep some margin.`
+                : `${people} more than ${formatKm(radius)} km in a straight line from ${address ? "this address" : "your location"} cannot order delivery. Roads are longer than the straight line, so keep some margin.`
               : "Set the location first. The distance is measured from it."}
           </FieldDescription>
         </Field>

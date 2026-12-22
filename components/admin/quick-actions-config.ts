@@ -45,7 +45,7 @@ const business: QuickActionGroup = {
 
 const ordering = (item: string, itemIcon: IconSvgElement, items: string): QuickActionGroup[] => [
   {
-    title: "Catalog",
+    title: items[0].toUpperCase() + items.slice(1),
     description: `Add ${items} and arrange them for customers.`,
     actions: [
       { title: `Add a ${item}`, href: "/menu/new", icon: itemIcon },
@@ -131,4 +131,14 @@ export const QUICK_ACTIONS: Record<IndustryKey, QuickActionGroup[]> = {
     { title: "Marketing", description: "Share your business and bring riders in.", actions: [campaign] },
     business,
   ],
+}
+
+/** What one business is offered. A professional who works online has no hours, calendar or time to block. */
+export function quickActions(industry: IndustryKey, online = false): QuickActionGroup[] {
+  if (!online || industry !== "experts") return QUICK_ACTIONS[industry]
+  return QUICK_ACTIONS.experts.map((g) => ({
+    ...g,
+    description: g.title === "Services" ? "What you offer, and for how much." : g.title === "Your business" ? "Keep your details and team up to date." : g.description,
+    actions: g.actions.filter((a) => !/^\/(calendar|settings\/(calendar|hours))/.test(a.href)),
+  }))
 }

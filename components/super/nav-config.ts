@@ -15,6 +15,7 @@ import {
   Search01Icon,
   Settings02Icon,
   ShoppingBag01Icon,
+  SmartPhone01Icon,
   StarIcon,
   UserGroupIcon,
   UserMultiple02Icon,
@@ -22,10 +23,12 @@ import {
   WhatsappIcon,
 } from "@hugeicons/core-free-icons"
 
+import { buildMenu } from "@/components/admin/nav-menu"
+
 export type SuperNavItem = { title: string; url: string; icon: IconSvgElement }
 export type SuperNavGroup = { label: string; items: SuperNavItem[] }
 
-/** Same grouped sidebar as the restaurant admin: a short label per section, one icon per page. */
+/** Every page by section. `superMenu` below arranges them into the left menu. */
 export const superNavGroups: SuperNavGroup[] = [
   {
     label: "Main",
@@ -61,6 +64,7 @@ export const superNavGroups: SuperNavGroup[] = [
         icon: Building03Icon,
       },
       { title: "Users", url: "/super/users", icon: UserGroupIcon },
+      { title: "Vendor OTP access", url: "/super/otp-access", icon: SmartPhone01Icon },
       { title: "Customers", url: "/super/customers", icon: UserMultiple02Icon },
     ],
   },
@@ -106,6 +110,24 @@ export const superNavGroups: SuperNavGroup[] = [
 ]
 
 export const superNav: SuperNavItem[] = superNavGroups.flatMap((g) => g.items)
+
+const urlsOf = (label: string) => superNavGroups.find((g) => g.label === label)!.items.map((i) => i.url)
+
+/** The left menu, in the same short form as the store backends. */
+export const superMenu = buildMenu(superNav, [
+  [
+    ...urlsOf("Main"),
+    { title: "Businesses", icon: Building03Icon, urls: urlsOf("Businesses") },
+    { title: "Money", icon: Wallet01Icon, urls: urlsOf("Money") },
+  ],
+  [
+    { title: "Restaurants", icon: Restaurant01Icon, urls: urlsOf("Restaurants") },
+    { title: "Dealerships", icon: Car01Icon, urls: urlsOf("Dealerships") },
+    { title: "WhatsApp", icon: WhatsappIcon, urls: urlsOf("WhatsApp"), first: "Overview" },
+    { title: "Feedback", icon: StarIcon, urls: urlsOf("Feedback") },
+  ],
+  urlsOf("System"),
+])
 
 export function superTitleFor(pathname: string): string {
   const exact = superNav.find((i) => i.url === pathname)

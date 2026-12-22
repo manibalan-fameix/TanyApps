@@ -17,7 +17,7 @@ export async function OrderReturnsBox({ dealerId, orderId, total }: { dealerId: 
         {rows.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{r.code}</span>
-            <Badge variant="outline">{r.status === "draft" ? "Needs help" : STATUS_LABEL[r.status]}</Badge>
+            <Badge variant={r.status === "draft" ? "default" : "secondary"}>{r.status === "draft" ? "Needs help" : STATUS_LABEL[r.status]}</Badge>
             {r.amount !== null ? <span className="tabular-nums">₹{r.amount.toLocaleString("en-IN")}</span> : null}
             <Link href={`/returns?id=${r.id}`} className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })}>Open chat</Link>
           </li>

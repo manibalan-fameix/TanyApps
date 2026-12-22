@@ -5,7 +5,7 @@ import * as React from "react"
 import { Add01Icon, ArrowDown01Icon, Cancel01Icon, GridViewIcon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
-import { QUICK_ACTIONS } from "@/components/admin/quick-actions-config"
+import { quickActions } from "@/components/admin/quick-actions-config"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -24,12 +24,12 @@ const ALL = "All"
  * The Quick Actions pop-up at the top of the left menu: everything the owner can add or set up, searchable and grouped.
  * The button shrinks to its icon when the menu is collapsed.
  */
-export function QuickActions({ industry }: { industry: IndustryKey }) {
+export function QuickActions({ industry, online = false }: { industry: IndustryKey; online?: boolean }) {
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
   const [category, setCategory] = React.useState(ALL)
 
-  const groups = QUICK_ACTIONS[industry]
+  const groups = quickActions(industry, online)
   const q = query.trim().toLowerCase()
   const shown = groups
     .filter((g) => category === ALL || g.title === category)
@@ -83,7 +83,7 @@ export function QuickActions({ industry }: { industry: IndustryKey }) {
                 Search:
               </label>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="xs" className="rounded-md px-1.5 underline underline-offset-3" />}>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="xs" className="px-1.5 underline underline-offset-3" />}>
                   Category ({category})
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </DropdownMenuTrigger>

@@ -9,7 +9,7 @@ import { decrypt } from "@/lib/crypto"
 import { restaurantPage } from "@/lib/restaurant/page-data"
 import { savedAddressesFor } from "@/lib/restaurant/saved-address-data"
 import { themeToCssVars } from "@/lib/theme/tokens"
-import { getExpertType, pricesIncludeGst, takesVisits } from "@/lib/verticals"
+import { getExpertType, pricesIncludeGst, takesVisits, worksOnline } from "@/lib/verticals"
 
 export const metadata = { title: "Checkout" }
 
@@ -17,6 +17,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ deale
   const { dealer, store } = await restaurantPage(params)
   const settings = store.settings
   const visits = takesVisits(dealer.industry)
+  const online = worksOnline(dealer.industry, dealer.businessType)
   const customer = await currentCustomer(dealer.id)
   const whatsappUpdatesFrom = (await whatsappActive(dealer.id)) ? dealer.displayName : null
   const addresses = customer ? await savedAddressesFor(dealer.id, customer.id) : []
@@ -30,10 +31,10 @@ export default async function CheckoutPage({ params }: { params: Promise<{ deale
     <StorePage className="flex max-w-4xl flex-col gap-0 pt-0 pb-[calc(15rem+var(--safe-area-inset-bottom,0px))] md:gap-6 md:pt-8 lg:px-6">
       <div className="hidden items-center gap-3 md:flex">
         <BackButton className="-ml-2" />
-        <h1 className="text-2xl font-bold tracking-tight">{visits ? "Book a visit" : "Checkout"}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{online ? "Your booking" : visits ? "Book a visit" : "Checkout"}</h1>
       </div>
       {settings.acceptingOrders ? (
-        <CheckoutForm gstIncluded={pricesIncludeGst(dealer.industry)} shop={dealer.industry === "retail"} visits={visits} noteHint={visits ? getExpertType(dealer.businessType).noteHint : undefined} customer={me} whatsappUpdatesFrom={whatsappUpdatesFrom} signedIn={Boolean(customer)} savedAddresses={addresses} themeVars={themeToCssVars(dealer.theme) as CSSProperties} settings={settings} zonesEnabled={store.zonesEnabled || !!dealer.hasDeliveryRadius} paymentMethods={store.paymentMethods} testPayments={store.testPayments} brandColor={dealer.theme.primary} dishes={store.dishes} canOrder={store.canOrder} origin={store.serviceArea ? { lat: store.serviceArea.lat, lng: store.serviceArea.lng } : null} />
+        <CheckoutForm gstIncluded={pricesIncludeGst(dealer.industry)} shop={dealer.industry === "retail"} visits={visits} online={online} noteHint={visits ? getExpertType(dealer.businessType).noteHint : undefined} customer={me} whatsappUpdatesFrom={whatsappUpdatesFrom} signedIn={Boolean(customer)} savedAddresses={addresses} themeVars={themeToCssVars(dealer.theme) as CSSProperties} settings={settings} zonesEnabled={store.zonesEnabled || !!dealer.hasDeliveryRadius} paymentMethods={store.paymentMethods} testPayments={store.testPayments} brandColor={dealer.theme.primary} dishes={store.dishes} canOrder={store.canOrder} origin={store.serviceArea ? { lat: store.serviceArea.lat, lng: store.serviceArea.lng } : null} />
       ) : (
         <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">We are not taking {visits ? "bookings" : "online orders"} right now.</p>
       )}

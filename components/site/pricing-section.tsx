@@ -48,6 +48,7 @@ export function PricingSection() {
                         <p className="text-muted-foreground">{TRIAL_DAYS}-day free trial</p>
                       </>
                     )}
+                    {PLANS[key].whatsappUpdates && getVertical(v.key).planLimit === "menu_items" && <p>Automatic WhatsApp {v.key === "experts" ? "booking" : "order"} updates to your {getVertical(v.key).customerNoun}</p>}
                     {PLANS[key].customDomain && <p>Your own domain and branding</p>}
                   </CardContent>
                 </Card>

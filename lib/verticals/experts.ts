@@ -4,6 +4,8 @@ import type { Vertical } from "./types"
  * TanyExpert: professionals who go to their customer (pet groomers, makeup artists, plumbers, electricians). It runs on the ordering
  * engine: a service is a catalogue item with a length, and a booking is an order of fulfilment "visit" with an appointment that holds
  * the time (lib/experts). Payments, refunds, coupons, customers and reviews are therefore the shops' own.
+ * An influencer is the exception: the work is done online, so a booking has fulfilment "online" and a brief instead of an appointment
+ * (`online` in expert-types.ts).
  * Razorpay: UNVERIFIED. `services` / `professional_services` is a guess at Route's category list; check it before the first linked
  * account is created, as for retail.
  */
@@ -11,7 +13,7 @@ export const experts: Vertical = {
   key: "experts",
   product: "tanyexpert",
   label: "Experts",
-  blurb: "Pet groomers, makeup artists, plumbers, electricians and more. Share your services and take bookings.",
+  blurb: "Pet groomers, makeup artists, plumbers, influencers and more. Share your services and take bookings.",
   businessNoun: "business",
   pageNoun: "booking page",
   itemNoun: "services",

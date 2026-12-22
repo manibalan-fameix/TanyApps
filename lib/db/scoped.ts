@@ -1,11 +1,11 @@
-import { and, asc, count, gt, lte, eq, exists, inArray, type SQL } from "drizzle-orm"
+import { and, asc, avg, count, countDistinct, desc, gt, ne, lte, eq, exists, inArray, sql, type SQL } from "drizzle-orm"
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core"
 import { z } from "zod"
 
 import { unscopedDb, type Db } from "./client.ts"
 import { CHILD_TENANT_TABLES, DIRECT_TENANT_TABLES } from "./tenant-tables.ts"
 import { openRow, sealValues, SEALED_COLUMNS } from "./sealed.ts"
-import { cars, menuItems } from "./schema/index.ts"
+import { cars, diningTables, menuItems, orders, reviews } from "./schema/index.ts"
 
 export class TenantViolationError extends Error {
   constructor(message: string) {
@@ -141,7 +141,58 @@ export function scopedDb(dealerId: string, db: Db = unscopedDb) {
   const published = and(eq(menuItems.dealerId, dealerId), eq(menuItems.published, true))
   return {
     dealerId, ...directRepos, ...childRepos,
+    /**
+     * Makes this transaction the only one changing who holds these tables, until it ends. Always locked in the same order. Without it,
+     * bookings for one table wait on each other until Postgres gives up on one of them, a second at a time.
+     */
+    lockDiningTables: async (ids: string[]): Promise<void> => {
+      await db.select({ id: diningTables.id }).from(diningTables).where(and(eq(diningTables.dealerId, dealerId), inArray(diningTables.id, ids))).orderBy(asc(diningTables.id)).for("no key update")
+    },
     publicItemCount: () => directRepos.menuItems.count(eq(menuItems.published, true)),
+    /**
+     * The average rating of each item, from the approved reviews of the orders it was in. Reads only the item ids of an order,
+     * never who placed it.
+     */
+    itemRatings: async (): Promise<Map<string, { value: number; count: number }>> => {
+      // An order with two sizes of one item still counts once for that item.
+      const rated = db
+        .selectDistinct({ itemId: sql<string>`line ->> 'itemId'`.as("item_id"), reviewId: reviews.id, rating: reviews.rating })
+        .from(reviews)
+        .innerJoin(orders, and(eq(orders.id, reviews.orderId), eq(orders.dealerId, dealerId)))
+        .innerJoin(sql`jsonb_array_elements(${orders.lines}) as line`, sql`true`)
+        .where(and(eq(reviews.dealerId, dealerId), eq(reviews.status, "approved")))
+        .as("rated")
+      const rows = await db.select({ itemId: rated.itemId, value: avg(rated.rating), count: countDistinct(rated.reviewId) }).from(rated).groupBy(rated.itemId)
+      return new Map(rows.map((r) => [r.itemId, { value: Math.round(Number(r.value) * 10) / 10, count: Number(r.count) }]))
+    },
+    /**
+     * The approved reviews of the orders one item was in: how many gave each number of stars, and a page of the written ones.
+     * Nothing of the order itself is returned.
+     */
+    itemReviews: async (itemId: string, page: { sort: "newest" | "detailed" | "lowest"; offset: number; limit: number }) => {
+      const ofItem = and(
+        eq(reviews.dealerId, dealerId),
+        eq(reviews.status, "approved"),
+        exists(
+          db
+            .select({ one: orders.id })
+            .from(orders)
+            .where(and(eq(orders.id, reviews.orderId), eq(orders.dealerId, dealerId), sql`${orders.lines} @> ${JSON.stringify([{ itemId }])}::jsonb`)),
+        ),
+      )
+      const first = page.sort === "detailed" ? [desc(sql`length(${reviews.comment})`)] : page.sort === "lowest" ? [asc(reviews.rating)] : []
+      const [stars, rows] = await Promise.all([
+        db.select({ rating: reviews.rating, n: count() }).from(reviews).where(ofItem).groupBy(reviews.rating),
+        db
+          .select({ id: reviews.id, name: reviews.name, rating: reviews.rating, comment: reviews.comment, media: reviews.media, createdAt: reviews.createdAt })
+          .from(reviews)
+          .where(and(ofItem, ne(reviews.comment, "")))
+          .orderBy(...first, desc(reviews.createdAt), asc(reviews.id))
+          .limit(page.limit)
+          .offset(page.offset),
+      ])
+      return { stars: stars.map((s) => ({ rating: s.rating, count: Number(s.n) })), rows }
+    },
     publicItemIds: (limit: number, after?: string, through?: string) => db.select({ id: menuItems.id }).from(menuItems)
       .where(and(published, after ? gt(menuItems.id, after) : undefined, through ? lte(menuItems.id, through) : undefined))
       .orderBy(asc(menuItems.id)).limit(Math.min(limit, 5000)),

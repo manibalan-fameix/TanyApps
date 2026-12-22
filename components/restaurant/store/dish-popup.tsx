@@ -31,7 +31,7 @@ export function DishTrigger({ id, className, children, ...rest }: { id: string; 
   )
 }
 
-export function DishPopupProvider({ dishes, categories, canOrder, children }: { dishes: StoreDish[]; categories: StoreCategory[]; canOrder: boolean; children: React.ReactNode }) {
+export function DishPopupProvider({ dishes, categories, canOrder, themeVars, children }: { dishes: StoreDish[]; categories: StoreCategory[]; canOrder: boolean; /** The shop's colours: a popup is drawn outside the page that sets them. */ themeVars: React.CSSProperties; children: React.ReactNode }) {
   const [state, setState] = useState<{ id: string; path: string } | null>(null)
   const pathname = usePathname()
   const isMobile = useIsMobile()
@@ -57,8 +57,8 @@ export function DishPopupProvider({ dishes, categories, canOrder, children }: { 
       {children}
       {isMobile ? (
         <Sheet open={Boolean(dish)} onOpenChange={onOpenChange}>
-          <SheetContent side="bottom" className="max-h-[80dvh] gap-0 overflow-y-auto rounded-t-3xl *:shrink-0 p-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <div className="mx-auto mt-1 mb-9 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" aria-hidden />
+          <SheetContent side="bottom" style={themeVars} className={terms.visits ? "max-h-[92dvh] gap-0 overflow-hidden rounded-t-3xl" : "max-h-[80dvh] gap-0 overflow-y-auto rounded-t-3xl *:shrink-0 p-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]"}>
+            {terms.visits ? null : <div className="mx-auto mt-1 mb-9 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" aria-hidden />}
             <SheetTitle className="sr-only">{dish?.name ?? "Dish"}</SheetTitle>
             <SheetDescription className="sr-only">{terms.Item} details</SheetDescription>
             {body}
@@ -66,7 +66,7 @@ export function DishPopupProvider({ dishes, categories, canOrder, children }: { 
         </Sheet>
       ) : (
         <Dialog open={Boolean(dish)} onOpenChange={onOpenChange}>
-          <DialogContent className="max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-4xl">
+          <DialogContent style={themeVars} className={terms.visits ? "flex max-h-[90dvh] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl" : "max-h-[90dvh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-4xl"}>
             <DialogTitle className="sr-only">{dish?.name ?? "Dish"}</DialogTitle>
             <DialogDescription className="sr-only">{terms.Item} details</DialogDescription>
             {body}

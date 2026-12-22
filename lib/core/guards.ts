@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { getDealerContext } from "../auth/context"
+import { canManageShop } from "./permissions"
 import { type DealerProfile, getDealerBySlug } from "../tenant/dealer"
 import { TENANT_HEADER } from "../tenant/host"
 import type { IndustryKey } from "../verticals"
@@ -45,13 +46,13 @@ export function assertSameTenant(rowDealerId: string, ctxDealerId: string): void
   if (rowDealerId !== ctxDealerId) throw new Error("tenant mismatch")
 }
 
-export type AdminSession = { dealer: NonNullable<Extract<Awaited<ReturnType<typeof getDealerContext>>, { status: "ok" }>["dealer"]>; owner: boolean; /** Who is acting, for the audit log. */ userId: string }
+export type AdminSession = { dealer: NonNullable<Extract<Awaited<ReturnType<typeof getDealerContext>>, { status: "ok" }>["dealer"]>; owner: boolean; /** The owner or a manager: may change how this shop runs (lib/core/permissions.ts). */ manages: boolean; /** Who is acting, for the audit log. */ userId: string }
 
 /** For admin server actions: the signed-in owner/staff of an `industry` business that exists in the database, or null. */
 export async function industrySession(industry: Industries): Promise<AdminSession | null> {
   const ctx = await getDealerContext()
   if (ctx.status !== "ok" || !ctx.dealerInDb || !runs(ctx.dealer.industry, industry)) return null
-  return { dealer: ctx.dealer, owner: ctx.role === "owner", userId: ctx.user.id }
+  return { dealer: ctx.dealer, owner: ctx.role === "owner", manages: canManageShop(ctx.role), userId: ctx.user.id }
 }
 
 /** For admin pages: sends everyone else (signed out, no business, or another industry) away. */
@@ -60,5 +61,5 @@ export async function requireIndustry(industry: Industries): Promise<AdminSessio
   if (ctx.status === "anonymous") redirect("/login")
   if (ctx.status === "no-dealer") redirect("/onboarding")
   if (!runs(ctx.dealer.industry, industry) || !ctx.dealerInDb) redirect("/dashboard")
-  return { dealer: ctx.dealer, owner: ctx.role === "owner", userId: ctx.user.id }
+  return { dealer: ctx.dealer, owner: ctx.role === "owner", manages: canManageShop(ctx.role), userId: ctx.user.id }
 }

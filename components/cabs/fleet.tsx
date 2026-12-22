@@ -1,5 +1,7 @@
 "use client"
 
+import { PageHeader } from "@/components/admin/page-header"
+import { SwitchRow } from "@/components/admin/switch-row"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
@@ -11,7 +13,6 @@ import { ImageUpload } from "@/components/restaurant/image-upload"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { DataTableRowActions, rowActionsColumn } from "@/components/data-table/data-table-row-actions"
@@ -37,10 +38,7 @@ function ClassForm({ initial, id, onDone }: { initial: typeof emptyClass; id: st
         <TextField id="vc-seats" label="Seats" value={v.seats} onChange={(s) => setV({ ...v, seats: digits(s) })} error={fieldErrors.seats} inputMode="numeric" />
         <TextField id="vc-bags" label="Bags" value={v.bags} onChange={(b) => setV({ ...v, bags: digits(b) })} error={fieldErrors.bags} inputMode="numeric" />
       </div>
-      <Field orientation="horizontal">
-        <Checkbox id="vc-ac" checked={v.ac} onCheckedChange={(c) => setV({ ...v, ac: c === true })} />
-        <FieldLabel htmlFor="vc-ac">Air conditioned</FieldLabel>
-      </Field>
+      <SwitchRow id="vc-ac" label="Air conditioned" checked={v.ac} onChange={(on) => setV({ ...v, ac: on })} />
       <Field>
         <FieldLabel htmlFor="vc-desc">Description (optional)</FieldLabel>
         <Textarea id="vc-desc" value={v.description} maxLength={300} placeholder="Examples: Toyota Etios, Maruti Dzire" onChange={(e) => setV({ ...v, description: e.target.value })} />
@@ -50,10 +48,7 @@ function ClassForm({ initial, id, onDone }: { initial: typeof emptyClass; id: st
         <ClassPicture value={v.imageUrl} onChange={(imageUrl) => setV({ ...v, imageUrl })} />
       </Field>
       <TextField id="vc-sort" label="Order in the list" value={v.sortOrder} onChange={(s) => setV({ ...v, sortOrder: digits(s) })} inputMode="numeric" hint="Smaller numbers come first." />
-      <Field orientation="horizontal">
-        <Checkbox id="vc-active" checked={v.active} onCheckedChange={(c) => setV({ ...v, active: c === true })} />
-        <FieldLabel htmlFor="vc-active">Offer this class to customers</FieldLabel>
-      </Field>
+      <SwitchRow id="vc-active" label="Offer this class to customers" checked={v.active} onChange={(on) => setV({ ...v, active: on })} />
       <Button
         className="w-fit"
         disabled={pending}
@@ -70,18 +65,19 @@ function ClassPicture({ value, onChange }: { value: string; onChange: (url: stri
   return <ImageUpload kind="cab-class" label="picture" value={value} onChange={onChange} requestUpload={requestClassImageUpload} />
 }
 
-export function ClassesManager({ rows }: { rows: ClassRow[] }) {
+export function ClassesManager({ header, rows }: { header: { title: string; description: string }; rows: ClassRow[] }) {
   const { run } = useAction()
   const [open, setOpen] = useState<ClassRow | "new" | null>(null)
   useNewParam(() => setOpen("new"))
   const editing = open && open !== "new" ? open : null
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
+    <div className="flex flex-col gap-6">
+      <PageHeader {...header}>
         <Button onClick={() => setOpen("new")}>Add vehicle class</Button>
-      </div>
+      </PageHeader>
       <div>
         <SimpleTable
+          empty="No vehicle classes yet. Add your first one, such as Sedan. You need it before you can add vehicles or prices."
           columns={[{ title: "Class" }, { title: "Seats" }, { title: "Bags" }, { title: "AC" }, { title: "Vehicles" }, { title: "Status" }, { title: "" }]}
           rows={rows.map((r) => ({
             id: r.id,
@@ -91,7 +87,7 @@ export function ClassesManager({ rows }: { rows: ClassRow[] }) {
               r.bags,
               r.ac ? "Yes" : "No",
               r.vehicles,
-              r.active ? <Badge key="s">Offered</Badge> : <Badge key="s" variant="secondary">Hidden</Badge>,
+              r.active ? <Badge key="s" variant="live">Offered</Badge> : <Badge key="s" variant="secondary">Hidden</Badge>,
               <DataTableRowActions key="actions" label={`Actions for ${r.name}`} actions={[{ label: "Edit", onClick: () => setOpen(r) }, { label: "Delete", destructive: true, confirm: { title: `Delete ${r.name}?` }, onClick: () => run(() => deleteVehicleClass(r.id), { success: "Class deleted." }) }]} />,
             ],
           }))}
@@ -103,7 +99,7 @@ export function ClassesManager({ rows }: { rows: ClassRow[] }) {
             <SheetTitle>{editing ? `Edit ${editing.name}` : "Add vehicle class"}</SheetTitle>
             <SheetDescription>What a customer chooses: seats, bags and a picture. The vehicles and the prices are set separately.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {open ? (
               <ClassForm
                 key={editing?.id ?? "new"}
@@ -170,9 +166,9 @@ export function VehicleForm({ initial, id, classes, onDone }: { initial?: Vehicl
   )
 }
 
-const STATUS_BADGE: Record<VehicleRow["status"], "default" | "secondary" | "outline"> = { active: "default", maintenance: "secondary", inactive: "outline" }
+const STATUS_BADGE: Record<VehicleRow["status"], "live" | "secondary"> = { active: "live", maintenance: "secondary", inactive: "secondary" }
 
-export function VehiclesGrid({ rows, classes, usage }: { rows: VehicleRow[]; classes: ClassOption[]; usage: { used: number; limit: number } }) {
+export function VehiclesGrid({ header, rows, classes, usage }: { header: { title: string; description: string }; rows: VehicleRow[]; classes: ClassOption[]; usage: { used: number; limit: number } }) {
   const router = useRouter()
   const [adding, setAdding] = useState(false)
   const full = usage.used >= usage.limit
@@ -208,7 +204,18 @@ export function VehiclesGrid({ rows, classes, usage }: { rows: VehicleRow[]; cla
     [],
   )
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
+      <PageHeader {...header}>
+        <Button disabled={full || classes.length === 0} onClick={() => setAdding(true)}>Add vehicle</Button>
+      </PageHeader>
+      {classes.length === 0 ? (
+        <Alert>
+          <AlertTitle>Add a vehicle class first</AlertTitle>
+          <AlertDescription>
+            Every vehicle belongs to a class such as Sedan or SUV. <Link className="font-medium underline" href="/cabs/vehicle-classes">Open Vehicle classes</Link>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {full ? (
         <Alert>
           <AlertTitle>You are using all {usage.limit} vehicles on your plan</AlertTitle>
@@ -223,11 +230,6 @@ export function VehiclesGrid({ rows, classes, usage }: { rows: VehicleRow[]; cla
         tabs={[{ key: "all", label: "All" }, { key: "active", label: "Active" }, { key: "maintenance", label: "Maintenance" }, { key: "inactive", label: "Inactive" }]}
         searchPlaceholder="Search vehicles…"
         noMatches="No vehicles match your filters."
-        toolbar={
-          <Button disabled={full} onClick={() => setAdding(true)}>
-            Add vehicle
-          </Button>
-        }
       />
       <Sheet open={adding} onOpenChange={setAdding}>
         <SheetContent className="overflow-y-auto">
@@ -235,7 +237,7 @@ export function VehiclesGrid({ rows, classes, usage }: { rows: VehicleRow[]; cla
             <SheetTitle>Add vehicle</SheetTitle>
             <SheetDescription>{usage.used} of {usage.limit} vehicles used on your plan. Add documents after saving.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">{adding ? <VehicleForm id={null} classes={classes} onDone={(id) => { setAdding(false); if (id) router.push(`/cabs/vehicles/${id}`) }} /> : null}</div>
+          <div className="px-6 pb-6">{adding ? <VehicleForm id={null} classes={classes} onDone={(id) => { setAdding(false); if (id) router.push(`/cabs/vehicles/${id}`) }} /> : null}</div>
         </SheetContent>
       </Sheet>
     </div>

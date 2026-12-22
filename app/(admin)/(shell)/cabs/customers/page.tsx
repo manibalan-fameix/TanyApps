@@ -21,8 +21,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader title="Customers" description="People who have booked with you, or whom you have booked for." />
-      <form className="flex max-w-sm gap-2" action="/cabs/customers">
-        <Input name="q" defaultValue={q} placeholder="Search by name or full mobile number" aria-label="Search customers" className="bg-card" />
+      <form className="flex max-w-md gap-2" action="/cabs/customers">
+        <Input name="q" defaultValue={q} placeholder="Name or full mobile number" aria-label="Search customers" className="bg-card" />
         <Button type="submit" variant="outline">Search</Button>
       </form>
       {rows.length === 0 ? (
@@ -30,13 +30,14 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       ) : (
         <div>
           <SimpleTable
+          searchable={false}
           columns={[{ title: "Name" }, { title: "Mobile" }, { title: "Bookings" }, { title: "Last pickup" }, { title: "Joined" }]}
           rows={rows.map((c) => ({
             id: c.id,
             cells: [
               <span key="name">
                 <Link href={`/cabs/customers/${c.id}`} className="font-medium underline-offset-4 hover:underline">{c.name || "—"}</Link>
-                {c.verified ? null : <Badge variant="outline" className="ml-2">Not verified</Badge>}
+                {c.verified ? null : <Badge variant="secondary" className="ml-2">Not verified</Badge>}
               </span>,
               c.phone,
               <span key="trips" className="tabular-nums">{c.trips}</span>,

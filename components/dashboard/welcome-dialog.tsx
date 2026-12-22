@@ -27,6 +27,13 @@ function readSeen(dealerId: string) {
 }
 
 /** One-time greeting for a dealer who has just created their showroom. */
+/** For a professional who works online (an influencer), who has no hours or calendar to set. */
+const ONLINE_STEPS = [
+  "Add your services, like a reel or a story, each with its price.",
+  "Put your booking link in your Instagram bio and YouTube description.",
+  "Brands book and send their brief. You accept or decline here.",
+]
+
 export function WelcomeDialog({
   name,
   planLabel,
@@ -35,6 +42,7 @@ export function WelcomeDialog({
   dealerId,
   isNew,
   industry = "motors",
+  businessType,
   menuLimit,
 }: {
   name: string
@@ -45,11 +53,12 @@ export function WelcomeDialog({
   /** The showroom was created recently. */
   isNew: boolean
   industry?: IndustryKey
+  businessType?: string | null
   /** Restaurants: dishes allowed on the plan (null is unlimited). */
   menuLimit?: number | null
 }) {
   const vertical = getVertical(industry)
-  const terms = storeTerms(industry)
+  const terms = storeTerms(industry, businessType)
   const capText =
     vertical.planLimit === "menu_items"
       ? menuLimit == null
@@ -74,7 +83,7 @@ export function WelcomeDialog({
     }
   }
 
-  const steps = vertical.welcomeSteps
+  const steps = terms.online ? ONLINE_STEPS : vertical.welcomeSteps
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

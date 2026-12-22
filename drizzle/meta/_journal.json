@@ -414,6 +414,69 @@
       "when": 1797502842801,
       "tag": "0058_experts_vertical",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797502842802,
+      "tag": "0059_vendor_otp_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797594698548,
+      "tag": "0060_table_seating",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797616270864,
+      "tag": "0061_brand_branches",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797618678027,
+      "tag": "0062_team_managers",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797702728161,
+      "tag": "0063_push_devices",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797779977288,
+      "tag": "0064_lead_message",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797848186969,
+      "tag": "0065_whatsapp_bot",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797875209224,
+      "tag": "0066_whatsapp_chats",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797880385796,
+      "tag": "0067_phone_verifications",
+      "breakpoints": true
     }
   ]
 }

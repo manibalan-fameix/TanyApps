@@ -100,7 +100,7 @@ export function DataGrid<T extends { id: string }>({
   const tableColumns = useMemo<ColumnDef<T>[]>(
     () => [
       selectColumn<T>(),
-      ...shown.map((c) => {
+      ...shown.map((c, i) => {
         const id = columnId(c)
         const title = c.headerName ?? ""
         const isData = Boolean(c.field || c.valueGetter)
@@ -126,8 +126,11 @@ export function DataGrid<T extends { id: string }>({
           size: c.flex ? undefined : c.pinned === "right" ? 56 : c.width,
           meta: {
             minWidth: c.minWidth,
-            cellClassName: cn(c.cellClass, c.pinned === "right" && "sticky right-0 z-10 bg-background in-data-[state=selected]:bg-muted"),
-            headerClassName: c.pinned === "right" ? "sticky right-0 z-10 bg-background" : undefined,
+            label: title,
+            skipEmpty: isData,
+            phone: c.phone ?? (c.flex && i > 0 ? "line" : undefined),
+            cellClassName: cn(c.cellClass, c.pinned === "right" && "sticky right-0 z-10 bg-card in-[tr:hover]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] in-data-[state=selected]:bg-muted"),
+            headerClassName: c.pinned === "right" ? "sticky right-0 z-10 bg-card" : undefined,
           },
         } satisfies ColumnDef<T>
       }),
@@ -198,7 +201,6 @@ export function DataGrid<T extends { id: string }>({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8"
               onClick={() => {
                 setSearch("")
                 setColumnFilters([])

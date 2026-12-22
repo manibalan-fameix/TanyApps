@@ -42,7 +42,7 @@ const TIP_CHOICES = [10, 20, 30] as const
 const POPULAR_TIP = 20
 const LABEL = "text-[13px] md:text-[15px] font-semibold tracking-[0.16em] text-muted-foreground uppercase"
 
-export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false, shop = false, visits = false, noteHint, customer = null }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean; /** A shop (retail) rather than a restaurant: picks the wording. */ shop?: boolean; /** A professional who comes to the customer: they pick a time, and nothing is delivered. */ visits?: boolean; /** What the note should mention. */ noteHint?: string; /** The signed-in customer's own name and 10-digit mobile number, filled in so they need not type them again. */ customer?: { name: string; phone: string } | null }) {
+export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false, shop = false, visits = false, online = false, noteHint, customer = null }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean; /** A shop (retail) rather than a restaurant: picks the wording. */ shop?: boolean; /** A professional who comes to the customer: they pick a time, and nothing is delivered. */ visits?: boolean; /** The booking is done online: a brief instead of a time and an address. */ online?: boolean; /** What the note should mention. */ noteHint?: string; /** The signed-in customer's own name and 10-digit mobile number, filled in so they need not type them again. */ customer?: { name: string; phone: string } | null }) {
   const router = useRouter()
   const cart = useCart()
   const itemIcon = useItemIcon()
@@ -206,7 +206,12 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   }
 
   function submit() {
-    if (visits && startsAt === null) {
+    if (online && note.trim().length < 10) {
+      setErrors({ note: "Tell us what you want to promote, in a line or two." })
+      document.getElementById("co-note")?.focus()
+      return
+    }
+    if (visits && !online && startsAt === null) {
       setErrors({ startsAt: "Pick a date and time." })
       showTimes()
       return
@@ -224,7 +229,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         latitude: toCustomer ? destination.lat : null,
         longitude: toCustomer ? destination.lng : null,
         note,
-        startsAt: visits ? startsAt : null,
+        startsAt: visits && !online ? startsAt : null,
         couponCode: coupon?.code ?? "",
         campaign: recallCampaign() ?? undefined,
         tip,
@@ -271,7 +276,16 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         error={errors.fulfilment}
       />}
 
-      {visits ? (
+      {online ? (
+        <section className={cn(CARD, "grid gap-3 order-2")} aria-labelledby="co-brief">
+          <h2 id="co-brief" className={LABEL}>Your brief</h2>
+          <Field data-invalid={Boolean(errors.note)}>
+            <FieldLabel htmlFor="co-note">What should we promote?</FieldLabel>
+            <Textarea id="co-note" rows={5} className="min-h-32" maxLength={1000} placeholder={noteHint} value={note} aria-invalid={Boolean(errors.note)} onChange={(e) => { setNote(e.target.value); setErrors((was) => ({ ...was, note: "" })) }} />
+            {errors.note ? <FieldError>{errors.note}</FieldError> : <FieldDescription>We read this first, then accept or decline your booking.</FieldDescription>}
+          </Field>
+        </section>
+      ) : visits ? (
         <section id="co-when" className={cn(CARD, "grid scroll-mt-20 gap-3 order-2")} aria-labelledby="co-when-title">
           <h2 id="co-when-title" className={LABEL}>Date and time</h2>
           <VisitTimePicker lines={cart.lines} value={startsAt} onChange={(at) => { setStartsAt(at); setErrors((e) => ({ ...e, startsAt: "" })) }} error={errors.startsAt} refresh={timesAsked} />
@@ -323,7 +337,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
             {whatsappUpdatesFrom ? (
               <Field orientation="horizontal">
                 <Checkbox id="co-whatsapp" checked={whatsappOptIn} onCheckedChange={(checked) => setWhatsappOptIn(checked === true)} />
-                <FieldLabel htmlFor="co-whatsapp" className="font-normal">Send me updates about my orders on WhatsApp from {whatsappUpdatesFrom}. Reply STOP to end them.</FieldLabel>
+                <FieldLabel htmlFor="co-whatsapp" className="font-normal">Send me updates about my {visits || online ? "bookings" : "orders"} on WhatsApp from {whatsappUpdatesFrom}. Reply STOP to end them.</FieldLabel>
               </Field>
             ) : null}
             {toCustomer && !chosen ? (
@@ -341,10 +355,10 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                 </Field>
               </>
             ) : null}
-            <Field>
+            {online ? null : <Field>
               <FieldLabel htmlFor="co-note">{visits ? "Anything we should know? (optional)" : shop ? "Note for the shop (optional)" : "Note for the kitchen (optional)"}</FieldLabel>
-              <Textarea id="co-note" rows={2} placeholder={noteHint} value={note} onChange={(e) => setNote(e.target.value)} />
-            </Field>
+              <Textarea id="co-note" rows={2} maxLength={300} placeholder={noteHint} value={note} onChange={(e) => setNote(e.target.value)} />
+            </Field>}
           </FieldGroup>
         </section>
       </div>
@@ -487,17 +501,17 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
               >
                 <span className="grid gap-0.5">
                   <span className="flex items-center gap-2 font-bold">
-                    {m === "online" ? (visits ? "Pay now" : "Pay online") : visits ? "Pay after the service" : fulfilment === "delivery" ? "Cash on delivery" : shop ? "Pay at the shop" : "Pay at the restaurant"}
+                    {m === "online" ? (visits ? "Pay now" : "Pay online") : online ? "Pay directly later" : visits ? "Pay after the service" : fulfilment === "delivery" ? "Cash on delivery" : shop ? "Pay at the shop" : "Pay at the restaurant"}
                     {m === "online" ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] md:text-xs font-semibold text-primary">Recommended</span> : null}
                   </span>
-                  <span className="text-xs md:text-sm text-muted-foreground">{m === "online" ? "UPI, cards and netbanking, securely through Razorpay." : visits ? "Pay with cash or UPI once the work is done." : "Pay with cash or UPI when you receive your order."}</span>
+                  <span className="text-xs md:text-sm text-muted-foreground">{m === "online" ? `UPI, cards and netbanking, securely through Razorpay.${online ? " You get a full refund if we decline." : ""}` : online ? "Settle by UPI or bank transfer once we have agreed." : visits ? "Pay with cash or UPI once the work is done." : "Pay with cash or UPI when you receive your order."}</span>
                 </span>
               </button>
             ))}
           </section>
         ) : visits && payment === "cod" ? (
           <p id="co-payment" className={cn(CARD, "order-7 scroll-mt-20 text-sm md:text-base")}>
-            <span className="font-bold">Pay after the service.</span> <span className="text-muted-foreground">Cash or UPI, once the work is done.</span>
+            <span className="font-bold">{online ? "Pay directly later." : "Pay after the service."}</span> <span className="text-muted-foreground">{online ? "By UPI or bank transfer, once we have agreed." : "Cash or UPI, once the work is done."}</span>
           </p>
         ) : null}
 

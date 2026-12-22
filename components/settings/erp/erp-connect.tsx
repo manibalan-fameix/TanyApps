@@ -1,5 +1,6 @@
 "use client"
 
+import { SwitchRow } from "@/components/admin/switch-row"
 import { useRouter } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
 
@@ -12,7 +13,6 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { Switch } from "@/components/ui/switch"
 import type { ErpConnectionSettings } from "@/lib/db/schema/erp"
 import type { DeviceView } from "@/lib/erp/devices"
 import type { ConnectDownloads } from "@/lib/erp/downloads"
@@ -62,7 +62,7 @@ export function ErpCatalogue({ connected, oauthReady, download }: { connected: C
           </div>
         </div>
         <div className="mt-auto flex flex-wrap gap-1.5">
-          {isCurrent ? <Badge>Connected</Badge> : profile.availability === "live" ? <Badge variant="outline">Connect</Badge> : <Badge variant="secondary">Coming soon</Badge>}
+          {isCurrent ? <Badge variant="live">Connected</Badge> : profile.availability === "live" ? <Badge variant="secondary">Connect</Badge> : <Badge variant="secondary">Coming soon</Badge>}
           <Badge variant="ghost" className="text-muted-foreground">{ROUTE_LABEL[profile.route]}</Badge>
         </div>
       </button>
@@ -133,7 +133,7 @@ function ConnectSheet({ provider, connected, oauthReady, download, onClose, onSw
                 </div>
               </div>
             </SheetHeader>
-            <div className="grid gap-5 px-4 pb-6">
+            <div className="grid gap-5 px-6 pb-6">
               <ol className="grid list-decimal gap-1.5 pl-5 text-sm text-muted-foreground">
                 {profile.steps.map((s) => <li key={s} className="break-words">{s}</li>)}
               </ol>
@@ -199,8 +199,8 @@ function ConnectSheet({ provider, connected, oauthReady, download, onClose, onSw
   )
 }
 
-const STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" }> = {
-  connected: { label: "Live", variant: "default" },
+const STATUS: Record<string, { label: string; variant: "live" | "secondary" | "destructive" }> = {
+  connected: { label: "Live", variant: "live" },
   paused: { label: "Paused", variant: "secondary" },
   needs_attention: { label: "Needs attention", variant: "destructive" },
 }
@@ -267,9 +267,9 @@ export function ConnectionPanel({ connection, unmatched, device }: { connection:
       <Separator />
 
       <div className="grid gap-4">
-        <OptionRow id="erp-pull" label={`Take prices and stock from ${profile.label}`} hint="Tany keeps your photos, descriptions and categories. Units sold online and not yet in your software are kept aside, so nothing is sold twice." checked={s.pullItems !== false} disabled={pending || connection.provider === "tany_api"} onChange={(v) => option({ pullItems: v })} />
-        {profile.pushesOrders ? <OptionRow id="erp-push" label={`Send online orders to ${profile.label}`} hint="Accepted orders are sent with their Tany order code as the reference. Cancelling in Tany cancels it there too." checked={s.pushOrders !== false} disabled={pending} onChange={(v) => option({ pushOrders: v })} /> : null}
-        <OptionRow id="erp-create" label={`Add new items from ${profile.label} to the shop`} hint={`An item added in ${profile.label} goes live on the next sync, with its price, stock and tax, in the category of its group. Add a photo from Products whenever you like. Items without a selling price stay hidden until they have one.`} checked={s.createMissing !== false} disabled={pending} onChange={(v) => option({ createMissing: v })} />
+        <SwitchRow id="erp-pull" label={`Take prices and stock from ${profile.label}`} hint="Tany keeps your photos, descriptions and categories. Units sold online and not yet in your software are kept aside, so nothing is sold twice." checked={s.pullItems !== false} disabled={pending || connection.provider === "tany_api"} onChange={(v) => option({ pullItems: v })} />
+        {profile.pushesOrders ? <SwitchRow id="erp-push" label={`Send online orders to ${profile.label}`} hint="Accepted orders are sent with their Tany order code as the reference. Cancelling in Tany cancels it there too." checked={s.pushOrders !== false} disabled={pending} onChange={(v) => option({ pushOrders: v })} /> : null}
+        <SwitchRow id="erp-create" label={`Add new items from ${profile.label} to the shop`} hint={`An item added in ${profile.label} goes live on the next sync, with its price, stock and tax, in the category of its group. Add a photo from Products whenever you like. Items without a selling price stay hidden until they have one.`} checked={s.createMissing !== false} disabled={pending} onChange={(v) => option({ createMissing: v })} />
         <SafetyStock value={s.safetyStock ?? 0} disabled={pending} onSave={(n) => option({ safetyStock: n })} />
         {profile.pushesOrders && connection.provider !== "odoo" && !agent ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -328,18 +328,6 @@ export function ConnectionPanel({ connection, unmatched, device }: { connection:
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  )
-}
-
-function OptionRow({ id, label, hint, checked, disabled, onChange }: { id: string; label: string; hint: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <Label htmlFor={id}>{label}</Label>
-        <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
-      </div>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={(v) => onChange(Boolean(v))} />
     </div>
   )
 }

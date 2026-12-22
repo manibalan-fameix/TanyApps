@@ -14,6 +14,7 @@ import {
 
 import { RestaurantCharts } from "@/components/restaurant/restaurant-charts"
 import { StatCard, type StatCardProps } from "@/components/dashboard/stat-card"
+import { HomeTiles } from "@/components/app/home-tiles"
 import { WelcomeDialog } from "@/components/dashboard/welcome-dialog"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -73,7 +74,9 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
   const shop = dealer.industry === "retail"
   const work = workKind(dealer.industry)
   const visits = t.visits
-  const upcoming = visits ? await upcomingVisits(db) : []
+  // Work done online has no appointments, so the latest bookings show instead of the next visits.
+  const calendar = visits && !t.online
+  const upcoming = calendar ? await upcomingVisits(db) : []
   const billing = billingState(dealer)
   const stats = summariseOrders(recent)
   const customers = summariseCustomers(recent)
@@ -117,12 +120,13 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         maxLiveCars={PLANS[plan].maxLiveCars}
         free={billing.phase === "free"}
         industry={dealer.industry}
+        businessType={dealer.businessType}
         menuLimit={limit}
       />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <HomeTiles add={{ title: `Add ${t.item}`, href: "/menu/new" }} publicUrl={publicUrl} />
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
         <div>
           <h1 className="type-welcome">Welcome, {dealer.displayName}</h1>
-          <p className="text-sm text-muted-foreground">Here is how your {t.business} is doing.</p>
         </div>
         <div className="flex gap-2">
           <a href={publicUrl} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }))}>
@@ -134,7 +138,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {kpis.map((k) => (
           <StatCard key={k.label} {...k} />
         ))}
@@ -149,14 +153,14 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         types={countBy(recent, (o) => FULFILMENT_LABEL[o.fulfilment as Fulfilment] ?? o.fulfilment).map((c) => ({ key: c.key, count: c.count }))}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardDescription>{visits ? "Your calendar" : "Latest activity"}</CardDescription>
-            <CardTitle>{visits ? "Next visits" : "Recent orders"}</CardTitle>
+            <CardDescription>{calendar ? "Your calendar" : "Latest activity"}</CardDescription>
+            <CardTitle>{calendar ? "Next visits" : visits ? "Recent bookings" : "Recent orders"}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col divide-y text-sm">
-            {visits ? (
+            {calendar ? (
               upcoming.length === 0 ? (
                 <p className="text-muted-foreground">No visits coming up. Share your booking page link to get started.</p>
               ) : (
@@ -173,22 +177,22 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
                 ))
               )
             ) : recent.length === 0 ? (
-              <p className="text-muted-foreground">No orders yet. Share your {pageName(dealer.industry)} link to get started.</p>
+              <p className="text-muted-foreground">No {visits ? "bookings" : "orders"} yet. Share your {pageName(dealer.industry)} link to get started.</p>
             ) : (
               recent.slice(0, 5).map((o) => (
                 <Link key={o.id} href={`/orders/${o.id}`} className="flex items-center justify-between gap-3 py-2 hover:underline">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{o.customerName}</p>
                     <p className="truncate text-muted-foreground">
-                      {o.code} · {o.lines.reduce((s, l) => s + l.qty, 0)} items · {money(o.total)}
+                      {o.code} · {visits ? o.lines.map((l) => l.name).join(", ") : `${o.lines.reduce((s, l) => s + l.qty, 0)} items`} · {money(o.total)}
                     </p>
                   </div>
                   <Badge variant={o.status === "new" ? "default" : "secondary"}>{statusLabel(o.status as OrderStatus, work)}</Badge>
                 </Link>
               ))
             )}
-            <Link href={visits ? "/calendar" : "/orders"} className="pt-3 font-medium underline">
-              {visits ? "Open my calendar" : "See all orders"}
+            <Link href={calendar ? "/calendar" : "/orders"} className="pt-3 font-medium underline">
+              {calendar ? "Open my calendar" : visits ? "See all bookings" : "See all orders"}
             </Link>
           </CardContent>
         </Card>
@@ -206,7 +210,7 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
             ].map((r) => (
               <Link key={r.label} href={r.href} className="flex items-center justify-between gap-3 py-2 hover:underline">
                 <span className="font-medium">{r.label}</span>
-                <Badge variant={r.value > 0 ? "default" : "secondary"}>{r.value}</Badge>
+                <Badge variant={r.value > 0 ? "live" : "secondary"}>{r.value}</Badge>
               </Link>
             ))}
           </CardContent>

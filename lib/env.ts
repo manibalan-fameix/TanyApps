@@ -3,8 +3,20 @@ export function getRootDomain(): string | undefined {
   return process.env.ROOT_DOMAIN?.trim() || undefined
 }
 
+/**
+ * A developer's machine: localhost, or any root with a port (e.g. "dev.tany.in:3000", a tany.in name pointed at 127.0.0.1 so
+ * Razorpay accepts test payments from a registered domain). Real deployments never put a port in ROOT_DOMAIN.
+ */
+export function isLocalRoot(root: string): boolean {
+  return root.startsWith("localhost") || root.includes(".localhost") || /:\d+$/.test(root)
+}
+
+/**
+ * http on a developer's machine, https everywhere else. LOCAL_HTTPS=1 makes a developer's machine https too, for
+ * `pnpm dev:https`: Meta's sign-in window (WhatsApp Embedded Signup) refuses plain http once the Meta app is live.
+ */
 export function protocolFor(root: string) {
-  return root.startsWith("localhost") || root.includes(".localhost") ? "http" : "https"
+  return isLocalRoot(root) && process.env.LOCAL_HTTPS !== "1" ? "http" : "https"
 }
 
 export function tenantUrl(slug: string, path = "/"): string {
@@ -39,5 +51,5 @@ export function adminUrl(path = "/"): string {
  */
 export function publicRootDomain(): string {
   const root = getRootDomain()
-  return !root || root.startsWith("localhost") || root.includes(".localhost") ? "tany.in" : root
+  return !root || isLocalRoot(root) ? "tany.in" : root
 }

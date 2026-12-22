@@ -17,6 +17,9 @@ import {
   tripEvents,
   trips,
   bookings,
+  brandBranches,
+  teamManagers,
+  brands,
   carMedia,
   carViews,
   cars,
@@ -28,6 +31,7 @@ import {
   dealerUsers,
   dealers,
   deliveryPartners,
+  diningTables,
   driverDocuments,
   driverDutyLogs,
   drivers,
@@ -52,6 +56,7 @@ import {
   orders,
   packages,
   priceEvents,
+  pushDevices,
   rcLookups,
   rateCards,
   rateSurcharges,
@@ -61,8 +66,11 @@ import {
   reviews,
   routeDistances,
   securityAuditEvents,
+  vendorOtpBlocks,
+  phoneVerifications,
   stockAdjustments,
   tableBookings,
+  tableHolds,
   teamInvites,
   usageCounters,
   usageEvents,
@@ -74,6 +82,10 @@ import {
   vehicleDocuments,
   vehicles,
   whatsappAccounts,
+  whatsappBots,
+  whatsappChatMessages,
+  whatsappConversations,
+  whatsappMessageTemplates,
   whatsappTemplates,
 } from "./schema/index.ts"
 
@@ -86,13 +98,13 @@ import {
  */
 
 /** Tables every industry uses. */
-const PLATFORM_DIRECT = { dealerUsers, dealerDomains, dealerPaymentGateways, coupons, reviews, enquiries, banners, notifications, notificationOptins, auditLog, teamInvites, campaigns, campaignVisits, campaignOrders } as const
+const PLATFORM_DIRECT = { dealerUsers, teamManagers, brandBranches, dealerDomains, dealerPaymentGateways, coupons, reviews, enquiries, banners, notifications, notificationOptins, pushDevices, phoneVerifications, auditLog, teamInvites, campaigns, campaignVisits, campaignOrders } as const
 
 /** TanyMotos. */
 const MOTORS_DIRECT = { cars, leads, bookings } as const
 
 /** TanyEats. */
-const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, menuCategories, menuItems, orders, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia, whatsappAccounts, whatsappTemplates } as const
+const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, diningTables, tableHolds, menuCategories, menuItems, orders, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia, whatsappAccounts, whatsappTemplates, whatsappMessageTemplates, whatsappBots, whatsappConversations, whatsappChatMessages } as const
 
 /** TanyExpert. It also uses the TanyEats group: a service is a menu item and a booking is an order. */
 const EXPERTS_DIRECT = { expertSettings, appointments } as const
@@ -113,4 +125,4 @@ export const CHILD_TENANT_TABLES = { carMedia, rcLookups, carViews, rcTransfers,
  * Tables that are deliberately not tenant-scoped: the tenant root itself, authentication, and shared reference data. Code
  * reads them only through lib/tenant, lib/auth and lib/variants (the raw client is blocked everywhere else by ESLint).
  */
-export const GLOBAL_TABLES = { dealers, users, accounts, userProductPhones, variants, cronRuns, routeDistances, paymentExceptions, securityAuditEvents, usageEvents, usageCounters, usageLimits, erpDevicePairings } as const
+export const GLOBAL_TABLES = { dealers, brands, users, accounts, userProductPhones, variants, cronRuns, routeDistances, paymentExceptions, securityAuditEvents, usageEvents, usageCounters, usageLimits, erpDevicePairings, vendorOtpBlocks } as const

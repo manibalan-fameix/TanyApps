@@ -14,10 +14,13 @@ import {
 } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 
+/** Axis words in the theme's quiet text colour, so they stay readable in dark mode. */
+const AXIS = { fill: "var(--muted-foreground)" }
+
 // Charts built on shadcn/ui charts (https://ui.shadcn.com/charts). Colours come from the theme's chart tokens.
 
-/** Shades of the Tany red; the first series is the brand red itself. */
-const COLORS = [1, 2, 3, 4, 5].map((i) => `var(--chart-${i})`)
+/** Shades of the Tany red, then greys; the first series is the brand red itself. */
+const COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `var(--chart-${i})`)
 const color = (i: number) => COLORS[i % COLORS.length]
 
 export type Series = {
@@ -78,8 +81,8 @@ export function TrendPlot({ data, series, money = false, height = 256 }: { data:
           ))}
         </defs>
         <CartesianGrid vertical={false} />
-        <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={32} tickFormatter={day} />
-        <YAxis tickLine={false} axisLine={false} tickMargin={4} width={48} allowDecimals={false} tickFormatter={money ? rupees : compact} />
+        <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={false} tickMargin={8} minTickGap={32} tickFormatter={day} />
+        <YAxis tick={AXIS} tickLine={false} axisLine={false} tickMargin={4} width={48} allowDecimals={false} tickFormatter={money ? rupees : compact} />
         <ChartTooltip content={<ChartTooltipContent indicator="dot" labelFormatter={(_, payload) => day(payload?.[0]?.payload?.date)} />} />
         {series.map((s) =>
           s.type === "bar" ? (
@@ -121,13 +124,13 @@ export function BarPlot({
         <CartesianGrid vertical={horizontal} horizontal={!horizontal} />
         {horizontal ? (
           <>
-            <XAxis type="number" tickLine={false} axisLine={false} tickMargin={8} allowDecimals={false} tickFormatter={value} />
-            <YAxis type="category" dataKey={category} tickLine={false} axisLine={false} tickMargin={4} width={112} interval={0} tickFormatter={short} />
+            <XAxis type="number" tick={AXIS} tickLine={false} axisLine={false} tickMargin={8} allowDecimals={false} tickFormatter={value} />
+            <YAxis type="category" dataKey={category} tick={AXIS} tickLine={false} axisLine={false} tickMargin={4} width={112} interval={0} tickFormatter={short} />
           </>
         ) : (
           <>
-            <XAxis dataKey={category} tickLine={false} axisLine={false} tickMargin={8} minTickGap={8} tickFormatter={short} />
-            <YAxis tickLine={false} axisLine={false} tickMargin={4} width={48} allowDecimals={false} tickFormatter={value} />
+            <XAxis dataKey={category} tick={AXIS} tickLine={false} axisLine={false} tickMargin={8} minTickGap={8} tickFormatter={short} />
+            <YAxis tick={AXIS} tickLine={false} axisLine={false} tickMargin={4} width={48} allowDecimals={false} tickFormatter={value} />
           </>
         )}
         <ChartTooltip content={<ChartTooltipContent indicator="dashed" />} />
@@ -140,11 +143,11 @@ export function BarPlot({
   )
 }
 
-/** A share-of-total donut with a legend. */
+/** A share-of-total donut. The legend gives each number, so nothing depends on telling two shades apart. */
 export function DonutPlot({ data }: { data: { name: string; value: number }[] }) {
   const slices = data.filter((d) => d.value > 0).map((d, i) => ({ ...d, fill: color(i) }))
   if (slices.length === 0) return <Empty />
-  const config: ChartConfig = Object.fromEntries(slices.map((s) => [s.name, { label: s.name }]))
+  const config: ChartConfig = Object.fromEntries(slices.map((s) => [s.name, { label: `${s.name} (${s.value.toLocaleString("en-IN")})` }]))
   return (
     <ChartContainer config={config} className="aspect-auto h-64 w-full">
       <PieChart accessibilityLayer>

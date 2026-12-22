@@ -75,6 +75,10 @@ export const notificationOptins = pgTable(
     /** Where consent was given: booking_form, login, driver_invite... */
     source: text("source").notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /** WhatsApp only: the customer also asked for offers, which marketing templates need. Cleared by STOP with the rest. */
+    offersAt: timestamp("offers_at", { withTimezone: true }),
+    /** WhatsApp only: the number, encrypted under this business's key, so a template can be sent to someone who never ordered. */
+    recipientEnc: text("recipient_enc"),
   },
   (t) => [uniqueIndex("notification_optins_uq").on(t.dealerId, t.recipientHash, t.channel)],
 )

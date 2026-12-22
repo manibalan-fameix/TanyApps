@@ -12,7 +12,7 @@ export const metadata = { title: "Home page" }
 export const dynamic = "force-dynamic"
 
 export default async function HomepagePage() {
-  const { dealer, owner } = await requireRestaurant()
+  const { dealer, manages } = await requireRestaurant()
   const t = storeTerms(dealer.industry, dealer.businessType)
   const db = scopedDb(dealer.id)
   const [items, categories, bannerRows] = await Promise.all([
@@ -27,7 +27,7 @@ export default async function HomepagePage() {
       <HomepageEditor
         key={dealer.id}
         initial={readHomepage(dealer.profile)}
-        owner={owner}
+        owner={manages}
         visits={t.visits}
         itemsNoun={t.items}
         bannersShowing={bannerRows.filter((b) => b.isActive).length}

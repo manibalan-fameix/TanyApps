@@ -60,7 +60,7 @@ export function ShopComputerPanel({ device, settings, label, reader = "tally" }:
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium">{device.name}</p>
-            <Badge variant={device.online ? "default" : device.lastSeenAt ? "destructive" : "secondary"}>{device.online ? "Online" : device.lastSeenAt ? "Offline" : "Connecting"}</Badge>
+            <Badge variant={device.online ? "live" : device.lastSeenAt ? "destructive" : "secondary"}>{device.online ? "Online" : device.lastSeenAt ? "Offline" : "Connecting"}</Badge>
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{facts.join(" · ") || device.os}</p>
           <p className="mt-1 text-xs text-muted-foreground">Last check-in {ago(device.lastSeenAt)}</p>

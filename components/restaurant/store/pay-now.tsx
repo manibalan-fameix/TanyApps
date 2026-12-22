@@ -12,7 +12,7 @@ import { formatRupees } from "@/lib/restaurant/menu"
 
 /** Shown on an order that is waiting for its online payment: pay again, or drop the order. */
 export function PayNow({ code, total, name, phone, color }: { code: string; total: number; name: string; phone: string; color: string }) {
-  const { visits } = useStoreTerms()
+  const { visits, online } = useStoreTerms()
   const router = useRouter()
   const [pending, start] = useTransition()
   const [busy, setBusy] = useState(false)
@@ -33,7 +33,7 @@ export function PayNow({ code, total, name, phone, color }: { code: string; tota
 
   return (
     <div className="grid gap-3 rounded-xl border border-primary/40 bg-primary/5 p-4">
-      <p className="text-sm">Your {visits ? "time" : "order"} is held while you pay. It is released after 20 minutes if the payment is not completed.</p>
+      <p className="text-sm">Your {online ? "booking" : visits ? "time" : "order"} is held while you pay. It is released after 20 minutes if the payment is not completed.</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="lg" disabled={busy || pending} onClick={pay}>
           {busy ? "Opening payment..." : `Pay ${formatRupees(total)} now`}
@@ -53,7 +53,7 @@ export function PayNow({ code, total, name, phone, color }: { code: string; tota
             })
           }
         >
-          Cancel order
+          {visits ? "Cancel booking" : "Cancel order"}
         </Button>
       </div>
     </div>

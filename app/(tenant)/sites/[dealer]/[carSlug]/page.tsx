@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import type { CSSProperties } from "react"
 
 import { customerPaymentsEnabled } from "@/lib/core/payments/customer-payments"
 import { getBrandRazorpayKeyId } from "@/lib/tenant/payment-gateway"
@@ -27,7 +28,9 @@ import {
 import { tenantUrl } from "@/lib/env"
 import { formatInr } from "@/lib/share/caption"
 import { getStorage } from "@/lib/storage"
+import { summariseHours } from "@/lib/hours"
 import { getPublicDealer } from "@/lib/tenant/dealer"
+import { themeToCssVars } from "@/lib/theme/tokens"
 import { getVariantById } from "@/lib/variants/repo"
 
 const t = copy.tenant
@@ -252,7 +255,10 @@ export default async function CarPage({
               title={title}
               facts={headerFacts}
               location={details.overview.location ?? null}
-              dealerPhone={dealer.phone}
+              dealerName={dealer.displayName}
+              hours={summariseHours(dealer.businessHours)}
+              themeVars={themeToCssVars(dealer.theme) as CSSProperties}
+              available={car.status === "live"}
               price={car.askingPrice}
               pricing={{
                 loanAmount: details.pricing.loanAmount ?? null,

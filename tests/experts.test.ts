@@ -7,9 +7,12 @@ import { type SlotInput, bookableDays, isBookable, istMidnight, istMoment, slots
 import { onboardSchema, toDealerValues } from "../lib/dealers/onboard"
 import { nextStatuses, priceOrder, statusLabel, timelineFor, workKind } from "../lib/restaurant/orders"
 import { publicServiceArea } from "../lib/restaurant/service-area"
-import { enabledFulfilments, readOrderSettings } from "../lib/restaurant/settings"
-import { ADMIN_NAV } from "../components/admin/nav-config"
-import { VERTICALS, pricesIncludeGst, storeTerms, takesVisits } from "../lib/verticals"
+import { dealerOrderSettings, enabledFulfilments, readOrderSettings } from "../lib/restaurant/settings"
+import { quickActions } from "../components/admin/quick-actions-config"
+import { compactCount, parseCount } from "../lib/restaurant/followers"
+import { profileSchema, readProfile } from "../lib/restaurant/profile"
+import { ADMIN_NAV, adminNav } from "../components/admin/nav-config"
+import { VERTICALS, pricesIncludeGst, storeTerms, takesVisits, worksOnline } from "../lib/verticals"
 
 const at = (date: string, time: string) => istMoment(date, time)!
 // Wednesday 16 December 2026, 8 am in India.
@@ -62,6 +65,56 @@ describe("TanyExpert vertical", () => {
     const area = { lat: 13.041812, lng: 80.234156, address: "12 Home Street", radiusKm: 10 }
     expect(publicServiceArea(area, true)).toEqual({ lat: 13.04, lng: 80.23, address: "", radiusKm: 10 })
     expect(publicServiceArea(area, false)).toEqual(area)
+  })
+})
+
+describe("influencers, who work online", () => {
+  const A = "11111111-1111-4111-8111-111111111111"
+  const dealer = (businessType: string) => ({ industry: "experts", businessType, orderSettings: { delivery: false, pickup: false, visit: true, deliveryFee: 100, freeDeliveryAbove: 500 } })
+
+  it("is the only kind of professional that works online", () => {
+    expect(worksOnline("experts", "influencer")).toBe(true)
+    expect(worksOnline("experts", "pet_care")).toBe(false)
+    expect(worksOnline("retail", "influencer")).toBe(false)
+    expect(storeTerms("experts", "influencer")).toMatchObject({ visits: true, online: true })
+  })
+
+  it("takes online bookings as soon as the type is changed, and visits again when it is changed back", () => {
+    expect(enabledFulfilments(dealerOrderSettings(dealer("influencer")))).toEqual(["online"])
+    expect(enabledFulfilments(dealerOrderSettings(dealer("pet_care")))).toEqual(["visit"])
+  })
+
+  it("needs no address and charges nothing for travel", () => {
+    const items = [{ id: A, name: "Instagram reel", price: 5000, portions: [], isAvailable: true, gstRate: null }]
+    const priced = priceOrder({ fulfilment: "online", address: "", lines: [{ itemId: A, portion: null, qty: 1 }] }, items, dealerOrderSettings(dealer("influencer")), null, false, new Date(NOW), [], false, true)
+    expect(priced).toMatchObject({ ok: true, deliveryFee: 0, total: 5000 })
+  })
+
+  it("is accepted or declined, then done, with nobody on the way", () => {
+    expect(timelineFor("online")).toEqual(["new", "confirmed", "preparing", "completed"])
+    expect(nextStatuses("new", "online")).toEqual(["confirmed", "cancelled"])
+  })
+
+  it("reads follower counts the way people write them, and never rounds them up", () => {
+    expect(["48,200", "48.2K", "1.2 lakh", "3M", ""].map(parseCount)).toEqual([48200, 48200, 120000, 3000000, null])
+    expect(profileSchema.safeParse({ instagramFollowers: "lots" }).success).toBe(false)
+    expect([999, 48290, 1_000_000].map(compactCount)).toEqual(["999", "48.2K", "1M"])
+  })
+
+  it("takes a handle or a link for YouTube, and only YouTube", () => {
+    expect(profileSchema.parse({ youtube: "@priya", instagram: "@priya.creates" })).toMatchObject({ youtube: "https://www.youtube.com/@priya", instagram: "https://www.instagram.com/priya.creates" })
+    expect(profileSchema.parse({ youtube: "youtube.com/@priya" }).youtube).toBe("https://youtube.com/@priya")
+    for (const bad of ["https://evil.com/youtube.com", "https://notyoutube.com/x", "javascript:alert(1)"]) expect(profileSchema.safeParse({ youtube: bad }).success, bad).toBe(false)
+    expect(readProfile({ tagline: "Hi" })).toMatchObject({ tagline: "Hi", youtube: "", instagramFollowers: null })
+  })
+
+  it("has no calendar, hours or range in the dashboard", () => {
+    const nav = adminNav("experts", true)
+    const urls = nav.items.flatMap((i) => [i.url, ...(i.items ?? []).map((s) => s.url)])
+    for (const gone of ["/calendar", "/settings/calendar", "/settings/hours", "/settings/location"]) expect(urls).not.toContain(gone)
+    expect(nav.catalogueTab.href).toBe("/menu")
+    expect(adminNav("experts")).toBe(ADMIN_NAV.experts)
+    expect(quickActions("experts", true).flatMap((g) => g.actions.map((a) => a.href)).some((h) => /calendar|hours/.test(h))).toBe(false)
   })
 })
 

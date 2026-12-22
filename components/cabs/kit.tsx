@@ -13,7 +13,6 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DOC_TYPES, MAX_DOC_BYTES } from "@/lib/media/documents"
-import { cn } from "@/lib/utils"
 
 type ActionResult = { ok: true } | Fail
 
@@ -97,13 +96,12 @@ export function SelectField({ id, label, value, onChange, options, error, placeh
   )
 }
 
-const TONE: Record<ExpiryStatus, "secondary" | "destructive" | "default" | "outline"> = { none: "outline", expired: "destructive", soon: "default", ok: "secondary" }
-const TONE_CLASS: Record<ExpiryStatus, string> = { none: "text-muted-foreground", expired: "", soon: "border-primary/40 bg-transparent text-primary", ok: "" }
+const TONE: Record<ExpiryStatus, "live" | "secondary" | "destructive" | "default"> = { none: "secondary", expired: "destructive", soon: "default", ok: "live" }
 
-/** Expired (tinted red), expiring within 30 days (red outline), valid, or no expiry. */
+/** Expired (tinted red), expiring within 30 days (solid red), valid, or no expiry. */
 export function ExpiryBadge({ status, className }: { status: ExpiryStatus; className?: string }) {
   return (
-    <Badge variant={TONE[status]} className={cn(TONE_CLASS[status], className)}>
+    <Badge variant={TONE[status]} className={className}>
       {EXPIRY_LABEL[status]}
     </Badge>
   )
@@ -115,8 +113,8 @@ export function ExpirySummary({ expired, soon, total }: { expired: number; soon:
   return (
     <span className="flex flex-wrap gap-1">
       {expired > 0 ? <Badge variant="destructive">{expired} expired</Badge> : null}
-      {soon > 0 ? <Badge className={TONE_CLASS.soon}>{soon} expiring soon</Badge> : null}
-      {expired === 0 && soon === 0 ? <Badge variant="secondary">{total} valid</Badge> : null}
+      {soon > 0 ? <Badge>{soon} expiring soon</Badge> : null}
+      {expired === 0 && soon === 0 ? <Badge variant="live">{total} valid</Badge> : null}
     </span>
   )
 }

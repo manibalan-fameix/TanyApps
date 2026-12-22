@@ -47,12 +47,15 @@ export function SimpleTable({
   rows,
   empty = "No results.",
   searchPlaceholder = "Search...",
+  searchable = true,
   footer,
 }: {
   columns: SimpleColumn[]
   rows: SimpleRow[]
   empty?: React.ReactNode
   searchPlaceholder?: string
+  /** Off when the page has its own search box above the table. */
+  searchable?: boolean
   /** A totals line, one cell for each column. It covers every row, whatever is searched or on screen. */
   footer?: React.ReactNode[]
 }) {
@@ -68,7 +71,7 @@ export function SimpleTable({
     () => [
       selectColumn<SimpleRow>(),
       ...columns.map((c, i): ColumnDef<SimpleRow> => {
-        const id = `c${i}`
+        const id = c.title ? `c${i}` : i === columns.length - 1 ? "actions" : `c${i}`
         const cellClassName = cn("whitespace-normal", c.align === "right" && "text-right tabular-nums", c.className)
         return {
           id,
@@ -86,7 +89,7 @@ export function SimpleTable({
           enableHiding: Boolean(c.title),
           sortingFn: (a, b) => compareValues(a.getValue(id), b.getValue(id)),
           sortDescFirst: false,
-          meta: { cellClassName },
+          meta: { cellClassName, label: c.title, phone: c.title === "Status" ? "end" : undefined },
         }
       }),
     ],
@@ -124,16 +127,18 @@ export function SimpleTable({
       footer={footer ? Object.fromEntries(footer.map((cell, i) => [`c${i}`, cell])) : undefined}
       toolbar={
         <DataTableToolbar table={table} labels={labels}>
-          <DataTableSearch
-            value={search}
-            onChange={(value) => {
-              setSearch(value)
-              setPagination((p) => ({ ...p, pageIndex: 0 }))
-            }}
-            placeholder={searchPlaceholder}
-          />
+          {searchable ? (
+            <DataTableSearch
+              value={search}
+              onChange={(value) => {
+                setSearch(value)
+                setPagination((p) => ({ ...p, pageIndex: 0 }))
+              }}
+              placeholder={searchPlaceholder}
+            />
+          ) : null}
           {search ? (
-            <Button variant="ghost" size="sm" className="h-8" onClick={() => setSearch("")}>
+            <Button variant="ghost" size="sm" onClick={() => setSearch("")}>
               Reset
             </Button>
           ) : null}

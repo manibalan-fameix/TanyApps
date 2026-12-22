@@ -1,10 +1,13 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { headers } from "next/headers"
 import { z } from "zod"
 
 import { getDealerContext } from "@/lib/auth/context"
+import { type SendOtpResult, sendOtp } from "@/lib/auth/whatsapp-otp"
 import { audit } from "@/lib/core/audit"
+import { clientIp } from "@/lib/core/client-ip"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { scopedDb } from "@/lib/db/scoped"
 import { adminUrl } from "@/lib/env"
@@ -235,9 +238,18 @@ export async function revokeErpApiKey(id: unknown): Promise<Result> {
  * The owner approves a shop computer waiting with this code. The computer collects its own key on its next poll; the owner
  * never sees it. A shop has one computer, so an older one stops working when the new one connects.
  */
+/** Sends the owner a WhatsApp code before a shop computer is connected. The number is the owner's own, never taken from the request. */
+export async function sendErpPairOtp(): Promise<SendOtpResult> {
+  const who = await owner()
+  if (!who.ctx) return { ok: false, error: who.error }
+  const otp = await ownerPairOtp(who.ctx)
+  if (!otp.required) return { ok: false, error: "Your login has no mobile number." }
+  return sendOtp(otp.phone, "pair", clientIp(await headers()))
+}
+
 /**
- * Connects a shop computer to the owner's shop. `otpProof` is the Firebase ID token the browser got when the owner typed the
- * code sent to their own mobile; it is checked here against the number on their login.
+ * Connects a shop computer to the owner's shop. `otpProof` is the signed result the browser got when the owner typed the
+ * WhatsApp code sent to their own mobile; it is checked here against the number on their login.
  */
 export async function approveErpDevice(code: unknown, software: unknown = "tally", otpProof?: unknown): Promise<Result<{ deviceName: string }>> {
   const who = await owner()

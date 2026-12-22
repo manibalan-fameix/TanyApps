@@ -6,7 +6,7 @@ import { reviews } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { takesVisits } from "@/lib/verticals"
-import { pageName } from "@/lib/verticals/terms"
+import { pageName, peopleWord } from "@/lib/verticals/terms"
 
 export const metadata = { title: "Reviews" }
 export const dynamic = "force-dynamic"
@@ -20,8 +20,8 @@ export default async function ReviewsPage() {
   const rows: ReviewRow[] = all.map((r) => ({ id: r.id, name: r.name, rating: r.rating, comment: r.comment, media: r.media, status: r.status as ReviewRow["status"], createdAt: r.createdAt.toISOString() }))
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title="Reviews" description={`${avg ? `${avg} average from ${approved.length} showing. ` : ""}${visits ? "Customers can review after a completed visit" : "Guests can review after a completed order"}. Approve a review to show it on your ${pageName(dealer.industry)} page.`} />
-      {rows.length === 0 ? <EmptyState title="No reviews yet" body={visits ? "Reviews arrive after a visit is completed." : "Reviews arrive after guests receive a completed order."} /> : <ReviewsGrid rows={rows} />}
+      <PageHeader title="Reviews" description={`${avg ? `${avg} average from ${approved.length} showing. ` : ""}${visits ? "Customers can review after a completed booking" : `${peopleWord(dealer.industry)} can review after a completed order`}. Approve a review to show it on your ${pageName(dealer.industry)} page.`} />
+      {rows.length === 0 ? <EmptyState title="No reviews yet" body={visits ? "Reviews arrive after a booking is completed." : `Reviews arrive after ${peopleWord(dealer.industry).toLowerCase()} receive a completed order.`} /> : <ReviewsGrid people={peopleWord(dealer.industry)} rows={rows} />}
     </div>
   )
 }

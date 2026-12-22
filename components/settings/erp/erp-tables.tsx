@@ -84,7 +84,7 @@ export function ItemLinksTable({ rows, products }: { rows: LinkRow[]; products: 
             <SheetTitle>Link “{linking?.externalName}”</SheetTitle>
             <SheetDescription>Choose the Tany product this item updates. Its price and stock will follow your software.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-6">
+          <div className="px-6 pb-6">
             <Command className="rounded-lg border">
               <CommandInput placeholder="Search products..." />
               <CommandList className="max-h-[60vh]">
@@ -111,9 +111,9 @@ export function ItemLinksTable({ rows, products }: { rows: LinkRow[]; products: 
   )
 }
 
-const EXPORT_STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  sent: { label: "Sent", variant: "default" },
-  pending: { label: "Waiting", variant: "outline" },
+const EXPORT_STATUS: Record<string, { label: string; variant: "live" | "secondary" | "destructive" }> = {
+  sent: { label: "Sent", variant: "live" },
+  pending: { label: "Waiting", variant: "secondary" },
   failed: { label: "Not sent", variant: "destructive" },
   cancel_sent: { label: "Cancelled there", variant: "secondary" },
   skipped: { label: "Skipped", variant: "secondary" },
@@ -154,7 +154,7 @@ export function SyncHistoryTable({ rows }: { rows: RunRow[] }) {
       columns={[{ title: "When" }, { title: "How" }, { title: "Result" }, { title: "Details" }]}
       rows={rows.map((r) => ({
         id: r.id,
-        cells: [when(r.startedAt), TRIGGER[r.trigger] ?? r.trigger, <Badge key="r" variant={r.ok ? "outline" : "destructive"}>{r.ok ? "Done" : "Failed"}</Badge>, r.message],
+        cells: [when(r.startedAt), TRIGGER[r.trigger] ?? r.trigger, <Badge key="r" variant={r.ok ? "live" : "destructive"}>{r.ok ? "Done" : "Failed"}</Badge>, r.message],
       }))}
     />
   )

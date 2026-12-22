@@ -11,6 +11,7 @@ import {
 import { fetchPerformance } from "@/lib/analytics/query"
 import { billingState } from "@/lib/billing/state"
 import { CabsDashboard } from "@/components/cabs/dashboard"
+import { HomeTiles } from "@/components/app/home-tiles"
 import { WelcomeDialog } from "@/components/dashboard/welcome-dialog"
 import { DashboardCharts } from "@/components/dashboard/performance-charts"
 import { StatCard, type StatCardProps } from "@/components/dashboard/stat-card"
@@ -23,7 +24,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { LeadStatusBadge } from "@/components/leads/leads-grid"
 import { copy } from "@/lib/copy"
+import { LEAD_SOURCE_LABEL } from "@/lib/leads/labels"
 import { RestaurantDashboard } from "@/components/restaurant/restaurant-dashboard"
 import { loadDashboardStats } from "@/lib/dashboard/stats"
 import { getDealerContext } from "@/lib/auth/context"
@@ -142,14 +145,12 @@ export default async function DashboardPage() {
         maxLiveCars={plan.maxLiveCars}
         free={billing.phase === "free"}
       />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <HomeTiles add={{ title: "Add car", href: "/cars/new" }} publicUrl={publicUrl} coupons={false} />
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
         <div>
           <h1 className="type-welcome">
             {copy.admin.dashboard.welcome(dealer.displayName)}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Here is how your showroom is doing.
-          </p>
         </div>
         <div className="flex gap-2">
           <a
@@ -166,7 +167,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {kpis.map((k) => (
           <StatCard key={k.label} {...k} />
         ))}
@@ -212,22 +213,19 @@ export default async function DashboardPage() {
                 </p>
               ) : (
                 stats.recentLeads.map((l) => (
-                  <div
+                  <Link
                     key={l.id}
-                    className="flex items-center justify-between gap-3 py-2"
+                    href={`/leads?lead=${l.id}`}
+                    className="flex items-center justify-between gap-3 py-2 hover:underline"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium">{l.name}</p>
                       <p className="truncate text-muted-foreground">
-                        {l.car} · {l.source.replace("_", " ")} · {l.ago}
+                        {l.car} · {LEAD_SOURCE_LABEL[l.source]} · {l.ago}
                       </p>
                     </div>
-                    <Badge
-                      variant={l.status === "new" ? "default" : "secondary"}
-                    >
-                      {l.status}
-                    </Badge>
-                  </div>
+                    <LeadStatusBadge status={l.status} />
+                  </Link>
                 ))
               )}
               <Link href="/leads" className="pt-3 font-medium underline">

@@ -1,10 +1,13 @@
 "use client"
 
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons"
+import { MoreHorizontalIcon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
-import { Fragment, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import { Fragment, createContext, useContext, useEffect, useRef, useState } from "react"
 
+import { startProgress } from "@/components/app/nav-progress"
+import { usePhone } from "@/components/app/phone"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +22,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
 
 type Common = { label: string; disabled?: boolean; testId?: string }
 
@@ -34,7 +39,12 @@ export type RowAction = CommandAction | ChoiceAction
 const PANEL = "w-40 rounded-md p-1"
 const ITEM = "rounded-sm py-1 font-normal"
 
-/** The "..." at the end of a row, holding everything that can be done with it. */
+/** Set by the table around each row: where the row's "..." menu leaves what a click on the row should do. */
+export const RowOpen = createContext<((open: (() => void) | null) => void) | null>(null)
+/** Actions that only open the record. Anything that changes something is never run by a click on the row. */
+const OPENS = new Set(["View", "Edit"])
+
+/** The "..." at the end of a row, holding everything that can be done with it: a small menu, or a sheet from the bottom on a phone. */
 export function DataTableRowActions({ label, actions, testId }: { label: string; actions: (RowAction | false | null | undefined)[]; testId?: string }) {
   const [asking, setAsking] = useState<CommandAction | null>(null)
   const [open, setOpen] = useState(false)
@@ -45,22 +55,36 @@ export function DataTableRowActions({ label, actions, testId }: { label: string;
     pending.current = run ?? null
     setOpen(false)
   }
+  const router = useRouter()
+  const phone = usePhone()
+  const setRowOpen = useContext(RowOpen)
+  const opener = actions.find((a): a is CommandAction => Boolean(a && !a.options && !a.disabled && !a.destructive && !a.confirm && OPENS.has(a.label)))
+  useEffect(() => {
+    setRowOpen?.(opener ? () => {
+          if (!opener.href) return opener.onClick?.()
+          startProgress()
+          router.push(opener.href)
+        } : null)
+  })
+  const runPending = () => {
+    const run = pending.current
+    pending.current = null
+    run?.()
+  }
   const items = actions.filter((a): a is RowAction => Boolean(a))
   if (items.length === 0) return null
   const ordered = [...items.filter((a) => !a.destructive), ...items.filter((a) => a.destructive)]
   return (
-    <div className="flex justify-end">
+    <div className="flex justify-end" data-row-opens={opener ? "" : undefined}>
+      {phone ? (
+        <ActionSheet label={label} testId={testId} open={open} onOpenChange={setOpen} onClosed={runPending} actions={ordered} onPick={(a) => pick(a.href ? () => { a.onClick?.(); startProgress(); router.push(a.href!) } : a.confirm ? () => setAsking(a) : a.onClick)} onChoose={(a, v) => pick(() => a.onSelect(v))} />
+      ) : (
       <DropdownMenu
         open={open}
         onOpenChange={setOpen}
-        onOpenChangeComplete={(isOpen) => {
-          if (isOpen || !pending.current) return
-          const run = pending.current
-          pending.current = null
-          run()
-        }}
+        onOpenChangeComplete={(isOpen) => { if (!isOpen) runPending() }}
       >
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="size-8 rounded-md data-popup-open:bg-muted" aria-label={label} data-testid={testId} />}>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="data-popup-open:bg-muted" aria-label={label} data-testid={testId} />}>
           <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className={PANEL}>
@@ -97,6 +121,7 @@ export function DataTableRowActions({ label, actions, testId }: { label: string;
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      )}
       <AlertDialog open={asking !== null} onOpenChange={(open) => { if (!open) setAsking(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -118,6 +143,62 @@ export function DataTableRowActions({ label, actions, testId }: { label: string;
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  )
+}
+
+const SHEET_ROW = "flex min-h-13 w-full items-center gap-3 px-6 text-left text-base font-medium outline-none active:bg-muted focus-visible:bg-muted disabled:opacity-50"
+
+function ActionSheet({
+  label,
+  testId,
+  open,
+  onOpenChange,
+  onClosed,
+  actions,
+  onPick,
+  onChoose,
+}: {
+  label: string
+  testId?: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onClosed: () => void
+  actions: RowAction[]
+  onPick: (a: CommandAction) => void
+  onChoose: (a: ChoiceAction, value: string) => void
+}) {
+  return (
+    <>
+      <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={label} aria-haspopup="dialog" data-testid={testId} onClick={() => onOpenChange(true)}>
+        <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-5" />
+      </Button>
+      <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(isOpen) => { if (!isOpen) onClosed() }}>
+        <SheetContent side="bottom" showCloseButton={false} className="gap-0">
+          <SheetHeader className="pb-2">
+            <SheetTitle>{label.replace(/^(More )?actions for (the )?/i, "").replace(/^./, (c) => c.toUpperCase())}</SheetTitle>
+          </SheetHeader>
+          <div className="overflow-y-auto pb-2">
+            {actions.map((a) =>
+              a.options ? (
+                <div key={a.label} role="radiogroup" aria-label={a.label} className="border-y py-1">
+                  <p className="px-6 pt-2 pb-1 text-xs font-medium text-muted-foreground">{a.label}</p>
+                  {a.options.map((o) => (
+                    <button key={o.value} type="button" role="radio" aria-checked={o.value === a.value} disabled={a.disabled} className={SHEET_ROW} onClick={() => (o.value === a.value ? onOpenChange(false) : onChoose(a, o.value))}>
+                      <span className="flex-1">{o.label}</span>
+                      {o.value === a.value ? <HugeiconsIcon icon={Tick02Icon} strokeWidth={2.5} className="size-5 text-primary" /> : null}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <button key={a.label} type="button" disabled={a.disabled} data-testid={a.testId} className={cn(SHEET_ROW, a.destructive && "text-destructive")} onClick={() => onPick(a)}>
+                  {a.label}
+                </button>
+              ),
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   )
 }
 

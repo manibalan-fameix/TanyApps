@@ -127,7 +127,7 @@ export function NewZoneButton() {
           <SheetTitle>New delivery zone</SheetTitle>
           <SheetDescription>Pincodes you deliver to, with their own charge and minimum.</SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-4"><ZoneForm zone={null} onDone={() => setOpen(false)} /></div>
+        <div className="px-6 pb-6"><ZoneForm zone={null} onDone={() => setOpen(false)} /></div>
       </SheetContent>
     </Sheet>
   )
@@ -148,7 +148,7 @@ export function ZonesGrid({ rows, owner }: { rows: ZoneRow[]; owner: boolean }) 
         field: "status",
         headerName: "Status",
         width: 130,
-        cellRenderer: ({ data }: CustomCellRendererProps<ZoneRow>) => (data ? <Badge variant={data.status === "active" ? "default" : "secondary"} className="capitalize">{data.status}</Badge> : null),
+        cellRenderer: ({ data }: CustomCellRendererProps<ZoneRow>) => (data ? <Badge variant={data.status === "active" ? "live" : "secondary"} className="capitalize">{data.status}</Badge> : null),
         ...(optionsFilter({ options: ["active", "paused"] }) as Partial<ColDef<ZoneRow>>),
       },
       ...(owner
@@ -188,7 +188,7 @@ export function ZonesGrid({ rows, owner }: { rows: ZoneRow[]; owner: boolean }) 
             <SheetTitle>Edit zone</SheetTitle>
             <SheetDescription>{editing?.name}</SheetDescription>
           </SheetHeader>
-          {editing ? <div className="px-4 pb-4"><ZoneForm key={editing.id} zone={editing} onDone={() => setEditId(null)} /></div> : null}
+          {editing ? <div className="px-6 pb-6"><ZoneForm key={editing.id} zone={editing} onDone={() => setEditId(null)} /></div> : null}
         </SheetContent>
       </Sheet>
     </>
@@ -214,7 +214,7 @@ export function NewPartnerButton() {
           <SheetTitle>New delivery partner</SheetTitle>
           <SheetDescription>A rider you can give delivery orders to. They sign in with a PIN.</SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-4">
+        <div className="px-6 pb-6">
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="dp-name">Name</FieldLabel>
@@ -277,13 +277,13 @@ export function PartnersGrid({ rows, owner }: { rows: PartnerRow[]; owner: boole
           ) : null,
       },
       { field: "vehicle", headerName: "Vehicle", width: 130, valueFormatter: (p: ValueFormatterParams) => p.value || "—" },
-      { field: "current", headerName: "Delivering", width: 140, cellRenderer: ({ data }: CustomCellRendererProps<PartnerRow>) => (data?.current ? <Badge>{data.current}</Badge> : <span className="text-muted-foreground">Free</span>) },
+      { field: "current", headerName: "Delivering", width: 140, cellRenderer: ({ data }: CustomCellRendererProps<PartnerRow>) => (data?.current ? <Badge variant="live">{data.current}</Badge> : <span className="text-muted-foreground">Free</span>) },
       { field: "hasPin", headerName: "PIN", width: 100, cellRenderer: ({ data }: CustomCellRendererProps<PartnerRow>) => (data ? <span className={data.hasPin ? "" : "text-muted-foreground"}>{data.hasPin ? "Set" : "Not set"}</span> : null) },
       {
         field: "status",
         headerName: "Status",
         width: 125,
-        cellRenderer: ({ data }: CustomCellRendererProps<PartnerRow>) => (data ? <Badge variant={data.status === "active" ? "default" : "secondary"} className="capitalize">{data.status}</Badge> : null),
+        cellRenderer: ({ data }: CustomCellRendererProps<PartnerRow>) => (data ? <Badge variant={data.status === "active" ? "live" : "secondary"} className="capitalize">{data.status}</Badge> : null),
         ...(optionsFilter({ options: ["active", "paused"] }) as Partial<ColDef<PartnerRow>>),
       },
       actionsCol<PartnerRow>(
@@ -320,14 +320,14 @@ export function PartnersGrid({ rows, owner }: { rows: PartnerRow[]; owner: boole
 
 export type PaymentRow = { id: string; code: string; customer: string; phone: string; method: string; online: boolean; total: number; status: "paid" | "pending" | "cancelled" | "refunded"; placedAt: string; paidAt: string | null }
 
-export function PaymentsGrid({ rows, visits = false }: { rows: PaymentRow[]; visits?: boolean }) {
+export function PaymentsGrid({ rows, visits = false, people = "Guests" }: { rows: PaymentRow[]; visits?: boolean; people?: "Guests" | "Customers" }) {
   const ctx = useRunner()
   const columns = useMemo<ColDef<PaymentRow>[]>(
     () => [
       { field: "code", headerName: visits ? "Booking" : "Order", width: 130, cellClass: "font-mono font-semibold" },
       {
         field: "customer",
-        headerName: visits ? "Customer" : "Guest",
+        headerName: people.slice(0, -1),
         minWidth: 220,
         flex: 1,
         cellRenderer: ({ data }: CustomCellRendererProps<PaymentRow>) =>
@@ -345,7 +345,7 @@ export function PaymentsGrid({ rows, visits = false }: { rows: PaymentRow[]; vis
         headerName: "Status",
         width: 130,
         cellRenderer: ({ data }: CustomCellRendererProps<PaymentRow>) =>
-          data ? <Badge variant={data.status === "paid" ? "default" : data.status === "cancelled" ? "destructive" : "secondary"} className="capitalize">{data.status}</Badge> : null,
+          data ? <Badge variant={data.status === "paid" ? "live" : data.status === "cancelled" ? "destructive" : "secondary"} className="capitalize">{data.status}</Badge> : null,
         ...(optionsFilter({ options: ["paid", "pending", "cancelled", "refunded"] }) as Partial<ColDef<PaymentRow>>),
       },
       { field: "placedAt", headerName: "Placed", width: 170, valueFormatter: (p: ValueFormatterParams) => dateTimeFmt.format(new Date(p.value)) },
@@ -361,7 +361,7 @@ export function PaymentsGrid({ rows, visits = false }: { rows: PaymentRow[]; vis
         150,
       ),
     ],
-    [visits],
+    [visits, people],
   )
   return (
     <DataGrid<PaymentRow>

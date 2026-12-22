@@ -2,8 +2,9 @@
 
 import Link from "next/link"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 
+import { IconTile } from "@/components/admin/side-panel"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -12,13 +13,14 @@ export type StatCardProps = {
   icon: IconSvgElement
   label: string
   value: string
-  /** Short pill at the bottom right, e.g. "1 draft". */
+  /** Short tag beside the value, e.g. "1 draft". */
   pill?: string
   /** 0-100. Shows a slim bar under the value. */
   progress?: number
   href?: string
 }
 
+/** One number in a compact tile: icon, label and value on one line, or stacked on a phone, where two tiles share the width. The whole tile opens `href`. */
 export function StatCard({
   icon,
   label,
@@ -28,41 +30,32 @@ export function StatCard({
   href,
 }: StatCardProps) {
   return (
-    <Card className="relative gap-0 p-5">
-      <div className="flex items-start justify-between">
-        <span className="flex size-14 items-center justify-center rounded-full bg-primary/10">
-          <span className="flex size-10 items-center justify-center rounded-full bg-primary/15 text-primary">
-            <HugeiconsIcon icon={icon} strokeWidth={2} className="size-5" />
-          </span>
-        </span>
+    <Card className="relative justify-center gap-3 p-4 transition-colors has-[a:hover]:bg-muted/40 max-md:justify-start max-md:p-3.5">
+      <div className="flex items-center gap-3 max-md:flex-wrap max-md:gap-2.5">
+        <IconTile icon={icon} className="max-md:size-8" />
+        <div className="min-w-0 flex-1 max-md:order-3 max-md:basis-full">
+          <p className="truncate text-xs text-muted-foreground">{label}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <p className="type-section max-w-full truncate">{value}</p>
+            {pill ? <Badge variant="secondary">{pill}</Badge> : null}
+          </div>
+        </div>
         {href ? (
           <Link
             href={href}
             aria-label={`Open ${label}`}
-            className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="shrink-0 text-muted-foreground outline-none max-md:order-2 max-md:ml-auto after:absolute after:inset-0 after:rounded-(--card-radius) focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             <HugeiconsIcon
-              icon={ArrowUpRight01Icon}
+              icon={ArrowRight01Icon}
               strokeWidth={2}
               className="size-4"
             />
           </Link>
         ) : null}
       </div>
-      <p className="mt-5 text-sm text-muted-foreground">{label}</p>
-      <div className="mt-1 flex items-end justify-between gap-2">
-        <p className="type-section">{value}</p>
-        {pill ? (
-          <Badge
-            variant="secondary"
-            className="mb-1 rounded-full bg-primary/10 text-primary"
-          >
-            {pill}
-          </Badge>
-        ) : null}
-      </div>
       {progress != null ? (
-        <Progress value={Math.min(100, progress)} className="mt-3" />
+        <Progress value={Math.min(100, progress)} />
       ) : null}
     </Card>
   )

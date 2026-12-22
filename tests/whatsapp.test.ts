@@ -2,12 +2,12 @@
 import { createHmac } from "node:crypto"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { isPilotBusiness, metaAppConfig, whatsappSendingEnabled } from "../lib/whatsapp/config"
+import { canUseWhatsApp, metaAppConfig, webhookOverride, whatsappSendingEnabled } from "../lib/whatsapp/config"
 import { classifySend } from "../lib/whatsapp/meta"
 import { verifyMetaSignature } from "../lib/whatsapp/signature"
 import { messageView } from "../lib/whatsapp/status-view"
 import { templateStatusFromMeta } from "../lib/whatsapp/templates"
-import { TEMPLATES, UPDATE_KEYS, isStopMessage, templateParameters, updateForChange, updateStillTrue } from "../lib/whatsapp/updates"
+import { type MessageKind, isStopMessage, messageKind, templateFor, templateParameters, updateForChange, updateStillTrue, updatesFor } from "../lib/whatsapp/updates"
 
 afterEach(() => vi.unstubAllEnvs())
 
@@ -39,8 +39,8 @@ describe("which order changes send an update", () => {
 
 describe("templates", () => {
   it("number their variables in order, never start or end with one, and give an example for each", () => {
-    for (const key of UPDATE_KEYS) {
-      const { body, examples, name } = TEMPLATES[key]
+    for (const kind of ["order", "visit", "online"] as MessageKind[]) for (const key of updatesFor(kind)) {
+      const { body, examples, name } = templateFor(kind, key)
       const used = [...body.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]))
       expect(used, key).toEqual(used.map((_, i) => i + 1))
       expect(examples, key).toHaveLength(used.length)
@@ -49,6 +49,16 @@ describe("templates", () => {
       expect(body, key).toContain("STOP")
       expect(name, key).toMatch(/^[a-z_]+$/)
     }
+  })
+  it("speak of a booking for professionals, and never offer an update that cannot happen", () => {
+    expect([messageKind("retail", null), messageKind("restaurants"), messageKind("experts", "pet_care"), messageKind("experts", "influencer")]).toEqual(["order", "order", "visit", "online"])
+    expect(updatesFor("order")).toHaveLength(5)
+    expect(updatesFor("visit")).toEqual(["confirmed", "out_for_delivery", "completed", "cancelled"])
+    expect(updatesFor("online")).toEqual(["confirmed", "completed", "cancelled"])
+    for (const kind of ["visit", "online"] as MessageKind[]) for (const key of updatesFor(kind)) expect(templateFor(kind, key).body).not.toMatch(/order/i)
+    const at = new Date("2026-12-20T05:00:00Z")
+    expect(templateParameters("confirmed", { customerName: "Priya", code: "X", total: 699 }, "Pets", at)[3]).toMatch(/Sun.*20 Dec.*10:30/)
+    expect(templateParameters("confirmed", { customerName: "Priya", code: "X", total: 4999 }, "Creates")[3]).toBe("4,999")
   })
   it("cleans values Meta would refuse", () => {
     const [name, code, shop, total] = templateParameters("confirmed", { customerName: " Priya\n\t  K ", code: "7KQ2MD", total: 125000 }, "")
@@ -96,7 +106,7 @@ describe("what the business is told", () => {
     expect(messageView({ ...base, status: "unknown" }).reason).toMatch(/may already have been sent/i)
   })
   it("explains the billing failure", () => {
-    expect(messageView({ ...base, status: "failed", errorCode: 131042 }).reason).toMatch(/billing or tax/i)
+    expect(messageView({ ...base, status: "failed", errorCode: 131042 }).reason).toMatch(/payment or tax/i)
   })
 })
 
@@ -105,7 +115,11 @@ describe("settings are off unless set", () => {
     vi.stubEnv("WHATSAPP_SENDING_ENABLED", "1")
     expect(whatsappSendingEnabled()).toBe(false)
     vi.stubEnv("WHATSAPP_PILOT_DEALER_IDS", "")
-    expect(isPilotBusiness("11111111-1111-4111-8111-111111111111")).toBe(false)
+    expect(canUseWhatsApp("11111111-1111-4111-8111-111111111111")).toBe(false)
+    vi.stubEnv("WHATSAPP_PILOT_DEALER_IDS", "22222222-2222-4222-8222-222222222222")
+    expect(canUseWhatsApp("11111111-1111-4111-8111-111111111111")).toBe(false)
+    vi.stubEnv("WHATSAPP_PILOT_DEALER_IDS", "all")
+    expect(canUseWhatsApp("11111111-1111-4111-8111-111111111111")).toBe(true)
     vi.stubEnv("META_APP_ID", "123456")
     vi.stubEnv("META_EMBEDDED_SIGNUP_CONFIG_ID", "654321")
     vi.stubEnv("META_APP_SECRET", "")
@@ -142,5 +156,14 @@ describe("webhook route", () => {
     expect((await POST(new Request(url, { method: "POST", body: "{}" }))).status).toBe(503)
     vi.stubEnv("META_APP_SECRET", "s")
     expect((await POST(new Request(url, { method: "POST", body: "{}", headers: { "x-hub-signature-256": `sha256=${"0".repeat(64)}` } }))).status).toBe(401)
+  })
+  it("gives Meta Tany's own webhook address only where Meta can reach it", () => {
+    vi.stubEnv("META_WEBHOOK_VERIFY_TOKEN", "a-long-random-string")
+    vi.stubEnv("ROOT_DOMAIN", "localhost:3000")
+    expect(webhookOverride()).toBeNull()
+    vi.stubEnv("ROOT_DOMAIN", "example.com")
+    expect(webhookOverride()).toEqual({ url: "https://app.example.com/api/webhooks/whatsapp", verifyToken: "a-long-random-string" })
+    vi.stubEnv("META_WEBHOOK_VERIFY_TOKEN", "")
+    expect(webhookOverride()).toBeNull()
   })
 })

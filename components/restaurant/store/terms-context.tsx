@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react"
 
-import { Calendar03Icon, Restaurant01Icon } from "@hugeicons/core-free-icons"
+import { Calendar03Icon, Restaurant01Icon, SparklesIcon } from "@hugeicons/core-free-icons"
 
 import { type StoreTerms, storeTerms } from "@/lib/verticals/terms"
 
@@ -16,4 +16,7 @@ export function StoreTermsProvider({ value, children }: { value: StoreTerms; chi
 export const useStoreTerms = () => useContext(Ctx)
 
 /** Stands in for a missing photo. */
-export const useItemIcon = () => (useStoreTerms().visits ? Calendar03Icon : Restaurant01Icon)
+export function useItemIcon() {
+  const { visits, online } = useStoreTerms()
+  return online ? SparklesIcon : visits ? Calendar03Icon : Restaurant01Icon
+}

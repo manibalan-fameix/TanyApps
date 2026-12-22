@@ -4,7 +4,7 @@
  * imported from the server, the browser and the proxy.
  */
 
-export const EXPERT_TYPE_KEYS = ["pet_care", "beauty", "mehandi", "plumbing", "electrical", "appliance", "cleaning", "fitness", "tutor", "photography", "expert"] as const
+export const EXPERT_TYPE_KEYS = ["pet_care", "beauty", "mehandi", "plumbing", "electrical", "appliance", "cleaning", "fitness", "tutor", "photography", "influencer", "expert"] as const
 export type ExpertTypeKey = (typeof EXPERT_TYPE_KEYS)[number]
 
 export const DEFAULT_EXPERT_TYPE: ExpertTypeKey = "expert"
@@ -22,6 +22,11 @@ export type ExpertType = {
   searchHint: string
   /** What a customer should mention when booking, shown in the note box. */
   noteHint: string
+  /**
+   * The work is done online, not at the customer's place: no address, no time slot, no calendar. The customer sends a brief with the
+   * booking and the professional accepts or declines it.
+   */
+  online?: true
 }
 
 export const EXPERT_TYPES: Record<ExpertTypeKey, ExpertType> = {
@@ -134,6 +139,18 @@ export const EXPERT_TYPES: Record<ExpertTypeKey, ExpertType> = {
     previewItems: [{ name: "Baby photo shoot", price: "₹4,999" }, { name: "Event coverage", price: "₹9,999" }, { name: "Portrait session", price: "₹2,499" }],
     searchHint: "Search baby shoot, wedding...",
     noteHint: "The occasion, the number of people, and the style you like",
+  },
+  influencer: {
+    key: "influencer",
+    label: "Influencer & content creator",
+    examples: "Instagram, YouTube, reels, brand promotions",
+    namePlaceholder: "Priya Creates",
+    starterCategories: ["Instagram Reels", "Stories & Posts", "YouTube", "UGC Videos", "Packages"],
+    units: ["1 reel", "2 reels", "Reel + story", "1 story", "3 stories"],
+    previewItems: [{ name: "Instagram reel", price: "₹5,000" }, { name: "Story with your link", price: "₹1,500" }, { name: "YouTube video mention", price: "₹8,000" }],
+    searchHint: "Search reel, story, YouTube...",
+    noteHint: "Your brand, the product link, what to promote, and the date you need it",
+    online: true,
   },
   expert: {
     key: "expert",

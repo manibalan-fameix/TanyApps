@@ -5,9 +5,11 @@
  */
 import { type SQL, and, asc, eq, inArray, lt, lte, min, or } from "drizzle-orm"
 
+import { effectivePlanKey } from "../billing/state"
 import { unscopedDb } from "../db/client"
-import { dealers, notifications, whatsappAccounts } from "../db/schema"
+import { dealers, notifications, whatsappAccounts, whatsappChatMessages, whatsappConversations } from "../db/schema"
 import { scopedDb } from "../db/scoped"
+import { getPlan } from "../plans"
 
 export async function dealerIdForPhoneNumber(phoneNumberId: string): Promise<string | null> {
   const [row] = await unscopedDb.select({ dealerId: whatsappAccounts.dealerId }).from(whatsappAccounts).where(eq(whatsappAccounts.phoneNumberId, phoneNumberId)).limit(1)
@@ -23,19 +25,25 @@ export async function dealerIdsForWaba(wabaId: string): Promise<string[]> {
   return rows.map((r) => r.dealerId)
 }
 
-export async function businessContact(dealerId: string): Promise<{ name: string; phone: string | null } | null> {
-  const [row] = await unscopedDb.select({ name: dealers.displayName, phone: dealers.phone }).from(dealers).where(eq(dealers.id, dealerId)).limit(1)
+export async function businessContact(dealerId: string): Promise<{ name: string; phone: string | null; industry: string; businessType: string | null } | null> {
+  const [row] = await unscopedDb.select({ name: dealers.displayName, phone: dealers.phone, industry: dealers.industry, businessType: dealers.businessType }).from(dealers).where(eq(dealers.id, dealerId)).limit(1)
   return row ?? null
+}
+
+/** Automatic updates come with Growth and above. Read on each use, so an upgrade starts them and a downgrade stops them at once. */
+export async function planHasWhatsApp(dealerId: string): Promise<boolean> {
+  const [row] = await unscopedDb.select({ slug: dealers.slug, plan: dealers.plan, nextPlan: dealers.nextPlan, nextPlanStartsAt: dealers.nextPlanStartsAt }).from(dealers).where(eq(dealers.id, dealerId)).limit(1)
+  return row !== undefined && getPlan(effectivePlanKey(row)).whatsappUpdates
 }
 
 const whatsapp = eq(notifications.channel, "whatsapp")
 
-/** Businesses that can send and have a message due, longest waiting first, so one busy business cannot hold up the rest. */
+/** Connected businesses with a message due (an order update, or one of their own templates; the sender checks the rest), longest waiting first, so one busy business cannot hold up the rest. */
 export async function dealersWithDueMessages(now: Date, limit: number): Promise<string[]> {
   const rows = await unscopedDb
     .select({ dealerId: notifications.dealerId, oldest: min(notifications.nextAttemptAt) })
     .from(notifications)
-    .innerJoin(whatsappAccounts, and(eq(whatsappAccounts.dealerId, notifications.dealerId), eq(whatsappAccounts.status, "connected"), eq(whatsappAccounts.updatesEnabled, true)))
+    .innerJoin(whatsappAccounts, and(eq(whatsappAccounts.dealerId, notifications.dealerId), eq(whatsappAccounts.status, "connected")))
     .where(and(whatsapp, eq(notifications.status, "pending"), lte(notifications.nextAttemptAt, now)))
     .groupBy(notifications.dealerId)
     .orderBy(asc(min(notifications.nextAttemptAt)))
@@ -64,4 +72,23 @@ export async function tidyMessages(now: Date): Promise<void> {
     await db.notifications.update({ status: "skipped", error: "expired" }, mine(expired))
     await db.notifications.delete(mine(old))
   }
+}
+
+/** What the auto-reply bot says about the business itself: its public name, number, hours, address and storefront. */
+export async function botBusiness(dealerId: string) {
+  const [row] = await unscopedDb
+    .select({ name: dealers.displayName, slug: dealers.slug, phone: dealers.phone, industry: dealers.industry, businessType: dealers.businessType, hours: dealers.businessHours, profile: dealers.profile })
+    .from(dealers)
+    .where(eq(dealers.id, dealerId))
+    .limit(1)
+  return row ?? null
+}
+
+/** Businesses holding chat messages or conversations older than `cutoff`, for the daily tidy (lib/whatsapp/chats.ts). */
+export async function dealersWithOldChats(cutoff: Date, limit = 500): Promise<string[]> {
+  const [a, b] = await Promise.all([
+    unscopedDb.selectDistinct({ dealerId: whatsappChatMessages.dealerId }).from(whatsappChatMessages).where(lt(whatsappChatMessages.createdAt, cutoff)).limit(limit),
+    unscopedDb.selectDistinct({ dealerId: whatsappConversations.dealerId }).from(whatsappConversations).where(lt(whatsappConversations.lastMessageAt, cutoff)).limit(limit),
+  ])
+  return [...new Set([...a, ...b].map((r) => r.dealerId))]
 }

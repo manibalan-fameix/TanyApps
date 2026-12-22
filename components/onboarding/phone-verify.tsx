@@ -2,15 +2,10 @@
 
 import { CheckmarkCircle01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-  signOut,
-  type ConfirmationResult,
-} from "firebase/auth"
 import { useEffect, useRef, useState } from "react"
 
 import { verifyDealerPhone } from "@/app/(admin)/onboarding/actions"
+import { confirmOtp, sendNumberOtp } from "@/lib/auth/whatsapp-otp-actions"
 import type { IndustryKey } from "@/lib/verticals/keys"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -35,21 +30,14 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp"
-import {
-  type FirebaseWebConfig,
-  friendlyAuthError,
-  getFirebaseAuth,
-} from "@/lib/firebase/client"
 
 const RESEND_SECONDS = 30
 
 /**
- * The number buyers call, proved by a 6-digit code. The code goes through Firebase; the proof it returns is
+ * The number buyers call, proved by a 6-digit code. The code goes out on WhatsApp; the proof it earns is
  * checked on the server, which records the number. Nothing here is trusted on its own.
  */
 export function PhoneVerify({
-  config,
-  testPhones,
   phone,
   onPhone,
   verified,
@@ -59,8 +47,6 @@ export function PhoneVerify({
   notice,
   verify,
 }: {
-  config: FirebaseWebConfig | null
-  testPhones: string[]
   phone: string
   onPhone: (phone: string) => void
   /** The 10 digits already proved, or "". */
@@ -70,18 +56,17 @@ export function PhoneVerify({
   industry: IndustryKey
   notice?: string
   /** Checks the proof on the server. Defaults to onboarding's; Settings passes its own, for a business that already exists. */
-  verify?: (idToken: string) => Promise<{ ok: true; phone: string; notice?: string } | { ok: false; error: string }>
+  verify?: (proof: string) => Promise<{ ok: true; phone: string; notice?: string } | { ok: false; error: string }>
 }) {
   const [editing, setEditing] = useState(false)
-  const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(
-    null
-  )
+  // Set once a code is on its way: the signed challenge the server checks the typed code against.
+  const [challenge, setChallenge] = useState<string | null>(null)
+  const [local, setLocal] = useState(false)
   const [code, setCode] = useState("")
   const [cooldown, setCooldown] = useState(0)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(notice ?? null)
   const [problem, setProblem] = useState<string | null>(null)
-  const verifier = useRef<RecaptchaVerifier | null>(null)
   const running = useRef(false)
 
   useEffect(() => {
@@ -89,14 +74,6 @@ export function PhoneVerify({
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000)
     return () => clearTimeout(t)
   }, [cooldown])
-
-  // reCAPTCHA refuses to render twice into one element, so every attempt gets a fresh one.
-  const resetRecaptcha = () => {
-    verifier.current?.clear()
-    verifier.current = null
-    document.getElementById("phone-recaptcha")?.replaceChildren()
-  }
-  useEffect(() => resetRecaptcha, [])
 
   async function run(fn: () => Promise<void>) {
     if (running.current) return
@@ -106,7 +83,8 @@ export function PhoneVerify({
     try {
       await fn()
     } catch (e) {
-      setProblem(friendlyAuthError(e))
+      console.error(e)
+      setProblem("Something went wrong. Please try again.")
     } finally {
       running.current = false
       setBusy(false)
@@ -115,55 +93,41 @@ export function PhoneVerify({
 
   const sendCode = () =>
     run(async () => {
-      if (!config) throw new Error("not configured")
-      if (!/^[6-9][0-9]{9}$/.test(phone))
-        throw { code: "auth/invalid-phone-number" }
-      const auth = getFirebaseAuth(config)
-      auth.settings.appVerificationDisabledForTesting =
-        testPhones.includes(phone)
-      resetRecaptcha()
-      const host = document.createElement("div")
-      document.getElementById("phone-recaptcha")?.appendChild(host)
-      verifier.current = new RecaptchaVerifier(auth, host, {
-        size: "invisible",
-      })
-      try {
-        setConfirmation(
-          await signInWithPhoneNumber(auth, `+91${phone}`, verifier.current)
-        )
-      } catch (e) {
-        resetRecaptcha()
-        throw e
-      }
+      const sent = await sendNumberOtp(phone)
+      if (!sent.ok) return setProblem(sent.error)
+      setChallenge(sent.challenge)
+      setLocal(sent.local === true)
       setCode("")
       setCooldown(RESEND_SECONDS)
-      setMessage(`We sent a 6-digit code to +91 ${phone}.`)
     })
 
   const confirmCode = (value = code) =>
     run(async () => {
-      if (!confirmation || !config || value.length !== 6) return
-      const user = (await confirmation.confirm(value)).user
-      const idToken = await user.getIdToken()
-      const res = await (verify ? verify(idToken) : verifyDealerPhone(idToken, industry))
-      // This Firebase session only existed to prove the number; the app session is separate.
-      await signOut(getFirebaseAuth(config))
+      if (!challenge || value.length !== 6) return
+      const checked = await confirmOtp(challenge, value)
+      if (!checked.ok) {
+        setCode("")
+        return setProblem(checked.error)
+      }
+      const res = await (verify ? verify(checked.proof) : verifyDealerPhone(checked.proof, industry))
       if (!res.ok) {
         // The code was right but the number was refused: close the popup and show why under the phone field.
-        setConfirmation(null)
+        setChallenge(null)
         return setProblem(res.error)
       }
       onVerified(res.phone)
       setMessage(res.notice ?? null)
-      setConfirmation(null)
+      setChallenge(null)
       setEditing(false)
     })
 
   const isMobile = useIsMobile()
   const onOtpOpenChange = (open: boolean) => {
-    if (!open) setConfirmation(null)
+    if (!open) setChallenge(null)
   }
-  const otpDescription = `We sent a code to +91 ${phone}.`
+  const otpDescription = local
+    ? "Local test: WhatsApp is not set up here, so the code is in the server log."
+    : `We sent a code on WhatsApp to +91 ${phone}.`
   const otpBody = (
     <>
       <InputOTP
@@ -198,7 +162,7 @@ export function PhoneVerify({
         <button
           type="button"
           className="text-muted-foreground underline underline-offset-4"
-          onClick={() => setConfirmation(null)}
+          onClick={() => setChallenge(null)}
         >
           Change number
         </button>
@@ -226,7 +190,7 @@ export function PhoneVerify({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">+91 {phone}</p>
             <p className="text-xs text-muted-foreground">
-              Verified. Buyers will call this number.
+              Verified. Customers will call this number.
             </p>
             {message ? (
               <p className="text-xs text-muted-foreground">{message}</p>
@@ -252,8 +216,7 @@ export function PhoneVerify({
 
   return (
     <div className="flex flex-col gap-3">
-      <div id="phone-recaptcha" className="absolute" />
-      {!confirmation ? (
+      {!challenge ? (
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">+91</span>
           <Input
@@ -268,18 +231,21 @@ export function PhoneVerify({
           <Button
             type="button"
             variant="outline"
-            disabled={busy || phone.length !== 10 || !config}
+            disabled={busy || phone.length !== 10}
             onClick={sendCode}
           >
             {busy ? "Sending..." : "Send code"}
           </Button>
         </div>
       ) : null}
+      {!challenge && !verify ? (
+        <p className="text-xs text-muted-foreground">We use this number to send your code and account updates on WhatsApp.</p>
+      ) : null}
       {isMobile ? (
-        <Sheet open={!!confirmation} onOpenChange={onOtpOpenChange}>
+        <Sheet open={!!challenge} onOpenChange={onOtpOpenChange}>
           <SheetContent side="bottom" className="rounded-t-2xl pb-6">
             <SheetHeader>
-              <SheetTitle>Enter the 6-digit code</SheetTitle>
+              <SheetTitle>Enter the 6-digit WhatsApp code</SheetTitle>
               <SheetDescription>{otpDescription}</SheetDescription>
             </SheetHeader>
             <div className="flex w-full min-w-0 flex-col items-center gap-3 px-4">
@@ -288,10 +254,10 @@ export function PhoneVerify({
           </SheetContent>
         </Sheet>
       ) : (
-        <Dialog open={!!confirmation} onOpenChange={onOtpOpenChange}>
+        <Dialog open={!!challenge} onOpenChange={onOtpOpenChange}>
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>Enter the 6-digit code</DialogTitle>
+              <DialogTitle>Enter the 6-digit WhatsApp code</DialogTitle>
               <DialogDescription>{otpDescription}</DialogDescription>
             </DialogHeader>
             <div className="flex w-full min-w-0 flex-col items-center gap-3">
@@ -300,18 +266,13 @@ export function PhoneVerify({
           </DialogContent>
         </Dialog>
       )}
-      {message && !problem && !confirmation ? (
+      {message && !problem && !challenge ? (
         <p className="text-xs text-muted-foreground">{message}</p>
       ) : null}
-      {!config ? (
-        <p className="text-xs text-destructive">
-          Phone verification is not set up yet.
-        </p>
-      ) : null}
-      {(confirmation ? error : (problem ?? error)) ? (
+      {(challenge ? error : (problem ?? error)) ? (
         <Alert variant="destructive">
           <AlertDescription>
-            {confirmation ? error : (problem ?? error)}
+            {challenge ? error : (problem ?? error)}
           </AlertDescription>
         </Alert>
       ) : null}

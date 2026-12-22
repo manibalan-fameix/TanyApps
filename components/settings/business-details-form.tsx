@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import type { FirebaseWebConfig } from "@/lib/firebase/client"
 import { resizeToPng } from "@/lib/image/resize"
 import { toast } from "@/lib/toast"
 import type { IndustryKey } from "@/lib/verticals/keys"
@@ -38,15 +37,11 @@ export function BusinessDetailsForm({
   initial,
   industry,
   webAddress,
-  firebaseConfig,
-  testPhones,
   disabled,
 }: {
   initial: BusinessDetails
   industry: IndustryKey
   webAddress: string
-  firebaseConfig: FirebaseWebConfig | null
-  testPhones: string[]
   disabled: boolean
 }) {
   const router = useRouter()
@@ -87,8 +82,8 @@ export function BusinessDetailsForm({
   }
 
   return (
-    <FieldGroup className="max-w-xl">
-      <Field>
+    <FieldGroup className="grid form-grid">
+      <Field className="form-wide">
         <FieldLabel>Logo</FieldLabel>
         <div className="flex items-center gap-3">
           <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
@@ -154,7 +149,7 @@ export function BusinessDetailsForm({
         {disabled ? (
           <Input id="phone" value={phone} disabled />
         ) : (
-          <PhoneVerify config={firebaseConfig} testPhones={testPhones} phone={phone} onPhone={setPhone} verified={verified} onVerified={(p) => { setPhone(p); setVerified(p) }} industry={industry} verify={verifyBusinessPhone} />
+          <PhoneVerify phone={phone} onPhone={setPhone} verified={verified} onVerified={(p) => { setPhone(p); setVerified(p) }} industry={industry} verify={verifyBusinessPhone} />
         )}
         <FieldDescription>A new number is checked with a code, then saved with the button below.</FieldDescription>
       </Field>

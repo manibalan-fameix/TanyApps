@@ -1,6 +1,6 @@
 "use client"
 
-import { BarPlot, ChartCard, DonutPlot, TrendPlot, label } from "@/components/charts/charts"
+import { BarPlot, ChartCard, DonutPlot, TrendPlot, type Series, label } from "@/components/charts/charts"
 
 export type AnalyticsData = {
   days: number
@@ -55,5 +55,20 @@ export function AreaChart({ days, rows }: { days: number; rows: { pincode: strin
     <ChartCard hint={`Last ${days} days`} title="Top pincodes by orders">
       <BarPlot horizontal data={rows} category="pincode" series={ORDERS} />
     </ChartCard>
+  )
+}
+
+/** Every branch's sales, one colour each. */
+export function BranchSalesCharts({ days, daily, series, products }: { days: number; daily: Record<string, string | number>[]; series: Series[]; products: { name: string; revenue: number }[] }) {
+  const hint = `Last ${days} days`
+  return (
+    <div className="grid gap-4 lg:grid-cols-5">
+      <ChartCard className="lg:col-span-3" hint={hint} title="Revenue per day by branch">
+        <BarPlot money stacked data={daily} category="date" series={series} />
+      </ChartCard>
+      <ChartCard className="lg:col-span-2" hint={hint} title="Best sellers across branches">
+        <BarPlot horizontal money data={products} category="name" series={[{ key: "revenue", name: "Revenue (₹)" }]} />
+      </ChartCard>
+    </div>
   )
 }

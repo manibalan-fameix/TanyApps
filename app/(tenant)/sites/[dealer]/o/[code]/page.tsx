@@ -17,8 +17,8 @@ import { googleCalendarLink } from "@/lib/experts/calendar"
 import { customerEvent } from "@/lib/experts/events"
 import { dateLabel, timeLabel } from "@/lib/experts/slots"
 import { appointmentOf } from "@/lib/experts/store"
-import { STATUS_MESSAGE, type OrderStatus, VISIT_MESSAGE, gstIncluded, timelineFor, workKind } from "@/lib/restaurant/orders"
-import { type Fulfilment, FULFILMENT_LABEL } from "@/lib/restaurant/settings"
+import { DELIVERY_READY_MESSAGE, ONLINE_MESSAGE, STATUS_MESSAGE, type OrderStatus, VISIT_MESSAGE, gstIncluded, timelineFor, workKind } from "@/lib/restaurant/orders"
+import { type Fulfilment, FULFILMENT_LABEL, isBooking } from "@/lib/restaurant/settings"
 import { expireUnpaidOrders } from "@/lib/restaurant/payments"
 import { getPublicDealer } from "@/lib/tenant/dealer"
 import { cn } from "@/lib/utils"
@@ -49,6 +49,9 @@ const VISIT_HEADLINE: Record<OrderStatus, string> = {
   cancelled: "Booking cancelled",
 }
 
+/** A booking done online (an influencer): nobody travels, and the brief is read before it is accepted. */
+const ONLINE_HEADLINE: Record<OrderStatus, string> = { ...VISIT_HEADLINE, confirmed: "Booking accepted", preparing: "Work in progress", out_for_delivery: "Work in progress" }
+
 /** A shop packs an order where a restaurant cooks it. */
 const SHOP_PREPARING = { headline: "Packing your order", message: "We are packing your order." }
 
@@ -69,12 +72,21 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
   const rider = order.partnerId && status === "out_for_delivery" ? (await db.deliveryPartners.select(eq(deliveryPartners.id, order.partnerId), { limit: 1 }))[0] : null
   const terms = storeTerms(dealer.industry, dealer.businessType)
   const shop = dealer.industry === "retail"
-  const visits = fulfilment === "visit"
+  const online = fulfilment === "online"
+  const visits = isBooking(fulfilment)
   const work = workKind(dealer.industry)
-  const visit = visits ? await appointmentOf(dealer.id, order.id) : null
+  const visit = visits && !online ? await appointmentOf(dealer.id, order.id) : null
   const bookedEvent = visit && !["pending_payment", "completed", "cancelled"].includes(status) ? customerEvent(visit, order, { name: dealer.displayName, phone: dealer.phone }, tenantUrl(dealer.slug, `/o/${order.code}`)) : null
-  const headline = visits ? VISIT_HEADLINE[status] : status === "completed" && fulfilment !== "delivery" ? "Order completed" : shop && status === "preparing" ? SHOP_PREPARING.headline : STATUS_HEADLINE[status]
-  const message = visits ? VISIT_MESSAGE[status] : shop && status === "preparing" ? SHOP_PREPARING.message : STATUS_MESSAGE[status]
+  const headline = online ? ONLINE_HEADLINE[status] : visits ? VISIT_HEADLINE[status] :
+    status === "completed" && fulfilment !== "delivery"
+      ? "Order completed"
+      : shop && status === "preparing"
+        ? SHOP_PREPARING.headline
+        : status === "ready" && fulfilment === "delivery"
+          ? "Ready to go out"
+          : STATUS_HEADLINE[status]
+  const message = online ? ONLINE_MESSAGE[status] : visits ? VISIT_MESSAGE[status] :
+    shop && status === "preparing" ? SHOP_PREPARING.message : status === "ready" && fulfilment === "delivery" ? DELIVERY_READY_MESSAGE : STATUS_MESSAGE[status]
   const reviewed = status === "completed" ? (await db.reviews.count(eq(reviews.orderId, order.id))) > 0 : true
 
   const progress = (
@@ -142,12 +154,19 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
           {order.gst > 0 ? <div className="flex justify-between"><dt>{gstIncluded(order) ? "Includes GST" : "GST"}</dt><dd>{rupees(order.gst)}</dd></div> : null}
           {order.deliveryFee > 0 ? <div className="flex justify-between"><dt>{visits ? "Visit charge" : "Delivery"}</dt><dd>{rupees(order.deliveryFee)}</dd></div> : null}
           {order.tip > 0 ? <div className="flex justify-between"><dt>Delivery partner tip</dt><dd>{rupees(order.tip)}</dd></div> : null}
-          <div className="flex justify-between font-semibold"><dt>Total{order.paymentMethod === "online" ? (order.paymentStatus === "paid" ? " (paid online)" : order.paymentStatus === "refunded" ? " (refunded)" : " (to pay online)") : visits ? (order.paymentStatus === "paid" ? " (paid)" : ", pay after the service") : `, pay on ${fulfilment === "delivery" ? "delivery" : "pickup"}`}</dt><dd>{rupees(order.total)}</dd></div>
+          <div className="flex justify-between font-semibold"><dt>Total{order.paymentMethod === "online" ? (order.paymentStatus === "paid" ? " (paid online)" : order.paymentStatus === "refunded" ? " (refunded)" : " (to pay online)") : visits ? (order.paymentStatus === "paid" ? " (paid)" : online ? ", pay directly" : ", pay after the service") : `, pay on ${fulfilment === "delivery" ? "delivery" : "pickup"}`}</dt><dd>{rupees(order.total)}</dd></div>
         </dl>
         <p className="border-t p-3 text-xs text-muted-foreground">
           {FULFILMENT_LABEL[fulfilment]}{order.address ? ` · ${order.address}` : ""}{order.pincode ? ` · ${order.pincode}` : ""}
         </p>
       </section>
+
+      {online && order.note ? (
+        <section className="-mx-4 grid gap-1 border-b bg-card p-4 sm:mx-0 sm:rounded-3xl sm:border" aria-labelledby="brief-title">
+          <h2 id="brief-title" className="font-semibold">Your brief</h2>
+          <p className="text-sm break-words whitespace-pre-line text-muted-foreground">{order.note}</p>
+        </section>
+      ) : null}
 
       {status === "completed" && !reviewed ? <ReviewForm code={order.code} /> : null}
 
