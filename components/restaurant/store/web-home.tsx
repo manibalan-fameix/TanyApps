@@ -84,7 +84,7 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
       </>
     ),
     picks:
-      shown.length > 0 && gems.length > 0 ? terms.visits ? (
+      shown.length > 0 && gems.length > 0 ? terms.cards === "service" ? (
         <ServiceSection className="mt-10" title={layout.picks.title || t(picks.length ? terms.picksTitle : msg("Popular Now"))} dishes={gems} canOrder={canOrder} />
       ) : (
         <ScrollRow className="mt-10" title={layout.picks.title || t(picks.length ? terms.picksTitle : msg("Popular Now"))}>
@@ -96,7 +96,7 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
         </ScrollRow>
       ) : null,
     offers:
-      onOffer.length > 0 ? terms.visits ? (
+      onOffer.length > 0 ? terms.cards === "service" ? (
         <ServiceSection className="mt-10" title={layout.offers.title || t("Offers for You")} subtitle={layout.offers.subtitle || (couponHint ?? t("Fresh deals on {items} you will love", { items: t(terms.items) }))} dishes={onOffer} canOrder={canOrder} />
       ) : (
         <ScrollRow className="mt-10" title={layout.offers.title || t("Offers for You")} subtitle={layout.offers.subtitle || (couponHint ?? t("Fresh deals on {items} you will love", { items: t(terms.items) }))}>

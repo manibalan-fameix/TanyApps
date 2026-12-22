@@ -8,7 +8,7 @@ import { AddControl } from "@/components/restaurant/store/add-control"
 import { useItemIcon } from "@/components/restaurant/store/terms-context"
 import { durationLabel } from "@/lib/experts/settings"
 import { formatRupees } from "@/lib/restaurant/menu"
-import { type StoreDish, offerPercent } from "@/lib/restaurant/storefront"
+import { type StoreDish, offerPercent, struckPrice } from "@/lib/restaurant/storefront"
 import { cn } from "@/lib/utils"
 
 /** "sm" is the phone tile (about 112 px wide), "lg" the desktop one. The look is the same, only the sizes change. */
@@ -20,6 +20,7 @@ export function DishTile({ dish, canOrder, badge, size = "sm" }: { dish: StoreDi
   const itemIcon = useItemIcon()
   const lg = size === "lg"
   const off = offerPercent(dish)
+  const struck = struckPrice(dish)
   const from = dish.portions.length ? Math.min(...dish.portions.map((p) => p.price)) : dish.price
   const options = dish.portions.length > 1
   const portion = dish.portions[0]?.label ?? null
@@ -48,7 +49,7 @@ export function DishTile({ dish, canOrder, badge, size = "sm" }: { dish: StoreDi
       </div>
       <p className={cn("flex items-baseline gap-1.5", lg ? "mt-2.5" : "mt-1.5")}>
         <span className={cn("rounded-md bg-info font-bold text-background", lg ? "px-2 py-0.5 text-base leading-tight" : "px-1.5 py-0.5 text-sm leading-tight")}>{formatRupees(from)}</span>
-        {off !== null && dish.portions.length === 0 ? <span className={cn("text-muted-foreground line-through", lg ? "text-sm" : "text-xs")}>{formatRupees(dish.compareAt!)}</span> : null}
+        {struck !== null ? <span className={cn("text-muted-foreground line-through", lg ? "text-sm" : "text-xs")}>{formatRupees(struck)}</span> : null}
       </p>
       <DishTrigger id={dish.id} className={cn("mt-1 line-clamp-2 text-left leading-snug font-bold", lg ? "text-base" : "text-xs")}>
         {dish.name}

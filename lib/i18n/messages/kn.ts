@@ -8,6 +8,7 @@ const messages: Messages = {
   "Bill details": "ಬಿಲ್ ವಿವರಗಳು",
   "To pay": "ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ",
   "ADD": "ಸೇರಿಸಿ",
+  "Add": "ಸೇರಿಸಿ",
   "{n} option": "{n} ಆಯ್ಕೆ",
   "{n} options": "{n} ಆಯ್ಕೆಗಳು",
   "Decrease {name}": "{name} ಸಂಖ್ಯೆ ಕಡಿಮೆ ಮಾಡಿ",

@@ -15,8 +15,8 @@ import type { StoreDish } from "@/lib/restaurant/storefront"
  */
 export function DishListSection({ title, href, dishes, canOrder, compact = false }: { title: string; href?: string; total?: number; dishes: StoreDish[]; canOrder: boolean; compact?: boolean }) {
   const t = useT()
-  const { visits } = useStoreTerms()
-  if (visits) return <ServiceSection layout={compact ? "compact" : "grid"} title={title} href={href} dishes={dishes} canOrder={canOrder} />
+  const { cards } = useStoreTerms()
+  if (cards === "service") return <ServiceSection layout={compact ? "compact" : "grid"} title={title} href={href} dishes={dishes} canOrder={canOrder} />
   return (
     <section className="mt-6">
       <div className="flex items-end justify-between gap-3 px-4">

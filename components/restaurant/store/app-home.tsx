@@ -537,8 +537,8 @@ function Row({
   canOrder: boolean
   badge?: boolean
 }) {
-  const { visits } = useStoreTerms()
-  if (visits) return <ServiceSection layout="row" title={title} subtitle={subtitle} dishes={dishes} canOrder={canOrder} />
+  const { cards } = useStoreTerms()
+  if (cards === "service") return <ServiceSection layout="row" title={title} subtitle={subtitle} dishes={dishes} canOrder={canOrder} />
   return (
     <section className={cn(title ? "mt-6" : "mt-3")}>
       {title ? (

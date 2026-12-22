@@ -49,6 +49,16 @@ export function offerPercent(d: Pick<StoreDish, "price" | "compareAt">): number 
   return Math.round(((d.compareAt - d.price) / d.compareAt) * 100)
 }
 
+/**
+ * The original price to show struck out beside the price, or null. It is kept once per item, so an item with sizes shows it
+ * only when its lowest size costs the item's price (sizes at different prices would make it wrong for some of them).
+ */
+export function struckPrice(d: Pick<StoreDish, "price" | "compareAt" | "portions">): number | null {
+  if (offerPercent(d) === null) return null
+  const from = d.portions.length ? Math.min(...d.portions.map((p) => p.price)) : d.price
+  return from === d.price ? d.compareAt : null
+}
+
 export const isOnOffer = (d: Pick<StoreDish, "price" | "compareAt">) => offerPercent(d) !== null
 
 export type DishFilterKey = "inStock" | "veg" | "nonVeg" | "bestseller" | "offer" | "portions"

@@ -34,6 +34,9 @@ export type StoreTerms = {
   online: boolean
   /** A clothing shop: products have a fashion page with colours, size chart and specifications, and open as a full page. */
   fashion: boolean
+  /** How the shop shows its items: "service" is the large card (name and rating, a big photo, price and a pill), used by
+   *  professionals and clothing shops; "tile" is the small photo tile with ADD over it, used by restaurants and other shops. */
+  cards: "service" | "tile"
   /** What the monthly subscription is called: a restaurant does not sell groceries. */
   monthlyTitle: string
   /** Sample name and description for the add form. */
@@ -74,6 +77,7 @@ const RESTAURANT_TERMS: StoreTerms = {
   visits: false,
   online: false,
   fashion: false,
+  cards: "tile",
   monthlyTitle: "Monthly orders",
   itemPlaceholder: "Chicken Biryani",
   descriptionPlaceholder: "Slow-cooked with freshly ground spices.",
@@ -97,6 +101,7 @@ export function storeTerms(industry: IndustryKey | string | null | undefined, bu
       visits: true,
       online: e.online === true,
       fashion: false,
+      cards: "service",
       monthlyTitle: "Monthly visits",
       itemPlaceholder: e.previewItems[0]?.name ?? "Service name",
       descriptionPlaceholder: e.online ? "30-second reel with your product." : "What is included, what you bring, and what the customer should keep ready.",
@@ -119,6 +124,7 @@ export function storeTerms(industry: IndustryKey | string | null | undefined, bu
     visits: false,
     online: false,
     fashion: t.key === "textile",
+    cards: t.key === "textile" ? "service" : "tile",
     monthlyTitle: "Monthly groceries",
     itemPlaceholder: t.previewItems[0]?.name ?? "Product name",
     descriptionPlaceholder: "Brand, size, material or anything a customer should know.",
