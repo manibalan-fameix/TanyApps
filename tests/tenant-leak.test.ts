@@ -83,6 +83,8 @@ const UPDATE_PAYLOAD: Record<string, object> = {
   orderReturnLines: { qty: 1 },
   expertSettings: { busyError: "x" },
   appointments: { note: "x" },
+  shippingAccounts: { pickupLocation: "x" },
+  shipments: { status: "x" },
   returnMessages: { body: "x" },
   returnMedia: { storageKey: "k" },
   monthlyPlans: { note: "x" },

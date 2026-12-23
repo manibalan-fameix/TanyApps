@@ -7,6 +7,9 @@ import { z } from "zod"
 import { ActionButton } from "@/components/restaurant/action-button"
 import { AssignPartner } from "@/components/restaurant/assign-partner"
 import { SendWithRapido } from "@/components/restaurant/send-with-rapido"
+import { ShipmentBox, ShipWithShiprocket } from "@/components/restaurant/ship-with-shiprocket"
+import { getShippingAccount, shipmentsOf } from "@/lib/shipping/store"
+import { readServiceArea } from "@/lib/restaurant/service-area"
 import { BillDetails, BillRow, BillTotal } from "@/components/restaurant/bill-details"
 import { PopupFooter } from "@/components/restaurant/popup"
 import { StepLine, stepIcon } from "@/components/restaurant/store/order-sheet"
@@ -66,6 +69,9 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
   const next = nextStatuses(status, fulfilment)
   const cashDue = o.paymentMethod === "cod" && o.paymentStatus !== "paid"
   const held = await heldReasons(dealer.id, o)
+  // A courier box shows once the shop has connected Shiprocket (Settings → Shipping), or when an order was already shipped.
+  const [courier, parcels] = fulfilment === "delivery" ? await Promise.all([getShippingAccount(dealer.id), shipmentsOf(dealer.id, o.id)]) : [null, []]
+  const parcel = parcels.find((p) => p.stage !== "cancelled") ?? null
   const waText = encodeURIComponent(`Hi ${o.customerName}, this is ${dealer.displayName} about your ${noun} ${o.code}${visit ? ` on ${visitLabel(visit.startsAt, visit.endsAt)}` : ""}.`)
   return (
     <div className="grid gap-4">
@@ -99,7 +105,24 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
             <AssignPartner orderId={o.id} current={o.partnerId} disabled={closed} partners={[...partners, ...(rider && !partners.some((p) => p.id === rider.id) ? [rider] : [])].map((p) => ({ id: p.id, label: `${p.name} (${p.code})` }))} />
           )}
           {rider ? <p className="text-muted-foreground">{rider.name} · <a className="underline" href={`tel:${rider.phone}`}>{rider.phone}</a>{rider.vehicleNumber ? ` · ${rider.vehicleNumber}` : ""}</p> : null}
-          {!closed ? <SendWithRapido pin={o.latitude !== null && o.longitude !== null ? { lat: o.latitude, lng: o.longitude } : null} phone={o.customerPhone} address={[o.address, o.pincode].filter(Boolean).join(", ")} /> : null}
+          {parcel ? (
+            <div className="grid gap-2 border-t pt-2">
+              <p className="font-medium">Courier</p>
+              <ShipmentBox orderId={o.id} shipment={{ awb: parcel.awb, courierName: parcel.courierName, labelUrl: parcel.labelUrl, status: parcel.status, stage: parcel.stage, events: parcel.events }} />
+            </div>
+          ) : courier && !closed ? (
+            <div className="grid gap-2 border-t pt-2">
+              <p className="font-medium">Courier</p>
+              {courier.status === "failed" ? (
+                <p className="text-destructive">Shiprocket stopped accepting your API user. Enter it again in Settings → Shipping.</p>
+              ) : !courier.pickupLocation ? (
+                <p className="text-muted-foreground">Choose your pickup address in Settings → Shipping to book couriers.</p>
+              ) : (
+                <ShipWithShiprocket orderId={o.id} cod={o.paymentMethod === "cod" && o.paymentStatus !== "paid"} total={o.total} quickPossible={readServiceArea(dealer.serviceArea) !== null && o.latitude !== null && o.longitude !== null} />
+              )}
+            </div>
+          ) : null}
+          {!closed && !parcel ? <SendWithRapido pin={o.latitude !== null && o.longitude !== null ? { lat: o.latitude, lng: o.longitude } : null} phone={o.customerPhone} address={[o.address, o.pincode].filter(Boolean).join(", ")} /> : null}
         </div>
       ) : null}
       <div className="text-sm">

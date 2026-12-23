@@ -193,11 +193,12 @@ export const navRestaurant: NavMainItem[] = navRestaurantGroups.flatMap((g) => g
  * Pages for retail shops: the restaurant sections with shop wording, and no table bookings. Derived, so a page added to the
  * ordering admin shows up for both products.
  */
-/** TanyRetail only: connecting the shop's ERP or billing software, listed right after Ordering. */
+/** TanyRetail only: connecting the shop's ERP or billing software and its courier account, listed right after Ordering. */
 const withErp = (items: NonNullable<NavMainItem["items"]>) => {
   const at = items.findIndex((s) => s.url === "/settings/ordering")
   const erp = { title: "ERP & billing", url: "/settings/erp" }
-  return at < 0 ? [...items, erp] : [...items.slice(0, at + 1), erp, ...items.slice(at + 1)]
+  const shipping = { title: "Shipping", url: "/settings/shipping" }
+  return at < 0 ? [...items, erp, shipping] : [...items.slice(0, at + 1), erp, shipping, ...items.slice(at + 1)]
 }
 
 export const navRetailGroups: NavGroup[] = navRestaurantGroups.map((g) => ({
