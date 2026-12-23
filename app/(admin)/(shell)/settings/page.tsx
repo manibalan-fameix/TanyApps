@@ -37,6 +37,7 @@ const SECTIONS: { title: string; pages: Record<string, string> }[] = [
       "/settings/returns": "What customers can report, and how long they have.",
       "/cabs/settings": "The rules that decide a fare and a booking.",
       "/settings/erp": "Keep prices, stock and orders in step with your software.",
+      "/settings/shipping": "Book couriers from your own Shiprocket account.",
     },
   },
   {

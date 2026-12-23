@@ -63,6 +63,8 @@ import {
   rcTransfers,
   returnMedia,
   returnMessages,
+  shipments,
+  shippingAccounts,
   reviews,
   routeDistances,
   securityAuditEvents,
@@ -112,11 +114,14 @@ const EXPERTS_DIRECT = { expertSettings, appointments } as const
 /** ERP and billing-software connections (TanyRetail first). */
 const ERP_DIRECT = { erpConnections, erpItemLinks, erpOrderExports, erpSyncRuns, erpApiKeys, erpDevices } as const
 
+/** Courier accounts and the parcels booked with them (TanyRetail first). */
+const SHIPPING_DIRECT = { shippingAccounts, shipments } as const
+
 /** TanyCabs. */
 const CABS_DIRECT = { vehicleClasses, vehicles, vehicleDocuments, blockedPeriods, drivers, driverDocuments, driverDutyLogs, rateCards, rateSurcharges, packages, cabSettings, customers, customerIdentities, customerAddresses, customerContacts, trips, tripEvents } as const
 
 /** Tables carrying their own dealer_id. */
-export const DIRECT_TENANT_TABLES = { ...PLATFORM_DIRECT, ...MOTORS_DIRECT, ...EATS_DIRECT, ...EXPERTS_DIRECT, ...ERP_DIRECT, ...CABS_DIRECT } as const
+export const DIRECT_TENANT_TABLES = { ...PLATFORM_DIRECT, ...MOTORS_DIRECT, ...EATS_DIRECT, ...EXPERTS_DIRECT, ...ERP_DIRECT, ...SHIPPING_DIRECT, ...CABS_DIRECT } as const
 
 /** Tables owned through a car (car_id). Scoped by an ownership subquery on cars. TanyMotos only: new tables use dealer_id. */
 export const CHILD_TENANT_TABLES = { carMedia, rcLookups, carViews, rcTransfers, priceEvents } as const
