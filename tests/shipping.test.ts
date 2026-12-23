@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { labelAmounts } from "../lib/shipping/amounts"
 import { orderOptions, pickOptions, preferencesFrom, suggestParcel, type ShipOption } from "../lib/shipping/parcel"
 import { couriersFor, stageOf } from "../lib/shipping/shiprocket-api"
 
@@ -81,5 +82,31 @@ describe("the parcel suggested and the options pointed out", () => {
     const picks = pickOptions([opt("a", 100, 1), opt("b", 120, 2)])
     expect(picks).toEqual({ cheapest: "a", fastest: "a", usual: null })
     expect(pickOptions([])).toEqual({ cheapest: null, fastest: null, usual: null })
+  })
+})
+
+describe("what Shiprocket prints for an order", () => {
+  const line = (itemId: string, price: number, qty: number, extra: object = {}) => ({ itemId, name: "Tee", portion: null, price, qty, ...extra })
+  const total = (a: ReturnType<typeof labelAmounts>) => Math.round((a.subTotal - a.discount + a.shipping + a.other) * 100) / 100
+
+  it("uses the shop's SKU and HSN, and its short code when there is none", () => {
+    const a = labelAmounts(
+      { lines: [line("11111111-2222-3333-4444-555555555555", 399, 2, { gstIncluded: true, gstRate: 5 }), line("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", 249, 1)], discount: 0, deliveryFee: 0, gst: 0, total: 1047 },
+      new Map([["11111111-2222-3333-4444-555555555555", { sku: "HS-TEE-BLK", hsn: "6109" }], ["aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", { gst: 12 }]]),
+    )
+    expect(a.items.map((i) => [i.sku, i.hsn, i.taxRate])).toEqual([["HS-TEE-BLK", "6109", 5], ["AAAAAAAABB", undefined, 12]])
+    expect(a).toMatchObject({ subTotal: 1047, discount: 0, shipping: 0, other: 0 })
+  })
+
+  it("shows the coupon, delivery and tip apart, and adds up to what the shopper paid", () => {
+    const a = labelAmounts({ lines: [line("a", 500, 2)], discount: 100, deliveryFee: 60, gst: 0, total: 990 }, new Map())
+    expect(a).toMatchObject({ subTotal: 1000, discount: 100, shipping: 60, other: 30 })
+    expect(total(a)).toBe(990)
+  })
+
+  it("puts GST charged on top into the item prices", () => {
+    const a = labelAmounts({ lines: [line("a", 100, 1), line("b", 300, 1)], discount: 0, deliveryFee: 0, gst: 20, total: 420 }, new Map())
+    expect(a.items.map((i) => i.price)).toEqual([105, 315])
+    expect(total(a)).toBe(420)
   })
 })

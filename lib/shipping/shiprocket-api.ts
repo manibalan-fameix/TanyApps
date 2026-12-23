@@ -136,9 +136,13 @@ export type NewShiprocketOrder = {
   city: string
   state: string
   pincode: string
-  items: { name: string; sku: string; units: number; price: number }[]
+  items: { name: string; sku: string; units: number; price: number; hsn?: string; taxRate?: number }[]
   cod: boolean
+  /** The items at their prices; the coupon, delivery and anything else apart, as the label and invoice show them. */
   subTotal: number
+  discount?: number
+  shipping?: number
+  other?: number
   weightKg: number
   lengthCm: number
   breadthCm: number
@@ -167,9 +171,12 @@ export async function createOrder(token: string, o: NewShiprocketOrder): Promise
       billing_country: "India",
       billing_phone: o.phone.replace(/\D/g, "").slice(-10),
       shipping_is_billing: true,
-      order_items: o.items.map((i) => ({ name: i.name.slice(0, 200), sku: i.sku.slice(0, 50), units: i.units, selling_price: i.price })),
+      order_items: o.items.map((i) => ({ name: i.name.slice(0, 200), sku: i.sku.slice(0, 50), units: i.units, selling_price: i.price, ...(i.hsn ? { hsn: i.hsn } : {}), ...(i.taxRate ? { tax: i.taxRate } : {}) })),
       payment_method: o.cod ? "COD" : "Prepaid",
       sub_total: o.subTotal,
+      ...(o.discount ? { total_discount: o.discount } : {}),
+      ...(o.shipping ? { shipping_charges: o.shipping } : {}),
+      ...(o.other ? { transaction_charges: o.other } : {}),
       length: o.lengthCm,
       breadth: o.breadthCm,
       height: o.heightCm,

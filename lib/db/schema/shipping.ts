@@ -61,6 +61,7 @@ export const shipments = pgTable(
     externalShipmentId: text("external_shipment_id").notNull(),
     awb: text("awb"),
     courierName: text("courier_name"),
+    /** No longer written: the label shows the shopper's address and its link opens for anyone, so it is fetched fresh to print (labelLink). Kept because release migrations only add. */
     labelUrl: text("label_url"),
     /** The courier's own words for where it is, such as PICKUP SCHEDULED or DELIVERED. */
     status: text("status").notNull().default("NEW"),
