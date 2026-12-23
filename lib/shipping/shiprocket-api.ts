@@ -76,7 +76,12 @@ export async function pickupLocations(token: string): Promise<PickupLocation[]> 
   }))
 }
 
-export type Courier = { id: number; name: string; rate: number; days: string }
+export type Courier = { id: number; name: string; rate: number; days: string; /** Days to deliver, a fraction for a rider; null when not given. */ etaDays: number | null }
+
+const num = (v: unknown): number | null => {
+  const n = Number(v)
+  return v !== undefined && v !== null && v !== "" && Number.isFinite(n) && n >= 0 ? n : null
+}
 
 export type Pin = { lat: number; lng: number }
 
@@ -96,11 +101,14 @@ export async function couriersFor(token: string, q: { from: string; to: string; 
   const body = await call<{ data?: { available_courier_companies?: Record<string, unknown>[]; recommended_courier_company_id?: number } | Record<string, unknown>[] }>(`/courier/serviceability/?${params}`, { token })
   // Quick answers with a plain list (courier_name, rates, etd_hours, distance) and no courier id: Shiprocket assigns its rider itself.
   if (Array.isArray(body.data)) {
-    const riders = body.data.map((r, i) => ({ id: -(i + 1), name: String(r.courier_name ?? "Shiprocket Quick"), rate: Math.round(Number(r.rates ?? r.rate ?? 0)), days: r.etd_hours ? `about ${r.etd_hours} h` : String(r.etd ?? "") }))
+    const riders = body.data.map((r, i) => {
+      const hours = num(r.etd_hours)
+      return { id: -(i + 1), name: String(r.courier_name ?? "Shiprocket Quick"), rate: Math.round(Number(r.rates ?? r.rate ?? 0)), days: hours !== null ? `about ${hours} h` : String(r.etd ?? ""), etaDays: hours !== null ? hours / 24 : null }
+    })
     return { couriers: riders.sort((a, b) => a.rate - b.rate), recommended: riders[0]?.id ?? null }
   }
   const couriers = (body.data?.available_courier_companies ?? [])
-    .map((c) => ({ id: Number(c.courier_company_id), name: String(c.courier_name ?? ""), rate: Math.round(Number(c.rate ?? c.freight_charge ?? 0)), days: String(c.etd ?? c.estimated_delivery_days ?? "") }))
+    .map((c) => ({ id: Number(c.courier_company_id), name: String(c.courier_name ?? ""), rate: Math.round(Number(c.rate ?? c.freight_charge ?? 0)), days: String(c.etd ?? c.estimated_delivery_days ?? ""), etaDays: num(c.estimated_delivery_days) }))
     .filter((c) => Number.isFinite(c.id) && c.id > 0)
     .sort((a, b) => a.rate - b.rate)
   return { couriers, recommended: body.data?.recommended_courier_company_id ?? null }

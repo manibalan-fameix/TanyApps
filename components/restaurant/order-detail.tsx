@@ -9,7 +9,7 @@ import { AssignPartner } from "@/components/restaurant/assign-partner"
 import { SendWithRapido } from "@/components/restaurant/send-with-rapido"
 import { ShipmentBox, ShipWithShiprocket } from "@/components/restaurant/ship-with-shiprocket"
 import { getShippingAccount, shipmentsOf } from "@/lib/shipping/store"
-import { readServiceArea } from "@/lib/restaurant/service-area"
+import { suggestParcel } from "@/lib/shipping/parcel"
 import { BillDetails, BillRow, BillTotal } from "@/components/restaurant/bill-details"
 import { PopupFooter } from "@/components/restaurant/popup"
 import { StepLine, stepIcon } from "@/components/restaurant/store/order-sheet"
@@ -116,7 +116,7 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
               {courier.status === "failed" ? (
                 <p className="text-destructive">Shiprocket stopped accepting your API user. Enter it again in Settings → Shipping.</p>
               ) : (
-                <ShipWithShiprocket orderId={o.id} cod={o.paymentMethod === "cod" && o.paymentStatus !== "paid"} total={o.total} quickPossible={readServiceArea(dealer.serviceArea) !== null && o.latitude !== null && o.longitude !== null} />
+                <ShipWithShiprocket orderId={o.id} cod={o.paymentMethod === "cod" && o.paymentStatus !== "paid"} total={o.total} auto={status === "ready"} parcel={suggestParcel(courier.preferences, o.lines.reduce((n, l) => n + l.qty, 0))} />
               )}
             </div>
           ) : null}

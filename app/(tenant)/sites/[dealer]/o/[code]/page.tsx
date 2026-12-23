@@ -20,6 +20,7 @@ import { appointmentOf } from "@/lib/experts/store"
 import { DELIVERY_READY_MESSAGE, ONLINE_MESSAGE, STATUS_MESSAGE, type OrderStatus, VISIT_MESSAGE, gstIncluded, timelineFor, workKind } from "@/lib/restaurant/orders"
 import { type Fulfilment, FULFILMENT_LABEL, isBooking } from "@/lib/restaurant/settings"
 import { expireUnpaidOrders } from "@/lib/restaurant/payments"
+import { shipmentsOf } from "@/lib/shipping/store"
 import { getPublicDealer } from "@/lib/tenant/dealer"
 import { cn } from "@/lib/utils"
 import { isOrderIndustry, storeTerms } from "@/lib/verticals"
@@ -87,13 +88,26 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
           : STATUS_HEADLINE[status]
   const message = online ? ONLINE_MESSAGE[status] : visits ? VISIT_MESSAGE[status] :
     shop && status === "preparing" ? SHOP_PREPARING.message : status === "ready" && fulfilment === "delivery" ? DELIVERY_READY_MESSAGE : STATUS_MESSAGE[status]
+  // A parcel the shop booked with a courier: where it is replaces the shop's own words while it travels.
+  const parcel = fulfilment === "delivery" ? ((await shipmentsOf(dealer.id, order.id)).find((p) => p.stage !== "cancelled") ?? null) : null
+  const carrier = parcel?.courierName || "the courier"
+  const parcelWords =
+    !parcel || status === "cancelled" || status === "completed"
+      ? null
+      : parcel.stage === "returned"
+        ? { headline: "Going back to the shop", message: `${carrier} could not deliver it and is taking it back. ${dealer.displayName} will contact you.` }
+        : parcel.stage === "in_transit"
+          ? { headline: parcel.events[0]?.status && /out for delivery/i.test(parcel.events[0].status) ? "Out for delivery today" : "On its way", message: `Your parcel is with ${carrier}.` }
+          : parcel.stage === "booked"
+            ? { headline: "Packed and booked", message: `${carrier} will collect your parcel soon.` }
+            : null
   const reviewed = status === "completed" ? (await db.reviews.count(eq(reviews.orderId, order.id))) > 0 : true
 
   const progress = (
     <>
       <div>
-        <h1 role="status" className="text-2xl font-semibold tracking-tight">{headline}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{message}</p>
+        <h1 role="status" className="text-2xl font-semibold tracking-tight">{parcelWords?.headline ?? headline}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{parcelWords?.message ?? message}</p>
       </div>
       {status !== "cancelled" ? <StepLine steps={steps} at={at} work={work} /> : null}
     </>
@@ -114,13 +128,15 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
         </p>
       ) : null}
 
-      {order.fulfilment === "delivery" && status === "out_for_delivery" ? (
+      {order.fulfilment === "delivery" && status === "out_for_delivery" && !parcel ? (
         <TrackLive code={order.code} status={status} initialRider={rider ? { name: rider.name, phone: rider.phone } : null}>
           {progress}
         </TrackLive>
       ) : (
         <OrderSheet className="-mx-4 rounded-none border-x-0 border-b px-4 shadow-none sm:mx-0 sm:rounded-3xl sm:border sm:p-5 sm:shadow-sm">{progress}</OrderSheet>
       )}
+
+      {parcel ? <ParcelTracking parcel={parcel} /> : null}
 
       {visit ? (
         <section className="-mx-4 grid gap-3 border-b bg-card p-4 sm:mx-0 sm:rounded-3xl sm:border" aria-label="Date and time">
@@ -175,5 +191,36 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
         {dealer.phone ? <a href={`tel:${dealer.phone}`} className={cn(buttonVariants({ variant: "outline" }))}>Call us</a> : null}
       </div>
     </StorePage>
+  )
+}
+
+const PARCEL_STAGE: Record<string, string> = { booked: "Waiting for pickup", in_transit: "On its way", delivered: "Delivered", returned: "Returning to the shop" }
+
+/** The courier, the tracking number and every scan the courier has reported, newest first. */
+function ParcelTracking({ parcel }: { parcel: { courierName: string | null; awb: string | null; stage: string; events: { at: string; status: string; location?: string }[] } }) {
+  return (
+    <section className="-mx-4 grid gap-3 border-b bg-card p-4 sm:mx-0 sm:rounded-3xl sm:border" aria-labelledby="parcel-title">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 id="parcel-title" className="font-semibold">{parcel.courierName || "Courier"}</h2>
+          <p className="text-sm text-muted-foreground">{PARCEL_STAGE[parcel.stage] ?? "Booked"}{parcel.awb ? ` · Tracking number ${parcel.awb}` : ""}</p>
+        </div>
+        {parcel.awb ? (
+          <a href={`https://shiprocket.co/tracking/${encodeURIComponent(parcel.awb)}`} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>Track parcel</a>
+        ) : null}
+      </div>
+      {parcel.events.length > 0 ? (
+        <ol className="grid gap-2 border-l pl-4 text-sm">
+          {parcel.events.slice(0, 12).map((e, i) => (
+            <li key={i} className={i === 0 ? "font-medium" : "text-muted-foreground"}>
+              {e.status || "Update"}
+              <span className="block text-xs font-normal text-muted-foreground">{[e.location, e.at].filter(Boolean).join(" · ")}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm text-muted-foreground">Updates from the courier show here once it collects the parcel.</p>
+      )}
+    </section>
   )
 }
