@@ -3,6 +3,17 @@ import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizz
 import { dealers } from "./dealers.ts"
 import { orders } from "./restaurant.ts"
 
+export type ShippingPreferences = {
+  lengthCm: number
+  breadthCm: number
+  heightCm: number
+  /** The last parcel's weight shared over its items, so a bigger order is suggested a heavier parcel. */
+  weightPerItemKg: number
+  /** The courier (or Quick rider) the shop booked last time. */
+  courierName: string
+  quick: boolean
+}
+
 /**
  * A shop's own courier account (Shiprocket first). The shop creates an API user in its Shiprocket panel and enters it here, so
  * shipments are booked in the shop's own account, against its own KYC and wallet. The password and the token Shiprocket gives
@@ -25,6 +36,8 @@ export const shippingAccounts = pgTable(
     pickupLocation: text("pickup_location").notNull().default(""),
     /** Sent by the courier in a header with every tracking update, so only this shop's account can report on its shipments. */
     webhookTokenEnc: text("webhook_token_enc").notNull(),
+    /** The shop's usual parcel and courier, learnt from its last booking, so the next one is filled in. */
+    preferences: jsonb("preferences").$type<ShippingPreferences>(),
     /** connected | failed (the courier stopped accepting the API user) */
     status: text("status").notNull().default("connected"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

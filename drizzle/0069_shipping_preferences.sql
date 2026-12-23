@@ -1,0 +1,1 @@
+ALTER TABLE "shipping_accounts" ADD COLUMN "preferences" jsonb;
