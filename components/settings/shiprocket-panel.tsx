@@ -16,6 +16,7 @@ import { toast } from "@/lib/toast"
 const API_USERS_URL = "https://app.shiprocket.in/seller/settings/additional-settings/api-users"
 const WEBHOOKS_URL = "https://app.shiprocket.in/seller/settings/additional-settings/webhooks"
 const PICKUPS_URL = "https://app.shiprocket.in/seller/settings/company-setup/pickup-addresses"
+const LABELS_URL = "https://app.shiprocket.in/seller/settings/company-setup/label-settings"
 
 /** One part of the card, divided from the one above it by a line, like the Payments screen. */
 function PanelSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -170,6 +171,14 @@ export function ShiprocketPanel({
               No Shiprocket account yet? <a className="underline" href={referralUrl} target="_blank" rel="noreferrer">Create one free</a>, finish its KYC, then come back here.
             </p>
           ) : null}
+        </PanelSection>
+      ) : null}
+
+      {account && !editing ? (
+        <PanelSection title="Your labels">
+          <p className="text-sm text-muted-foreground">
+            Shiprocket prints the label you stick on each parcel. Once, in Shiprocket, open <a className="underline" href={LABELS_URL} target="_blank" rel="noreferrer">Settings → Company Setup → Label Settings</a> and tap Edit on Standard Label: add your logo, your customer care phone and email, and your own state in the line about disputes. Tany fills in the items with your SKU, HSN and GST rate.
+          </p>
         </PanelSection>
       ) : null}
 

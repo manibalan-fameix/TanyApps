@@ -118,6 +118,6 @@ export async function recordShipment(dealerId: string, values: Omit<typeof shipm
   await scopedDb(dealerId).shipments.insert(values)
 }
 
-export async function updateShipment(dealerId: string, id: string, set: { status?: string; stage?: string; events?: ShipmentEvent[]; labelUrl?: string | null; awb?: string; courierName?: string }): Promise<void> {
+export async function updateShipment(dealerId: string, id: string, set: { status?: string; stage?: string; events?: ShipmentEvent[]; awb?: string; courierName?: string }): Promise<void> {
   await scopedDb(dealerId).shipments.update({ ...set, updatedAt: new Date() }, eq(shipments.id, id))
 }
