@@ -8,7 +8,7 @@ import { desc, eq } from "drizzle-orm"
 
 import { decrypt, encrypt, tryDecrypt } from "../crypto"
 import { scopedDb } from "../db/scoped"
-import { shipments, shippingAccounts, type ShipmentEvent } from "../db/schema"
+import { shipments, shippingAccounts, type ShipmentEvent, type ShippingPreferences } from "../db/schema"
 import { login, ShiprocketError, TOKEN_LIFE_MS } from "./shiprocket-api"
 
 export type ShippingAccount = {
@@ -17,13 +17,14 @@ export type ShippingAccount = {
   pickupLocation: string
   status: string
   webhookToken: string
+  preferences: ShippingPreferences | null
   updatedAt: Date
 }
 
 export async function getShippingAccount(dealerId: string): Promise<ShippingAccount | null> {
   const [row] = await scopedDb(dealerId).shippingAccounts.select(undefined, { limit: 1 })
   if (!row) return null
-  return { provider: row.provider, login: row.login, pickupLocation: row.pickupLocation, status: row.status, webhookToken: tryDecrypt(row.webhookTokenEnc, dealerId) ?? "", updatedAt: row.updatedAt }
+  return { provider: row.provider, login: row.login, pickupLocation: row.pickupLocation, status: row.status, webhookToken: tryDecrypt(row.webhookTokenEnc, dealerId) ?? "", preferences: row.preferences ?? null, updatedAt: row.updatedAt }
 }
 
 /** Saves a working API user and its first token. Replacing an account keeps the webhook token, so Shiprocket's setting still works. */
@@ -47,6 +48,11 @@ export async function saveShippingAccount(dealerId: string, input: { login: stri
 
 export async function setPickupLocation(dealerId: string, pickupLocation: string): Promise<void> {
   await scopedDb(dealerId).shippingAccounts.update({ pickupLocation, updatedAt: new Date() }, eq(shippingAccounts.dealerId, dealerId))
+}
+
+/** Remembers the parcel and courier of the shop's last booking. */
+export async function savePreferences(dealerId: string, preferences: ShippingPreferences): Promise<void> {
+  await scopedDb(dealerId).shippingAccounts.update({ preferences }, eq(shippingAccounts.dealerId, dealerId))
 }
 
 export async function newWebhookToken(dealerId: string): Promise<void> {

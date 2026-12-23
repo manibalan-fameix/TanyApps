@@ -25,6 +25,29 @@ const updateSchema = z.object({
   scans: z.array(z.record(z.string(), z.unknown())).optional(),
 })
 
+/**
+ * Walks the order forward one step at a time until it reaches `target`, so a courier that reports "delivered" while the shop
+ * never marked the order packed still completes it. Each step queues the shopper's WhatsApp update as usual; an update that is
+ * already out of date by the time it is sent is dropped by the queue.
+ */
+async function advance(dealerId: string, orderId: string, target: OrderStatus): Promise<void> {
+  const line = ["confirmed", "preparing", "ready", "out_for_delivery", "completed"] as OrderStatus[]
+  for (let i = 0; i < line.length; i++) {
+    const [order] = await scopedDb(dealerId).orders.select(eq(orders.id, orderId), { limit: 1 })
+    if (!order || order.status === target || !line.includes(order.status as OrderStatus) || line.indexOf(order.status as OrderStatus) > line.indexOf(target)) return
+    const next = nextStatuses(order.status as OrderStatus, order.fulfilment as Fulfilment).find((n) => n !== "cancelled")
+    if (!next || !line.includes(next)) return
+    const now = new Date()
+    const moved = await moveOrder(dealerId, order, {
+      status: next,
+      updatedAt: now,
+      ...(next === "out_for_delivery" ? { pickedUpAt: order.pickedUpAt ?? now } : {}),
+      ...(next === "completed" ? { deliveredAt: now, ...(order.paymentMethod === "cod" && order.paymentStatus !== "paid" ? { paymentStatus: "paid", paidAt: now } : {}) } : {}),
+    })
+    if (!moved) return
+  }
+}
+
 export async function POST(req: Request, { params }: { params: Promise<{ dealerId: string }> }) {
   const { dealerId } = await params
   if (!z.uuid().safeParse(dealerId).success) return NextResponse.json({ error: "not_found" }, { status: 404 })
@@ -44,13 +67,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ dealerI
     const events = (update.data.scans ?? []).slice(-30).map((e) => ({ at: String(e.date ?? ""), status: String(e["sr-status-label"] ?? e.activity ?? "").slice(0, 120), location: e.location ? String(e.location).slice(0, 80) : undefined }))
     await updateShipment(dealerId, shipment.id, { status, stage, ...(events.length ? { events: events.reverse() } : {}) })
 
-    const [order] = await scopedDb(dealerId).orders.select(eq(orders.id, shipment.orderId), { limit: 1 })
-    if (order) {
-      const allowed = nextStatuses(order.status as OrderStatus, order.fulfilment as Fulfilment)
-      const now = new Date()
-      if (stage === "in_transit" && allowed.includes("out_for_delivery")) await moveOrder(dealerId, order, { status: "out_for_delivery", pickedUpAt: order.pickedUpAt ?? now, updatedAt: now })
-      else if (stage === "delivered" && order.status === "out_for_delivery" && allowed.includes("completed")) await moveOrder(dealerId, order, { status: "completed", deliveredAt: now, updatedAt: now })
-    }
+    const target: OrderStatus | null = stage === "in_transit" ? "out_for_delivery" : stage === "delivered" ? "completed" : null
+    if (target) await advance(dealerId, shipment.orderId, target)
   } catch (error) {
     // A non-2xx makes Shiprocket send it again.
     console.error(`courier webhook failed: ${safeErrorMessage(error)}`)
