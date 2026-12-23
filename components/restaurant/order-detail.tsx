@@ -115,8 +115,6 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
               <p className="font-medium">Courier</p>
               {courier.status === "failed" ? (
                 <p className="text-destructive">Shiprocket stopped accepting your API user. Enter it again in Settings → Shipping.</p>
-              ) : !courier.pickupLocation ? (
-                <p className="text-muted-foreground">Choose your pickup address in Settings → Shipping to book couriers.</p>
               ) : (
                 <ShipWithShiprocket orderId={o.id} cod={o.paymentMethod === "cod" && o.paymentStatus !== "paid"} total={o.total} quickPossible={readServiceArea(dealer.serviceArea) !== null && o.latitude !== null && o.longitude !== null} />
               )}
