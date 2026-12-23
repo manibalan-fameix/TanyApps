@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { cancelShipment, quoteShipment, refreshShipment, shipOrder, type ShipQuote } from "@/lib/shipping/actions"
+import { cancelShipment, labelLink, quoteShipment, refreshShipment, shipOrder, type ShipQuote } from "@/lib/shipping/actions"
 import type { Parcel, Picks } from "@/lib/shipping/parcel"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/toast"
@@ -16,7 +16,6 @@ import { toast } from "@/lib/toast"
 export type ShipmentView = {
   awb: string | null
   courierName: string | null
-  labelUrl: string | null
   status: string
   stage: string
   events: { at: string; status: string; location?: string }[]
@@ -30,6 +29,31 @@ const STAGE: Record<string, { label: string; variant: "default" | "live" | "seco
 }
 
 const title = (s: string) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())
+
+/**
+ * Opens the parcel's label from Shiprocket to print. The tab is opened on the tap itself (browsers block one opened later) and
+ * pointed at the label once Shiprocket gives a fresh link.
+ */
+function PrintLabel({ orderId }: { orderId: string }) {
+  const [pending, start] = useTransition()
+  const print = () => {
+    const tab = window.open("about:blank", "_blank")
+    start(async () => {
+      const result = await labelLink(orderId)
+      if (!result.ok) {
+        tab?.close()
+        return void toast.error(result.error)
+      }
+      if (tab) tab.location.href = result.url
+      else window.location.href = result.url
+    })
+  }
+  return (
+    <Button type="button" variant="outline" size="sm" disabled={pending} onClick={print}>
+      {pending ? "Getting label…" : "Print label"}
+    </Button>
+  )
+}
 
 /** A booked parcel: courier, AWB, label, where it is, and cancel while the courier has not collected it. */
 export function ShipmentBox({ orderId, shipment }: { orderId: string; shipment: ShipmentView }) {
@@ -49,9 +73,7 @@ export function ShipmentBox({ orderId, shipment }: { orderId: string; shipment: 
         </ul>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {shipment.labelUrl ? (
-          <Button variant="outline" size="sm" nativeButton={false} render={<a href={shipment.labelUrl} target="_blank" rel="noreferrer" />}>Print label</Button>
-        ) : null}
+        {shipment.awb ? <PrintLabel orderId={orderId} /> : null}
         {shipment.awb ? (
           <Button variant="outline" size="sm" nativeButton={false} render={<a href={`https://shiprocket.co/tracking/${encodeURIComponent(shipment.awb)}`} target="_blank" rel="noreferrer" />}>Tracking page</Button>
         ) : null}

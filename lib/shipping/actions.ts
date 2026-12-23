@@ -1,6 +1,6 @@
 "use server"
 
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
@@ -8,13 +8,14 @@ import { audit } from "../core/audit"
 import { industrySession } from "../core/guards"
 import { rateLimit } from "../core/rate-limit"
 import { safeErrorMessage } from "../core/safe-error"
-import { orders } from "../db/schema"
+import { menuItems, orders } from "../db/schema"
 import { scopedDb } from "../db/scoped"
 import { reverseGeocode } from "../core/geo/geocode"
 import { moveOrder } from "../restaurant/order-moves"
 import { readServiceArea } from "../restaurant/service-area"
 import { ORDER_INDUSTRIES } from "../verticals"
 import { assignAwb, cancelOrder, couriersFor, createOrder, labelUrl, pickupLocations, placeOf, requestPickup, ShiprocketError, stageOf, track, type Courier, type Pin } from "./shiprocket-api"
+import { labelAmounts } from "./amounts"
 import { orderOptions, pickOptions, preferencesFrom, suggestParcel, type Parcel, type Picks, type ShipOption } from "./parcel"
 import { getShippingAccount, recordShipment, savePreferences, shipmentsOf, updateShipment, withShiprocket } from "./store"
 
@@ -168,6 +169,11 @@ export async function shipOrder(orderId: string, input: unknown): Promise<Result
   const pins = b.data.quick ? quickPins(s.dealer, order) : null
   if (b.data.quick && !pins) return { ok: false, error: "Quick needs your shop's pin (Settings → Location) and the customer's pin on this order." }
 
+  // The shop's own SKU, HSN and GST rate for each item, for the label and invoice Shiprocket prints.
+  const ids = [...new Set(order.lines.map((l) => l.itemId))].filter((id) => uuid.safeParse(id).success)
+  const products = ids.length ? await scopedDb(s.dealer.id).menuItems.select(inArray(menuItems.id, ids)) : []
+  const amounts = labelAmounts(order, new Map(products.map((m) => [m.id, m.details ?? {}])))
+
   let created: { orderId: string; shipmentId: string } | null = null
   try {
     created = await withShiprocket(s.dealer.id, (token) =>
@@ -182,9 +188,12 @@ export async function shipOrder(orderId: string, input: unknown): Promise<Result
         city: b.data.city,
         state: b.data.state,
         pincode: order.pincode!,
-        items: order.lines.map((l) => ({ name: l.portion ? `${l.name} (${l.portion})` : l.name, sku: l.itemId, units: l.qty, price: l.price })),
+        items: amounts.items,
         cod: payment(order).cod,
-        subTotal: order.total,
+        subTotal: amounts.subTotal,
+        discount: amounts.discount,
+        shipping: amounts.shipping,
+        other: amounts.other,
         weightKg: b.data.weightKg,
         lengthCm: b.data.lengthCm,
         breadthCm: b.data.breadthCm,
@@ -206,12 +215,11 @@ export async function shipOrder(orderId: string, input: unknown): Promise<Result
     return failed(error, "book the courier")
   }
 
-  // Best effort: the parcel is booked; staff can ask for these again.
+  // Best effort: the parcel is booked; the courier can still be asked from Shiprocket.
   const [shipment] = await shipmentsOf(s.dealer.id, order.id)
   await withShiprocket(s.dealer.id, async (token) => {
-    await requestPickup(token, created!.shipmentId).catch((error) => console.error(`shiprocket pickup failed: ${safeErrorMessage(error)}`))
-    const url = await labelUrl(token, created!.shipmentId).catch(() => null)
-    if (url && shipment) await updateShipment(s.dealer.id, shipment.id, { labelUrl: url, status: "PICKUP SCHEDULED" })
+    const asked = await requestPickup(token, created!.shipmentId).then(() => true).catch((error) => (console.error(`shiprocket pickup failed: ${safeErrorMessage(error)}`), false))
+    if (asked && shipment) await updateShipment(s.dealer.id, shipment.id, { status: "PICKUP SCHEDULED" })
   }).catch(() => {})
   revalidatePath("/orders")
   revalidatePath(`/orders/${order.id}`)
@@ -243,15 +251,33 @@ export async function cancelShipment(orderId: string): Promise<Result> {
   return { ok: true }
 }
 
-/** Asks Shiprocket where the parcel is now, and gets the label if there was none. */
+/**
+ * A fresh link to the parcel's label from Shiprocket, for printing. Not kept: the label shows the shopper's name, phone and
+ * address, and anyone with the link can open it, so it lives only in Shiprocket and in the shop's own browser.
+ */
+export async function labelLink(orderId: string): Promise<Result<{ url: string }>> {
+  const found = await liveShipment(await session(), orderId)
+  if ("error" in found) return { ok: false, error: found.error! }
+  const { s, shipment } = found
+  if (!(await rateLimit(`ship-label:${s.dealer.id}`, 30, 10 * 60_000))) return { ok: false, error: "Too many tries. Wait a few minutes." }
+  try {
+    const url = await withShiprocket(s.dealer.id, (token) => labelUrl(token, shipment.externalShipmentId))
+    if (!url) return { ok: false, error: "Shiprocket has no label for this parcel yet. Try again in a minute." }
+    return { ok: true, url }
+  } catch (error) {
+    return failed(error, "get the label")
+  }
+}
+
+/** Asks Shiprocket where the parcel is now. */
 export async function refreshShipment(orderId: string): Promise<Result> {
   const found = await liveShipment(await session(), orderId)
   if ("error" in found) return { ok: false, error: found.error! }
   const { s, shipment } = found
   try {
     await withShiprocket(s.dealer.id, async (token) => {
-      const [t, url] = await Promise.all([shipment.awb ? track(token, shipment.awb).catch(() => null) : null, shipment.labelUrl ? shipment.labelUrl : labelUrl(token, shipment.externalShipmentId).catch(() => null)])
-      await updateShipment(s.dealer.id, shipment.id, { ...(t ? { status: t.status, stage: stageOf(t.status), events: t.events } : {}), ...(url ? { labelUrl: url } : {}) })
+      const t = shipment.awb ? await track(token, shipment.awb).catch(() => null) : null
+      if (t) await updateShipment(s.dealer.id, shipment.id, { status: t.status, stage: stageOf(t.status), events: t.events })
     })
   } catch (error) {
     return failed(error, "get the tracking")

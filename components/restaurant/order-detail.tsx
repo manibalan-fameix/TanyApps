@@ -108,7 +108,7 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
           {parcel ? (
             <div className="grid gap-2 border-t pt-2">
               <p className="font-medium">Courier</p>
-              <ShipmentBox orderId={o.id} shipment={{ awb: parcel.awb, courierName: parcel.courierName, labelUrl: parcel.labelUrl, status: parcel.status, stage: parcel.stage, events: parcel.events }} />
+              <ShipmentBox orderId={o.id} shipment={{ awb: parcel.awb, courierName: parcel.courierName, status: parcel.status, stage: parcel.stage, events: parcel.events }} />
             </div>
           ) : courier && !closed ? (
             <div className="grid gap-2 border-t pt-2">
