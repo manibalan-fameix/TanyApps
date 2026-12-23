@@ -10,6 +10,7 @@ import { rateLimit } from "../core/rate-limit"
 import { safeErrorMessage } from "../core/safe-error"
 import { orders } from "../db/schema"
 import { scopedDb } from "../db/scoped"
+import { reverseGeocode } from "../core/geo/geocode"
 import { readServiceArea } from "../restaurant/service-area"
 import { ORDER_INDUSTRIES } from "../verticals"
 import { assignAwb, cancelOrder, couriersFor, createOrder, labelUrl, pickupLocations, placeOf, requestPickup, ShiprocketError, stageOf, track, type Courier, type Pin } from "./shiprocket-api"
@@ -59,7 +60,15 @@ function payment(o: { paymentMethod: string; paymentStatus: string }) {
   return { cod: o.paymentMethod === "cod" && o.paymentStatus !== "paid" }
 }
 
-export type ShipQuote = { couriers: Courier[]; recommended: number | null; city: string; state: string; pickupPincode: string }
+export type ShipQuote = {
+  couriers: Courier[]
+  recommended: number | null
+  city: string
+  state: string
+  pickupPincode: string
+  /** No Shiprocket pickup address is chosen yet, so prices are from the shop's own pin and booking waits for one. */
+  previewOnly: boolean
+}
 
 /** Couriers that can take this order's parcel, with their price, and the city and state Shiprocket has for the customer's pincode. */
 export async function quoteShipment(orderId: string, parcel: unknown, quick = false): Promise<Result<{ quote: ShipQuote }>> {
@@ -73,16 +82,21 @@ export async function quoteShipment(orderId: string, parcel: unknown, quick = fa
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Check the parcel size and weight." }
   if (!order.pincode || !/^\d{6}$/.test(order.pincode)) return { ok: false, error: "This order has no 6-digit pincode, so a courier cannot be booked." }
   const account = await getShippingAccount(s.dealer.id)
-  if (!account?.pickupLocation) return { ok: false, error: "Choose your pickup address in Settings → Shipping first." }
+  if (!account) return { ok: false, error: "Connect your Shiprocket account in Settings → Shipping first." }
   const pins = quick ? quickPins(s.dealer, order) : null
   if (quick && !pins) return { ok: false, error: "Quick needs your shop's pin (Settings → Location) and the customer's pin on this order." }
   try {
     return await withShiprocket(s.dealer.id, async (token) => {
-      const pickup = (await pickupLocations(token)).find((l) => l.name === account.pickupLocation)
-      if (!pickup?.pincode) return { ok: false as const, error: "Your pickup address is no longer in Shiprocket. Choose another in Settings → Shipping." }
-      const [{ couriers, recommended }, place] = await Promise.all([couriersFor(token, { from: pickup.pincode, to: order.pincode!, weightKg: p.data.weightKg, cod: payment(order).cod, ...(pins ? { quick: pins } : {}) }), placeOf(token, order.pincode!)])
-      if (couriers.length === 0) return { ok: false as const, error: pins ? "No Quick rider serves this trip right now. Try a courier instead." : `No courier delivers from ${pickup.pincode} to ${order.pincode} for this parcel.` }
-      return { ok: true as const, quote: { couriers: couriers.slice(0, 8), recommended, city: place?.city ?? "", state: place?.state ?? "", pickupPincode: pickup.pincode } }
+      // Until a Shiprocket pickup address is chosen, prices come from the shop's own pin (Settings → Location), so the owner sees them at once.
+      const pickup = account.pickupLocation ? (await pickupLocations(token)).find((l) => l.name === account.pickupLocation) : null
+      const shopPin = readServiceArea(s.dealer.serviceArea)
+      const fromPincode = pickup?.pincode || (!account.pickupLocation && shopPin ? ((await reverseGeocode(shopPin.lat, shopPin.lng))?.pincode ?? "") : "")
+      if (!fromPincode)
+        return { ok: false as const, error: account.pickupLocation ? "Your pickup address is no longer in Shiprocket. Choose another in Settings → Shipping." : "Set your shop's pin in Settings → Location, or a pickup address in Settings → Shipping." }
+      const previewOnly = !pickup
+      const [{ couriers, recommended }, place] = await Promise.all([couriersFor(token, { from: fromPincode, to: order.pincode!, weightKg: p.data.weightKg, cod: payment(order).cod, ...(pins ? { quick: pins } : {}) }), placeOf(token, order.pincode!)])
+      if (couriers.length === 0) return { ok: false as const, error: pins ? "No Quick rider serves this trip right now. Try a courier instead." : `No courier delivers from ${fromPincode} to ${order.pincode} for this parcel.` }
+      return { ok: true as const, quote: { couriers: couriers.slice(0, 8), recommended, city: place?.city ?? "", state: place?.state ?? "", pickupPincode: fromPincode, previewOnly } }
     })
   } catch (error) {
     return failed(error, "check couriers")

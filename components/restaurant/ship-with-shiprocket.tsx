@@ -156,6 +156,9 @@ export function ShipWithShiprocket({ orderId, cod, total, quickPossible }: { ord
               <Input id="ship-state" value={place.state} onChange={(e) => setPlace((p) => ({ ...p, state: e.target.value }))} />
             </Field>
           </FieldGroup>
+          {quote.previewOnly ? (
+            <p className="text-xs text-destructive">Prices from your shop&apos;s pin ({quote.pickupPincode}). To book, switch on a pickup address in Shiprocket and choose it in Settings → Shipping.</p>
+          ) : null}
           <p className="text-xs text-muted-foreground">
             {chosen ? `₹${chosen.rate} comes from your Shiprocket wallet. ` : ""}
             {cod ? `The courier collects ₹${total.toLocaleString("en-IN")} in cash.` : "Paid already, so the courier collects nothing."}
@@ -165,7 +168,7 @@ export function ShipWithShiprocket({ orderId, cod, total, quickPossible }: { ord
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
         {quote ? (
-          <Button type="button" size="sm" disabled={pending || !courierId} onClick={book}>{quick ? "Book rider" : "Book courier"}</Button>
+          <Button type="button" size="sm" disabled={pending || !courierId || quote.previewOnly} onClick={book}>{quick ? "Book rider" : "Book courier"}</Button>
         ) : (
           <Button type="button" size="sm" disabled={pending} onClick={check}>{quick ? "See riders" : "See couriers"}</Button>
         )}
