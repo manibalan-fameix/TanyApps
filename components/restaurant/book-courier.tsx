@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { type CourierOrder, type QuoteFailure, quoteShipment, setDeliveryAddress, shipOrder, type ShipQuote } from "@/lib/shipping/actions"
 import type { Parcel, Picks, ShipOption } from "@/lib/shipping/parcel"
 import { toast } from "@/lib/toast"
@@ -26,25 +27,32 @@ const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
 const whenOf = (o: ShipOption) => (o.quick ? (o.days ? `Same day, ${o.days}` : "Same day") : o.days ? `Arrives by ${o.days}` : "Courier")
 
 /** The button on an order that opens the full-page courier booking. */
-export function BookCourierButton({ orderId }: { orderId: string }) {
+export function BookCourierButton({ orderId, onOwnStaff, children, size = "sm", variant = "outline", className = "w-fit" }: { orderId: string; onOwnStaff?: OwnStaff; children?: React.ReactNode; size?: "sm" | "lg"; variant?: "default" | "outline"; className?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => setOpen(true)}>
-        <HugeiconsIcon icon={DeliveryBox01Icon} strokeWidth={2} data-icon="inline-start" />
-        Book courier
+      <Button type="button" variant={variant} size={size} className={className} onClick={() => setOpen(true)}>
+        {children ?? (
+          <>
+            <HugeiconsIcon icon={DeliveryBox01Icon} strokeWidth={2} data-icon="inline-start" />
+            Book courier
+          </>
+        )}
       </Button>
-      <BookCourierDialog orderId={orderId} open={open} onOpenChange={setOpen} />
+      <BookCourierDialog orderId={orderId} open={open} onOpenChange={setOpen} onOwnStaff={onOwnStaff} />
     </>
   )
 }
+
+/** Sends the order out with the shop's own staff: a server action (order panel) or the board's own move, which reports itself. */
+export type OwnStaff = () => Promise<{ ok: true } | { ok: false; error: string }> | void
 
 /**
  * Booking a courier for one order, on a page of its own: where it goes from and to, and the package, on the left; how it goes
  * and what it costs, with one button, on the right (stacked on a phone). Prices are asked for as soon as it opens, and the
  * cheapest (or the shop's usual) is already chosen.
  */
-export function BookCourierDialog({ orderId, open, onOpenChange }: { orderId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function BookCourierDialog({ orderId, open, onOpenChange, onOwnStaff }: { orderId: string; open: boolean; onOpenChange: (open: boolean) => void; /** When given, the page opens on marking the order out for delivery, with an Own staff tab beside Courier. */ onOwnStaff?: OwnStaff }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Drawn even when it opens from a docked order panel (a dialog too), where the built-in backdrop is left out. */}
@@ -53,14 +61,27 @@ export function BookCourierDialog({ orderId, open, onOpenChange }: { orderId: st
       </DialogPortal>
       <DialogContent data-full-page="" className="z-[60] flex h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(80rem,calc(100vw-3rem))]">
         {/* Keyed by order, so another order starts clean. */}
-        {open ? <Booking key={orderId} orderId={orderId} onDone={() => onOpenChange(false)} /> : null}
+        {open ? <Booking key={orderId} orderId={orderId} onDone={() => onOpenChange(false)} onOwnStaff={onOwnStaff} /> : null}
       </DialogContent>
     </Dialog>
   )
 }
 
-function Booking({ orderId, onDone }: { orderId: string; onDone: () => void }) {
+function Booking({ orderId, onDone, onOwnStaff }: { orderId: string; onDone: () => void; onOwnStaff?: OwnStaff }) {
   const router = useRouter()
+  const [tab, setTab] = useState<"courier" | "staff">("courier")
+  const [sending, startSend] = useTransition()
+  const sendOwn = () =>
+    onOwnStaff &&
+    startSend(async () => {
+      setError(null)
+      const result = await onOwnStaff()
+      if (result && !result.ok) return void setError(result.error)
+      // The board reports its own move; the order panel's action does not.
+      if (result) toast.success("Sent out with your own staff")
+      onDone()
+      router.refresh()
+    })
   const ids = useId()
   const [quote, setQuote] = useState<ShipQuote | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -150,6 +171,125 @@ function Booking({ orderId, onDone }: { orderId: string; onDone: () => void }) {
       </FieldLabel>
     )
   }
+
+  const courierPane = (
+    <>
+
+          {error ? (
+            <Alert variant="destructive">
+              <AlertTitle>{needs === "pincode" ? "Pincode needed" : needs ? "Address needed" : quote ? "That did not work" : "Could not get prices"}</AlertTitle>
+              <AlertDescription>
+                <p>{error}</p>
+                {!quote && !needs && !/pin \(|Settings/.test(error) ? (
+                  <div className="mt-2">
+                    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => check()}>Try again</Button>
+                  </div>
+                ) : null}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {!quote && checking ? (
+            <div className="grid gap-2" aria-hidden>
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+            </div>
+          ) : null}
+
+          {quote ? (
+            <FieldSet>
+              <FieldLegend variant="label">How should it go?</FieldLegend>
+              <RadioGroup value={chosen} onValueChange={(v) => setChosen(String(v))} disabled={busy}>
+                {riders.length > 0 ? <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Same day</p> : null}
+                {riders.map(choice)}
+                {riders.length > 0 && couriers.length > 0 ? <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Courier</p> : null}
+                {couriers.map(choice)}
+              </RadioGroup>
+              {quote.options.length > shown.length || showAll ? (
+                <Button type="button" variant="ghost" size="sm" className="w-fit" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+                  {showAll ? "Show fewer" : `See all ${quote.options.length} options`}
+                </Button>
+              ) : null}
+              {quote.quickNote ? <FieldDescription>{quote.quickNote}</FieldDescription> : null}
+            </FieldSet>
+          ) : null}
+
+          {quote && option ? (
+            <dl className="grid gap-2 rounded-xl bg-background p-4">
+              <div className="flex justify-between gap-2">
+                <dt>{option.quick ? "Rider charge" : "Delivery charge"}{!option.quick ? <span className="block text-xs text-muted-foreground">By weight ({option.name.match(/\d+(\.\d+)?\s?k?g/i)?.[0] ?? `${parcel?.weightKg} kg`}) and zone, not distance</span> : null}</dt>
+                <dd className="tabular-nums">₹{option.rate - (option.codFee ?? 0)}</dd>
+              </div>
+              {option.codFee ? (
+                <div className="flex justify-between gap-2">
+                  <dt>Cash on delivery fee<span className="block text-xs text-muted-foreground">Shiprocket&apos;s share of the {rupees(o?.total ?? 0)} collected</span></dt>
+                  <dd className="tabular-nums">₹{option.codFee}</dd>
+                </div>
+              ) : null}
+              {o?.cod ? (
+                <div className="flex justify-between gap-2 text-muted-foreground">
+                  <dt>Courier collects from {o.name}</dt>
+                  <dd className="tabular-nums">{rupees(o.total)}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-2 border-t pt-2 font-semibold">
+                <dt>From your Shiprocket wallet</dt>
+                <dd className="tabular-nums">₹{option.rate}</dd>
+              </div>
+            </dl>
+          ) : null}
+
+          {quote?.previewOnly ? (
+            <Alert variant="destructive">
+              <AlertTitle>Choose a pickup address to book</AlertTitle>
+              <AlertDescription>These prices are from your shop&apos;s pin ({quote.pickupPincode}). Choose where couriers collect from in <Link className="underline" href="/settings/shipping">Settings → Shipping</Link>.</AlertDescription>
+            </Alert>
+          ) : null}
+
+          {quote ? (
+            <div className="sticky bottom-0 mt-auto flex flex-wrap items-center justify-between gap-3 border-t bg-muted pt-4">
+              <p className="text-xl font-semibold tabular-nums">{option ? `₹${option.rate}` : "—"}</p>
+              <Button type="button" disabled={busy || !option || quote.previewOnly} onClick={book}>
+                {booking ? "Booking…" : option ? `Book ${option.quick ? "rider" : "courier"}` : "Choose an option"}
+              </Button>
+            </div>
+          ) : null}
+    </>
+  )
+
+  // Own staff: nothing is booked or charged; the shop's own people carry it.
+  const staffPane = (
+    <>
+      {error && tab === "staff" ? (
+        <Alert variant="destructive">
+          <AlertTitle>That did not work</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+      <div className="grid gap-2 rounded-xl bg-background p-4">
+        <p className="font-medium">Your own staff take this {o?.cod ? "order and collect the cash" : "order"}</p>
+        <p className="text-muted-foreground">No courier is booked and nothing comes from your Shiprocket wallet. The customer sees it as out for delivery.</p>
+      </div>
+      {o ? (
+        <dl className="grid gap-2 rounded-xl bg-background p-4">
+          <div className="flex justify-between gap-2">
+            <dt>Deliver to</dt>
+            <dd className="text-right">{o.name.replace(/^\W+$/, "") || "The customer"}</dd>
+          </div>
+          <div className="flex justify-between gap-2 border-t pt-2 font-semibold">
+            <dt>{o.cod ? "Collect in cash" : "To collect"}</dt>
+            <dd className="tabular-nums">{o.cod ? rupees(o.total) : "Nothing, paid online"}</dd>
+          </div>
+        </dl>
+      ) : null}
+      <div className="sticky bottom-0 mt-auto flex flex-wrap items-center justify-end gap-3 border-t bg-muted pt-4">
+        <Button type="button" disabled={busy || sending} onClick={sendOwn}>
+          {sending ? "Sending out…" : "Send out with own staff"}
+        </Button>
+      </div>
+    </>
+  )
 
   return (
     <>
@@ -290,92 +430,32 @@ function Booking({ orderId, onDone }: { orderId: string; onDone: () => void }) {
         </div>
 
         {/* Right: how it goes, what it costs, one button */}
-        <aside className="flex flex-col gap-4 border-t bg-muted p-5 md:border-t-0 md:border-l" aria-labelledby={`${ids}-checkout`}>
-          <div className="flex items-center justify-between gap-2">
-            <h3 id={`${ids}-checkout`} className="text-base font-semibold">Checkout</h3>
-            {quote?.distanceKm ? <Badge variant="secondary">About {quote.distanceKm} km</Badge> : null}
-          </div>
-
-          {error ? (
-            <Alert variant="destructive">
-              <AlertTitle>{needs === "pincode" ? "Pincode needed" : needs ? "Address needed" : quote ? "That did not work" : "Could not get prices"}</AlertTitle>
-              <AlertDescription>
-                <p>{error}</p>
-                {!quote && !needs && !/pin \(|Settings/.test(error) ? (
-                  <div className="mt-2">
-                    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => check()}>Try again</Button>
-                  </div>
-                ) : null}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
-          {!quote && checking ? (
-            <div className="grid gap-2" aria-hidden>
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-            </div>
-          ) : null}
-
-          {quote ? (
-            <FieldSet>
-              <FieldLegend variant="label">How should it go?</FieldLegend>
-              <RadioGroup value={chosen} onValueChange={(v) => setChosen(String(v))} disabled={busy}>
-                {riders.length > 0 ? <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Same day</p> : null}
-                {riders.map(choice)}
-                {riders.length > 0 && couriers.length > 0 ? <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Courier</p> : null}
-                {couriers.map(choice)}
-              </RadioGroup>
-              {quote.options.length > shown.length || showAll ? (
-                <Button type="button" variant="ghost" size="sm" className="w-fit" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
-                  {showAll ? "Show fewer" : `See all ${quote.options.length} options`}
-                </Button>
-              ) : null}
-              {quote.quickNote ? <FieldDescription>{quote.quickNote}</FieldDescription> : null}
-            </FieldSet>
-          ) : null}
-
-          {quote && option ? (
-            <dl className="grid gap-2 rounded-xl bg-background p-4">
-              <div className="flex justify-between gap-2">
-                <dt>{option.quick ? "Rider charge" : "Delivery charge"}{!option.quick ? <span className="block text-xs text-muted-foreground">By weight ({option.name.match(/\d+(\.\d+)?\s?k?g/i)?.[0] ?? `${parcel?.weightKg} kg`}) and zone, not distance</span> : null}</dt>
-                <dd className="tabular-nums">₹{option.rate - (option.codFee ?? 0)}</dd>
+        <aside className="flex flex-col gap-4 border-t bg-muted p-5 md:border-t-0 md:border-l" aria-label="Checkout">
+          {onOwnStaff ? (
+            <Tabs value={tab} onValueChange={(v) => setTab(v === "staff" ? "staff" : "courier")} className="flex flex-1 flex-col gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <TabsList>
+                  <TabsTrigger value="courier">Courier</TabsTrigger>
+                  <TabsTrigger value="staff">Own staff</TabsTrigger>
+                </TabsList>
+                {quote?.distanceKm ? <Badge variant="secondary">About {quote.distanceKm} km</Badge> : null}
               </div>
-              {option.codFee ? (
-                <div className="flex justify-between gap-2">
-                  <dt>Cash on delivery fee<span className="block text-xs text-muted-foreground">Shiprocket&apos;s share of the {rupees(o?.total ?? 0)} collected</span></dt>
-                  <dd className="tabular-nums">₹{option.codFee}</dd>
-                </div>
-              ) : null}
-              {o?.cod ? (
-                <div className="flex justify-between gap-2 text-muted-foreground">
-                  <dt>Courier collects from {o.name}</dt>
-                  <dd className="tabular-nums">{rupees(o.total)}</dd>
-                </div>
-              ) : null}
-              <div className="flex justify-between gap-2 border-t pt-2 font-semibold">
-                <dt>From your Shiprocket wallet</dt>
-                <dd className="tabular-nums">₹{option.rate}</dd>
+              <TabsContent value="courier" className="flex flex-1 flex-col gap-4">
+                {courierPane}
+              </TabsContent>
+              <TabsContent value="staff" className="flex flex-1 flex-col gap-4">
+                {staffPane}
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-semibold">Checkout</h3>
+                {quote?.distanceKm ? <Badge variant="secondary">About {quote.distanceKm} km</Badge> : null}
               </div>
-            </dl>
-          ) : null}
-
-          {quote?.previewOnly ? (
-            <Alert variant="destructive">
-              <AlertTitle>Choose a pickup address to book</AlertTitle>
-              <AlertDescription>These prices are from your shop&apos;s pin ({quote.pickupPincode}). Choose where couriers collect from in <Link className="underline" href="/settings/shipping">Settings → Shipping</Link>.</AlertDescription>
-            </Alert>
-          ) : null}
-
-          {quote ? (
-            <div className="sticky bottom-0 mt-auto flex flex-wrap items-center justify-between gap-3 border-t bg-muted pt-4">
-              <p className="text-xl font-semibold tabular-nums">{option ? `₹${option.rate}` : "—"}</p>
-              <Button type="button" disabled={busy || !option || quote.previewOnly} onClick={book}>
-                {booking ? "Booking…" : option ? `Book ${option.quick ? "rider" : "courier"}` : "Choose an option"}
-              </Button>
-            </div>
-          ) : null}
+              {courierPane}
+            </>
+          )}
         </aside>
       </div>
     </>
