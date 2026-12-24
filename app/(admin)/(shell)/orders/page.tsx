@@ -8,12 +8,13 @@ import { OrderStatusBadge } from "@/components/restaurant/order-status-badge"
 import { EmptyState, PageHeader } from "@/components/restaurant/page-header"
 import type { OrderRow } from "@/components/restaurant/order-row-actions"
 import { OrdersView } from "@/components/restaurant/orders-view"
-import { appointments, menuItems, orders } from "@/lib/db/schema"
+import { appointments, menuItems, orders, shipments } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { expireUnpaidOrders } from "@/lib/restaurant/payments"
 import { orderPhotos } from "@/lib/restaurant/order-board"
 import { workKind } from "@/lib/restaurant/orders"
+import { getShippingAccount } from "@/lib/shipping/store"
 import { ORDERS_VIEW_COOKIE, readOrdersView } from "@/lib/restaurant/orders-view"
 import { FULFILMENT_LABEL, type Fulfilment } from "@/lib/restaurant/settings"
 
@@ -36,6 +37,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const itemIds = [...new Set(all.flatMap((o) => o.lines.map((l) => l.itemId)))]
   const items = itemIds.length ? await scopedDb(dealer.id).menuItems.select(inArray(menuItems.id, itemIds)) : []
   const photoOf = new Map(items.flatMap((i) => (i.imageUrl ? [[i.id, i.imageUrl] as const] : [])))
+  // Which delivery orders can go by courier, and which already have a parcel booked.
+  const deliveries = all.filter((o) => o.fulfilment === "delivery" && o.status !== "completed" && o.status !== "cancelled").map((o) => o.id)
+  const [courierAccount, parcels] = deliveries.length ? await Promise.all([getShippingAccount(dealer.id), scopedDb(dealer.id).shipments.select(inArray(shipments.orderId, deliveries))]) : [null, []]
+  const booked = new Set(parcels.filter((p) => p.stage !== "cancelled").map((p) => p.orderId))
+  const canBook = courierAccount !== null && courierAccount.status !== "failed"
   const rows: OrderRow[] = all.map((o) => ({
     id: o.id,
     code: o.code,
@@ -49,6 +55,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     updatedAt: o.updatedAt.toISOString(),
     fulfilmentKey: o.fulfilment as Fulfilment,
     riderAssigned: o.partnerId !== null,
+    courier: booked.has(o.id) ? "booked" : canBook && o.fulfilment === "delivery" ? "can_book" : "none",
     cashDue: o.paymentMethod === "cod" && o.paymentStatus !== "paid",
     paid: o.paymentStatus === "paid",
     startsAt: startOf.get(o.id) ?? null,

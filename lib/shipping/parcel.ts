@@ -58,3 +58,9 @@ export function orderOptions(options: ShipOption[], picks: Picks): ShipOption[] 
   const top = [picks.usual, picks.cheapest, picks.fastest].filter((k, i, all): k is string => k !== null && all.indexOf(k) === i)
   return [...top.map((k) => options.find((o) => o.key === k)!), ...options.filter((o) => !top.includes(o.key)).sort((a, b) => a.rate - b.rate)]
 }
+
+/** The order's pincode, or the last 6-digit number in its address when the field was left empty (addresses often end in one). */
+export function pinOf(order: { pincode: string | null; address: string | null }): string | null {
+  if (order.pincode && /^\d{6}$/.test(order.pincode.trim())) return order.pincode.trim()
+  return (order.address ?? "").match(/\b\d{6}\b/g)?.at(-1) ?? null
+}

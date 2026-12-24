@@ -7,6 +7,7 @@ import { useState, useTransition } from "react"
 
 import { choosePickup, connectShiprocket, disconnectShiprocket, resetWebhookToken } from "@/app/(admin)/(shell)/settings/shipping/actions"
 import { Badge } from "@/components/ui/badge"
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -71,6 +72,7 @@ export function ShiprocketPanel({
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [pending, start] = useTransition()
+  const [ask, setAsk] = useState<{ title: string; label: string; destructive?: boolean; go: () => void } | null>(null)
   const failed = account?.status === "failed"
 
   const connect = (event: React.FormEvent) => {
@@ -131,7 +133,7 @@ export function ShiprocketPanel({
             </Field>
             <div className="form-wide flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>Change API user</Button>
-              <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={pending} onClick={() => window.confirm("Disconnect Shiprocket? Parcels already booked stay in your Shiprocket account.") && run(disconnectShiprocket, "Shiprocket disconnected")}>
+              <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={pending} onClick={() => setAsk({ title: "Disconnect Shiprocket? Parcels already booked stay in your Shiprocket account.", label: "Disconnect", destructive: true, go: () => run(disconnectShiprocket, "Shiprocket disconnected") })}>
                 Disconnect
               </Button>
             </div>
@@ -190,12 +192,26 @@ export function ShiprocketPanel({
           <FieldGroup className="grid form-grid">
             <Copyable label="Webhook address" value={webhookUrl} />
             <Copyable label="Token" value={account.webhookToken} />
-            <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={pending} onClick={() => window.confirm("Make a new token? Paste it into Shiprocket again, or tracking updates stop.") && run(resetWebhookToken, "New token made. Paste it into Shiprocket.")}>
+            <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={pending} onClick={() => setAsk({ title: "Make a new token? Paste it into Shiprocket again, or tracking updates stop.", label: "Make new token", go: () => run(resetWebhookToken, "New token made. Paste it into Shiprocket.") })}>
               New token
             </Button>
           </FieldGroup>
         </PanelSection>
       ) : null}
+
+      <AlertDialog open={ask !== null} onOpenChange={(open) => { if (!open) setAsk(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{ask?.title}</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
+            <Button type="button" variant={ask?.destructive ? "destructive" : "default"} onClick={() => { const go = ask?.go; setAsk(null); go?.() }}>
+              {ask?.label}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

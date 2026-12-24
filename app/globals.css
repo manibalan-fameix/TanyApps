@@ -349,6 +349,11 @@ body:has([data-docked][data-open]) [data-backend] [data-slot="sidebar-inset"] {
     padding-right: var(--side-panel-width, 28rem);
 }
 
+/* A full-page popup (Book courier) draws its own backdrop above a docked panel, so the one beside it is left out. */
+[data-slot="dialog-overlay"]:has(~ [data-full-page]) {
+    display: none;
+}
+
 [data-slot="sheet-content"][data-docked] {
     top: calc(3rem + 1px);
     height: auto;

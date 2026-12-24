@@ -13,6 +13,7 @@ import { ToggleChip } from "@/components/app/toggle-chip"
 import { matchesSearch } from "@/components/data-table/data-grid-filters"
 import { DataTableRowActions } from "@/components/data-table/data-table-row-actions"
 import { DataTableSearch } from "@/components/data-table/data-table-search"
+import { BookCourierDialog } from "@/components/restaurant/book-courier"
 import { useOrderAlerts } from "@/components/restaurant/order-alerts"
 import { type OrderRow, cancelQuestion, deciding, moveMessage, orderActions } from "@/components/restaurant/order-row-actions"
 import { stepIcon } from "@/components/restaurant/store/order-sheet"
@@ -22,7 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { setOrderStatus } from "@/lib/restaurant/admin-actions"
-import { CLOSED_SHOWN, agoLabel, boardColumns, canMove, columnOrders, isClosed, moveQuestion, nextStep } from "@/lib/restaurant/order-board"
+import { CLOSED_SHOWN, type MoveQuestionKind, agoLabel, boardColumns, canMove, columnOrders, isClosed, moveQuestion, nextStep } from "@/lib/restaurant/order-board"
 import { type OrderStatus, type WorkKind, statusLabel } from "@/lib/restaurant/orders"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
@@ -51,7 +52,7 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
   const [step, setStep] = useState<OrderStatus | null>(null)
   const [limit, setLimit] = useState(CLOSED_SHOWN)
   const [dragged, setDragged] = useState<string | null>(null)
-  const [asking, setAsking] = useState<{ order: OrderRow; to: OrderStatus; question: "cancel" | "cash" | "own_staff" } | null>(null)
+  const [asking, setAsking] = useState<{ order: OrderRow; to: OrderStatus; question: MoveQuestionKind } | null>(null)
   const now = useLiveBoard(loadedAt, dragged !== null)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -90,6 +91,10 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
     startProgress()
     router.push(`/orders?order=${o.id}`, { scroll: false })
   }
+  const [shipping, setShipping] = useState<string | null>(null)
+  const courier = (
+    <BookCourierDialog orderId={shipping ?? ""} open={shipping !== null} onOpenChange={(v) => { if (!v) setShipping(null) }} />
+  )
 
   if (phone) {
     const steps = boardColumns(shown, work)
@@ -118,7 +123,8 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
           </ul>
         )}
         {list.length > limit ? <Button variant="outline" onClick={() => setLimit((n) => n + CLOSED_SHOWN)}>Show more ({list.length - limit} left)</Button> : null}
-        <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} />
+        <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} onCourier={(o) => setShipping(o.id)} />
+        {courier}
       </div>
     )
   }
@@ -162,7 +168,8 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
         <DragOverlay dropAnimation={null}>{active ? <div className="rotate-2 cursor-grabbing"><OrderCard order={active} work={work} now={now} /></div> : null}</DragOverlay>
       </DndContext>
 
-      <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} />
+      <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} onCourier={(o) => setShipping(o.id)} />
+      {courier}
     </div>
   )
 }
@@ -285,8 +292,11 @@ function OrderCard({ order: o, work, now, onNext, onMove, onOpen, phone = false 
   )
 }
 
-/** Asked before a move that cancels an order, finishes one with cash still to collect, or sends one out without a delivery partner. */
-function MoveQuestion({ asking, work, onClose, onAnswer }: { asking: { order: OrderRow; to: OrderStatus; question: "cancel" | "cash" | "own_staff" } | null; work: WorkKind; onClose: () => void; onAnswer: Move }) {
+/**
+ * Asked before a move that cancels an order, finishes one with cash still to collect, or sends one out without a delivery
+ * partner. A shop with Shiprocket is asked how it goes: Book courier opens the order at its delivery options.
+ */
+function MoveQuestion({ asking, work, onClose, onAnswer, onCourier }: { asking: { order: OrderRow; to: OrderStatus; question: MoveQuestionKind } | null; work: WorkKind; onClose: () => void; onAnswer: Move; onCourier: (o: OrderRow) => void }) {
   // Kept while the dialog fades out, so its words do not vanish first.
   const [last, setLast] = useState(asking)
   if (asking && asking !== last) setLast(asking)
@@ -303,7 +313,9 @@ function MoveQuestion({ asking, work, onClose, onAnswer }: { asking: { order: Or
       ? cancelQuestion(o, work)
       : question === "cash"
         ? { title: `Was ${rupees(o.total)} received for ${o.code}?`, description: online ? "Payment for this booking is still marked as due." : "This is a cash payment and is still marked as due." }
-        : { title: `Send ${o.code} with your own staff?`, description: "No delivery partner is assigned. To assign one, open the order first." }
+        : question === "ship"
+          ? { title: `How is ${o.code} going out?`, description: "Book a courier from your Shiprocket account, or send it with your own staff. No courier or delivery partner is booked yet." }
+          : { title: `Send ${o.code} with your own staff?`, description: "No delivery partner is assigned. To assign one, open the order first." }
   return (
     <AlertDialog open={asking !== null} onOpenChange={(open) => { if (!open) onClose() }}>
       <AlertDialogContent>
@@ -314,9 +326,14 @@ function MoveQuestion({ asking, work, onClose, onAnswer }: { asking: { order: Or
         <AlertDialogFooter>
           <AlertDialogCancel>Go back</AlertDialogCancel>
           {question === "cash" ? <AlertDialogAction variant="outline" onClick={() => answer(false)}>Not paid yet</AlertDialogAction> : null}
-          <AlertDialogAction variant={question === "cancel" ? "destructive" : "default"} onClick={() => answer(question === "cash")}>
-            {question === "cancel" ? (deciding(o) ? "Decline booking" : work === "visit" ? "Cancel booking" : "Cancel order") : question === "cash" ? "Yes, complete" : "Send out"}
-          </AlertDialogAction>
+          {question === "ship" ? <AlertDialogAction variant="outline" onClick={() => answer(false)}>Own staff</AlertDialogAction> : null}
+          {question === "ship" ? (
+            <AlertDialogAction onClick={() => { onClose(); onCourier(o) }}>Book courier</AlertDialogAction>
+          ) : (
+            <AlertDialogAction variant={question === "cancel" ? "destructive" : "default"} onClick={() => answer(question === "cash")}>
+              {question === "cancel" ? (deciding(o) ? "Decline booking" : work === "visit" ? "Cancel booking" : "Cancel order") : question === "cash" ? "Yes, complete" : "Send out"}
+            </AlertDialogAction>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
