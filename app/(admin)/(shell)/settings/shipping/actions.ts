@@ -40,7 +40,11 @@ export async function connectShiprocket(input: unknown): Promise<Result> {
     const keep = current && places.some((p) => p.name === current.pickupLocation) ? current.pickupLocation : (places.find((p) => p.active)?.name ?? "")
     await saveShippingAccount(ctx.dealer.id, { login: parsed.data.email, password: parsed.data.password, token, pickupLocation: keep })
   } catch (error) {
-    if (error instanceof ShiprocketError && (error.status === 400 || error.signedOut)) return { ok: false, error: "Shiprocket did not accept this email and password. Use an API user (Settings → API → API Users in Shiprocket), not your own login." }
+    if (error instanceof ShiprocketError && (error.status === 400 || error.signedOut)) {
+      // Shiprocket's own words (never the password), so a refusal that is not about the password can be told apart.
+      console.error(`shiprocket connect refused: ${error.status} ${safeErrorMessage(error, 160)}`)
+      return { ok: false, error: `Shiprocket did not accept this email and password (Shiprocket says: "${safeErrorMessage(error, 160)}"). Use an API user (Settings → API → API Users in Shiprocket), not your own login.` }
+    }
     console.error(`shiprocket connect failed: ${safeErrorMessage(error)}`)
     return { ok: false, error: "Could not reach Shiprocket right now. Please try again." }
   }
