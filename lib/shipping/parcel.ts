@@ -39,6 +39,8 @@ export type ShipOption = {
   /** For comparing speed: days, a fraction of a day for a rider. Null when Shiprocket gave none. */
   etaDays: number | null
   quick: boolean
+  /** The part of `rate` that is Shiprocket's cash-on-delivery fee (a share of the amount collected); 0 when paid online. */
+  codFee?: number
 }
 
 export type Picks = { cheapest: string | null; fastest: string | null; usual: string | null }

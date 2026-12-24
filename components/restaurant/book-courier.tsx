@@ -170,7 +170,7 @@ function Booking({ orderId, onDone }: { orderId: string; onDone: () => void }) {
             <ol className="grid gap-3">
               <li className="flex gap-3 rounded-xl border p-4">
                 <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-                <div className="grid min-w-0 gap-1">
+                <div className="grid min-w-0 flex-1 gap-1">
                   <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Pickup</p>
                   {quote ? (
                     <>
@@ -187,7 +187,7 @@ function Booking({ orderId, onDone }: { orderId: string; onDone: () => void }) {
               </li>
               <li className="flex gap-3 rounded-xl border p-4">
                 <HugeiconsIcon icon={Flag01Icon} strokeWidth={2} className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-                <div className="grid min-w-0 gap-1">
+                <div className="grid min-w-0 flex-1 gap-1">
                   <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Drop</p>
                   {o ? (
                     <>
@@ -339,9 +339,15 @@ function Booking({ orderId, onDone }: { orderId: string; onDone: () => void }) {
           {quote && option ? (
             <dl className="grid gap-2 rounded-xl bg-background p-4">
               <div className="flex justify-between gap-2">
-                <dt>{option.quick ? "Rider charge" : "Courier charge"}</dt>
-                <dd className="tabular-nums">₹{option.rate}</dd>
+                <dt>{option.quick ? "Rider charge" : "Delivery charge"}{!option.quick ? <span className="block text-xs text-muted-foreground">By weight ({option.name.match(/\d+(\.\d+)?\s?k?g/i)?.[0] ?? `${parcel?.weightKg} kg`}) and zone, not distance</span> : null}</dt>
+                <dd className="tabular-nums">₹{option.rate - (option.codFee ?? 0)}</dd>
               </div>
+              {option.codFee ? (
+                <div className="flex justify-between gap-2">
+                  <dt>Cash on delivery fee<span className="block text-xs text-muted-foreground">Shiprocket&apos;s share of the {rupees(o?.total ?? 0)} collected</span></dt>
+                  <dd className="tabular-nums">₹{option.codFee}</dd>
+                </div>
+              ) : null}
               {o?.cod ? (
                 <div className="flex justify-between gap-2 text-muted-foreground">
                   <dt>Courier collects from {o.name}</dt>
