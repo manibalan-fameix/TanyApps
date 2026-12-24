@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils"
  * Photos the customer swipes through, with dots, and arrows where there is a mouse. `wrap` puts a link around each photo (the
  * card opens the service); a swipe never counts as a tap. Only drawn for two photos or more.
  */
-export function PhotoCarousel({ photos, name, className, imageClassName, wrap = (image) => image }: { photos: string[]; name: string; className?: string; imageClassName: string; wrap?: (image: React.ReactNode, index: number) => React.ReactNode }) {
+export function PhotoCarousel({ photos, name, className, imageClassName, wrap = (image) => image, start = 0 }: { photos: string[]; name: string; className?: string; imageClassName: string; wrap?: (image: React.ReactNode, index: number) => React.ReactNode; /** The photo shown first. */ start?: number }) {
   const t = useT()
   const [api, setApi] = useState<CarouselApi>()
-  const [current, setCurrent] = useState(0)
+  const [current, setCurrent] = useState(start)
 
   useEffect(() => {
     if (!api) return
@@ -26,7 +26,7 @@ export function PhotoCarousel({ photos, name, className, imageClassName, wrap = 
 
   const arrow = "hidden bg-background/90 opacity-0 shadow-sm transition-opacity group-hover/photos:opacity-100 focus-visible:opacity-100 disabled:opacity-0! [@media(hover:hover)]:inline-flex"
   return (
-    <Carousel setApi={setApi} opts={{ align: "start" }} aria-label={t("Photos of {name}", { name })} className={cn("group/photos overflow-hidden bg-muted", className)}>
+    <Carousel setApi={setApi} opts={{ align: "start", startIndex: start }} aria-label={t("Photos of {name}", { name })} className={cn("group/photos overflow-hidden bg-muted", className)}>
       <CarouselContent className="ml-0">
         {photos.map((src, i) => (
           <CarouselItem key={src} className="pl-0">

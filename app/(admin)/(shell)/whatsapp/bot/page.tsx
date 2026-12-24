@@ -15,6 +15,8 @@ import { BOT_RECIPES, BUILT_IN_KEYS, botWords, builtIns, ruleName, settingsWithD
 import { loadBot } from "@/lib/whatsapp/bot-settings"
 import { whatsappPageState } from "@/lib/whatsapp/page-state"
 import { createWorkspaceLink, messagingWorkspace } from "@/lib/whatsapp/workspace"
+import { Add01Icon, ArrowUpRight01Icon, Link04Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "WhatsApp auto-reply" }
 export const dynamic = "force-dynamic"
@@ -67,7 +69,7 @@ export default async function WhatsAppBotPage() {
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
       <PageHeader title="WhatsApp" description={DESCRIPTION}>
-        {owner ? <Link href="/whatsapp/bot/new" className={buttonVariants()}>Create automation</Link> : null}
+        {owner ? <Link href="/whatsapp/bot/new" className={buttonVariants()}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Create automation</Link> : null}
       </PageHeader>
       <WhatsAppTabs active="/whatsapp/bot" />
       {!state.connected ? (
@@ -75,7 +77,7 @@ export default async function WhatsAppBotPage() {
           <AlertTitle>Connect your number to switch auto-reply on</AlertTitle>
           <AlertDescription>
             <p>You can set up automations and try them now. They start answering once your WhatsApp number is connected.</p>
-            <Link href="/whatsapp" className={buttonVariants({ size: "sm", className: "mt-2 no-underline!" })}>Connect number</Link>
+            <Link href="/whatsapp" className={buttonVariants({ size: "sm", className: "mt-2 no-underline!" })}><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />Connect number</Link>
           </AlertDescription>
         </Alert>
       ) : !state.inPlan ? (
@@ -83,7 +85,7 @@ export default async function WhatsAppBotPage() {
           <AlertTitle>Auto-reply comes with the Growth plan</AlertTitle>
           <AlertDescription>
             <p>Your automations are kept, but they do not answer on your current plan.</p>
-            <Link href="/settings/billing" className={buttonVariants({ size: "sm", className: "mt-2 no-underline!" })}>See plans</Link>
+            <Link href="/settings/billing" className={buttonVariants({ size: "sm", className: "mt-2 no-underline!" })}>See plans<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Link>
           </AlertDescription>
         </Alert>
       ) : !state.sendingOn ? (

@@ -18,6 +18,8 @@ import { guestsLabel, tableNames } from "@/lib/tables/plan"
 import { type TableStatus, holdsTable } from "@/lib/tables/status"
 import { type TableBooking, loadLiveFloor } from "@/lib/tables/store"
 import { cn } from "@/lib/utils"
+import { Settings02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Table bookings" }
 export const dynamic = "force-dynamic"
@@ -54,7 +56,7 @@ export default async function TableBookingsPage() {
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader title="Table bookings" description={tonight.length ? `Today: ${tonight.length} ${tonight.length === 1 ? "booking" : "bookings"}, ${guestsLabel(tonight.reduce((n, b) => n + b.guests, 0))}.` : "No bookings today yet."}>
-        <Link href="/table-bookings/tables" className={cn(buttonVariants({ variant: "outline" }))}>Tables and rules</Link>
+        <Link href="/table-bookings/tables" className={cn(buttonVariants({ variant: "outline" }))}><HugeiconsIcon icon={Settings02Icon} strokeWidth={2} data-icon="inline-start" />Tables and rules</Link>
         {seating ? <AddBookingButton /> : null}
       </PageHeader>
       {!seating ? (

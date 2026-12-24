@@ -7,6 +7,13 @@ export type HomeSectionId = (typeof HOME_SECTIONS)[number]
 
 export const MAX_ROW_PRODUCTS = 12
 
+/**
+ * How big the banners are on the shop's home page. small: several cards side by side (the original look). medium: one banner at a time,
+ * as wide as the page's content. large: one banner at a time, the full width of the screen, still short.
+ */
+export const BANNER_SIZES = ["small", "medium", "large"] as const
+export type BannerSize = (typeof BANNER_SIZES)[number]
+
 const heading = z.string().trim().max(60, "Keep the heading under 60 characters.").default("")
 const chosen = z.array(z.string().uuid()).max(MAX_ROW_PRODUCTS, `Choose up to ${MAX_ROW_PRODUCTS} products.`).default([])
 
@@ -15,6 +22,7 @@ export const homepageSchema = z.object({
   /** An empty heading or product list means "decide automatically". */
   picks: z.object({ title: heading, productIds: chosen }).default({ title: "", productIds: [] }),
   offers: z.object({ title: heading, subtitle: z.string().trim().max(120, "Keep the line under 120 characters.").default(""), productIds: chosen }).default({ title: "", subtitle: "", productIds: [] }),
+  bannerSize: z.enum(BANNER_SIZES).default("small"),
   /** Categories left out of the row of circles. A new category shows until it is hidden. */
   hiddenCategoryIds: z.array(z.string().uuid()).max(200).default([]),
 })
@@ -42,4 +50,14 @@ export function rowProducts<T extends { id: string }>(chosenIds: string[], every
   const exist = chosenIds.filter((id) => everything.some((p) => p.id === id))
   if (exist.length === 0) return automatic
   return exist.flatMap((id) => onScreen.filter((p) => p.id === id))
+}
+
+/**
+ * Whether the banners are the first thing on the home page, so a large banner can sit right under the delivery strip.
+ * `tables` and `creator` are the bits that can show above every section (free tables, Instagram and YouTube links).
+ */
+export function bannersFirst(layout: Homepage, tables: boolean, creator: { instagram?: string | null; youtube?: string | null; instagramFollowers?: unknown; youtubeSubscribers?: unknown } | null | undefined): boolean {
+  if (tables) return false
+  if (creator && (creator.instagram || creator.youtube || creator.instagramFollowers || creator.youtubeSubscribers)) return false
+  return layout.sections.find((s) => s.visible)?.id === "banners"
 }

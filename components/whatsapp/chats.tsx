@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft01Icon, Location01Icon, SendIcon, File01Icon } from "@hugeicons/core-free-icons"
+import { ArrowLeft01Icon, File01Icon, Location01Icon, SendIcon, SentIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -231,7 +231,7 @@ export function ChatThread({ info, messages, botAvailable }: { info: ChatThreadI
         ) : (
           <div className="grid gap-2 border-t p-4 text-sm">
             <p className="text-muted-foreground">More than 24 hours have passed since this customer last wrote, so WhatsApp only allows an approved message now. When they write again, you can reply freely.</p>
-            <Link href="/whatsapp/templates" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit")}>Send an approved message</Link>
+            <Link href="/whatsapp/templates" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit")}><HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />Send an approved message</Link>
           </div>
         )}
       </div>

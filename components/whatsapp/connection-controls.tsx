@@ -8,6 +8,8 @@ import { disconnectAction, refreshTemplatesAction, resumeAction, setUpdatesActio
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/lib/toast"
+import { PlayIcon, RefreshIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 type Action = () => Promise<{ ok: true } | { ok: false; error: string }>
 
@@ -33,12 +35,12 @@ export function SendingSwitch({ on, disabled, hint }: { on: boolean; disabled: b
 
 export function ResumeButton({ disabled }: { disabled: boolean }) {
   const { pending, run } = useRun()
-  return <Button className="w-fit" size="sm" disabled={disabled || pending} onClick={() => run(resumeAction, "Sending resumed.")}>I have fixed it, resume</Button>
+  return <Button className="w-fit" size="sm" disabled={disabled || pending} onClick={() => run(resumeAction, "Sending resumed.")}><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />I have fixed it, resume</Button>
 }
 
 export function RefreshTemplatesButton({ disabled }: { disabled: boolean }) {
   const { pending, run } = useRun()
-  return <Button variant="outline" size="sm" disabled={disabled || pending} onClick={() => run(refreshTemplatesAction, "Checked with Meta.")}>{pending ? "Checking..." : "Check with Meta"}</Button>
+  return <Button variant="outline" size="sm" disabled={disabled || pending} onClick={() => run(refreshTemplatesAction, "Checked with Meta.")}><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />{pending ? "Checking..." : "Check with Meta"}</Button>
 }
 
 export function DisconnectButton({ disabled }: { disabled: boolean }) {

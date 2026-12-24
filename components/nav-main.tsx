@@ -91,15 +91,15 @@ export function NavMain({ menu }: { menu: MenuBlock[] }) {
                       />
                     </HoverCardTrigger>
                     <HoverCardContent side="right" align="start" sideOffset={8} alignOffset={-8} className="w-56 rounded-xl p-2">
-                      {strip ? <p className="px-2 pt-1 pb-1.5 text-xs font-medium text-muted-foreground">{entry.title}</p> : null}
-                      <ul className="flex flex-col gap-0.5">
+                      {strip ? <p className="px-3 pt-1 pb-1.5 text-xs font-medium text-muted-foreground">{entry.title}</p> : null}
+                      <ul className="flex flex-col gap-px">
                         {entry.pages.map((page) => (
                           <li key={page.url}>
                             <Link
                               href={page.url}
                               onClick={() => setFlyout(null)}
                               aria-current={current === page.url ? "page" : undefined}
-                              className="flex h-8 items-center rounded-md px-2 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-primary"
+                              className="flex h-[34px] items-center rounded-4xl px-3 text-[13px] font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-primary"
                             >
                               <span className="truncate">{page.title}</span>
                               {entry.badge?.url === page.url ? <ReturnsWaitingBadge /> : null}

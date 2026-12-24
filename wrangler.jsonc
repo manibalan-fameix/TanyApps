@@ -52,6 +52,9 @@
     { "pattern": "*.tany.in/*", "zone_name": "tany.in" }
   ],
   "observability": { "enabled": true },
+  // Cloudflare Email Sending (lib/email/providers/cloudflare-binding.ts). Senders must be on an onboarded sending domain: mail.tany.in
+  // (Tany's own mail) and shops.tany.in (shops to their customers). Nothing is sent unless EMAIL_SENDING_ENABLED is "true".
+  "send_email": [{ "name": "EMAIL" }],
 
   // STAGING: the same code on its own domain (tanystaging.in, a separate Cloudflare zone), database, buckets, secrets and Razorpay test
   // keys. Deploy with `pnpm deploy:staging` (docs/tanycabs/STAGING.md). Wrangler does not inherit vars, routes or bindings into an
@@ -82,6 +85,8 @@
         { "binding": "ANALYTICS", "dataset": "tany_listing_events_staging" },
         { "binding": "METRICS", "dataset": "tany_platform_metrics_staging" }
       ],
+      // mail.tanystaging.in and shops.tanystaging.in must be onboarded on the tanystaging.in zone.
+      "send_email": [{ "name": "EMAIL" }],
       "durable_objects": {
         "bindings": [
           { "name": "TRACKER", "class_name": "OrderTracker", "script_name": "tanyapps-tracker-staging" },

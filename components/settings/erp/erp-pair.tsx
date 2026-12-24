@@ -17,6 +17,8 @@ import { AGENT_PROVIDERS, ERP_PROFILES, agentReader, isAgentProvider, type Agent
 import { toast } from "@/lib/toast"
 
 import { ErpMark } from "./erp-mark"
+import { ArrowLeft01Icon, ArrowRight01Icon, Link04Icon, SentIcon, Settings02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 /** Turns what the owner types into the ACDE-2347 form, as they type. */
 const formatCode = (v: string) => {
@@ -45,7 +47,7 @@ export function EnterCodeForm({ initial = "" }: { initial?: string }) {
         <Label htmlFor="erp-pair-code">Code shown in Tany Connect</Label>
         <Input id="erp-pair-code" value={value} onChange={(e) => setValue(formatCode(e.target.value))} placeholder="ACDE-2347" autoComplete="off" spellCheck={false} className="w-40 font-mono tracking-widest uppercase" />
       </div>
-      <Button type="submit" variant="outline" disabled={value.replace("-", "").length !== 8}>Continue</Button>
+      <Button type="submit" variant="outline" disabled={value.replace("-", "").length !== 8}>Continue<HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
     </form>
   )
 }
@@ -108,7 +110,7 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
           <AlertTitle>{pairing.deviceName} is connected to {shopName}</AlertTitle>
           <AlertDescription>Tany Connect is now reading Tally. You can close this tab. Next, choose where online sales are booked.</AlertDescription>
         </Alert>
-        <Button className="w-fit" render={<Link href="/settings/erp" />} nativeButton={false}>Open Tally settings</Button>
+        <Button className="w-fit" render={<Link href="/settings/erp" />} nativeButton={false}><HugeiconsIcon icon={Settings02Icon} strokeWidth={2} data-icon="inline-start" />Open Tally settings</Button>
       </div>
     )
   }
@@ -233,8 +235,8 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
             {cooldown > 0 ? `Didn't get it? You can send it again in ${cooldown} s.` : <>Didn&apos;t get it? <Button type="button" variant="link" className="h-auto p-0" onClick={sendOtp} disabled={pending}>Send again</Button></>}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={() => verifyOtp()} disabled={pending || otpCode.length !== 6}>{pending ? "Connecting…" : "Verify and connect"}</Button>
-            <Button type="button" variant="outline" onClick={() => { setChallenge(null); setOtpCode("") }} disabled={pending}>Back</Button>
+            <Button type="button" onClick={() => verifyOtp()} disabled={pending || otpCode.length !== 6}><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Connecting…" : "Verify and connect"}</Button>
+            <Button type="button" variant="outline" onClick={() => { setChallenge(null); setOtpCode("") }} disabled={pending}><HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />Back</Button>
           </div>
         </div>
       ) : otp ? (
@@ -244,13 +246,13 @@ export function PairApproval({ code, pairing, shopName, current, replacesCompute
             <p className="mt-0.5 text-sm text-muted-foreground">We send a one-time code on WhatsApp to this number to confirm it is you. This is needed once: after it, the computer connects by itself.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={sendOtp} disabled={pending || (needsTyping && !typedOk)}>{pending ? "Sending…" : "Send OTP on WhatsApp"}</Button>
+            <Button type="button" onClick={sendOtp} disabled={pending || (needsTyping && !typedOk)}><HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />{pending ? "Sending…" : "Send OTP on WhatsApp"}</Button>
             <Button type="button" variant="outline" onClick={deny} disabled={pending}>This wasn&apos;t me</Button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={() => start(() => approveNow())} disabled={pending || (needsTyping && !typedOk)}>{pending ? "Connecting…" : "Approve"}</Button>
+          <Button type="button" onClick={() => start(() => approveNow())} disabled={pending || (needsTyping && !typedOk)}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Connecting…" : "Approve"}</Button>
           <Button type="button" variant="outline" onClick={deny} disabled={pending}>This wasn&apos;t me</Button>
         </div>
       )}

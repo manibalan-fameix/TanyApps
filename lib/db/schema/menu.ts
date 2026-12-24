@@ -26,6 +26,10 @@ export type ServiceGuide = {
   equipment: { name: string; photo: string }[]
   /** Before and after photos of real work. */
   results: { before: string; after: string }[]
+  /** Photos of earlier jobs, shown as a grid. Missing on services saved before it existed. */
+  work?: string[]
+  /** Short videos of the work: the video, a still shown before it plays, and the same reel on Instagram (optional). */
+  reels?: { video: string; poster: string; link: string }[]
 }
 
 export type MenuItemDetails = {
@@ -48,6 +52,10 @@ export type MenuItemDetails = {
   awaitingPrice?: boolean
   /** Clothing shops: colour, other colours of the style, size chart, fit, material and specifications (lib/restaurant/fashion.ts). */
   fashion?: import("../../restaurant/fashion.ts").FashionDraft
+  /** Clothes and jewellery the shop rents out: days per rental and the refundable deposit (lib/restaurant/rental.ts). Null or missing: for sale. */
+  rental?: import("../../restaurant/rental.ts").RentalTerms | null
+  /** TanyExpert: part of the price paid online to hold the booking, the rest on the day (lib/experts/advance.ts). */
+  advance?: import("../../experts/advance.ts").Advance | null
 }
 
 export type MenuPortion = { label: string; price: number }

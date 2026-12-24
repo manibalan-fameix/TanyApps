@@ -17,6 +17,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { deletePackage, savePackage } from "@/lib/cabs/admin-actions"
 import { formatPaise, paiseToRupeesText } from "@/lib/cabs/money"
 import { useNewParam } from "@/hooks/use-new-param"
+import { Add01Icon, Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type PackageRow = { id: string; name: string; slug: string; description: string; days: number; itinerary: { day: number; title: string; description: string }[]; vehicleClassPrices: Record<string, number>; active: boolean }
 
@@ -54,13 +56,13 @@ function PackageForm({ initial, id, classes, onDone }: { initial: PkgForm; id: s
               <TextField id={`pk-t-${i}`} label="Title" value={d.title} onChange={(title) => setDay(i, { title })} />
             </div>
             <Textarea aria-label={`Day ${d.day} details`} value={d.description} maxLength={500} placeholder="What happens on this day" onChange={(e) => setDay(i, { description: e.target.value })} />
-            <Button type="button" size="xs" variant="ghost" className="w-fit" onClick={() => setV({ ...v, itinerary: v.itinerary.filter((_, k) => k !== i) })}>Remove day</Button>
+            <Button type="button" size="xs" variant="ghost" className="w-fit" onClick={() => setV({ ...v, itinerary: v.itinerary.filter((_, k) => k !== i) })}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Remove day</Button>
           </div>
         ))}
-        <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => setV({ ...v, itinerary: [...v.itinerary, { day: v.itinerary.length + 1, title: "", description: "" }] })}>Add a day</Button>
+        <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => setV({ ...v, itinerary: [...v.itinerary, { day: v.itinerary.length + 1, title: "", description: "" }] })}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add a day</Button>
       </fieldset>
       <SwitchRow id="pk-active" label="Offer this package" checked={v.active} onChange={(on) => setV({ ...v, active: on })} />
-      <Button className="w-fit" disabled={pending} onClick={() => run(() => savePackage(id, { name: v.name, description: v.description, days: Number(v.days || 0), itinerary: v.itinerary, prices: v.prices, active: v.active }), { success: id ? "Package saved." : "Package added.", onOk: onDone })}>
+      <Button className="w-fit" disabled={pending} onClick={() => run(() => savePackage(id, { name: v.name, description: v.description, days: Number(v.days || 0), itinerary: v.itinerary, prices: v.prices, active: v.active }), { success: id ? "Package saved." : "Package added.", onOk: onDone })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {id ? "Save package" : "Add package"}
       </Button>
     </FieldGroup>
@@ -75,7 +77,7 @@ export function PackagesManager({ header, rows, classes, owner }: { header: { ti
   const [sharingId, setSharingId] = useState<string | null>(null)
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader {...header}>{owner ? <Button onClick={() => setOpen("new")}>Add package</Button> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}</PageHeader>
+      <PageHeader {...header}>{owner ? <Button onClick={() => setOpen("new")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add package</Button> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}</PageHeader>
       <div>
         <SimpleTable
           empty="No tour packages yet."

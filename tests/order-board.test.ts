@@ -67,3 +67,14 @@ describe("card details", () => {
     expect([readOrdersView(undefined), readOrdersView("x"), readOrdersView("kanban")]).toEqual(["table", "table", "kanban"])
   })
 })
+
+describe("how a delivery goes out", () => {
+  const order = (courier?: "none" | "can_book" | "booked"): BoardOrder => ({ id: "1", status: "ready", fulfilmentKey: "delivery", riderAssigned: false, cashDue: false, createdAt: "", updatedAt: "", courier })
+  it("asks courier or own staff when the shop can book a courier", () => expect(moveQuestion(order("can_book"), "out_for_delivery")).toBe("ship"))
+  it("asks nothing when a courier is booked", () => expect(moveQuestion(order("booked"), "out_for_delivery")).toBeNull())
+  it("asks about own staff when there is no courier", () => {
+    expect(moveQuestion(order("none"), "out_for_delivery")).toBe("own_staff")
+    expect(moveQuestion(order(), "out_for_delivery")).toBe("own_staff")
+  })
+  it("asks nothing when a delivery partner is assigned", () => expect(moveQuestion({ ...order("can_book"), riderAssigned: true }, "out_for_delivery")).toBeNull())
+})

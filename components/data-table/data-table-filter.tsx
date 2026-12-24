@@ -1,7 +1,7 @@
 "use client"
 
 import type { Column } from "@tanstack/react-table"
-import { Calendar03Icon, PlusSignCircleIcon } from "@hugeicons/core-free-icons"
+import { Calendar03Icon, Delete02Icon, PlusSignCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState } from "react"
 
@@ -123,8 +123,8 @@ function RangeFilter<T>({ column, title, kind }: { column: Column<T, unknown>; t
               ))}
             </div>
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => apply({})}>Clear</Button>
-              <Button type="submit">Apply</Button>
+              <Button type="button" variant="outline" onClick={() => apply({})}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Clear</Button>
+              <Button type="submit"><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Apply</Button>
             </div>
           </form>
         </DialogContent>

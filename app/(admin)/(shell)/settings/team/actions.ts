@@ -5,13 +5,15 @@ import { revalidatePath } from "next/cache"
 import { getDealerContext } from "@/lib/auth/context"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { adminUrl } from "@/lib/env"
-import { createInvite, revokeInvite } from "@/lib/tenant/invites"
+import { encrypt } from "@/lib/crypto"
+import { queueEmailSafely } from "@/lib/email/queue"
+import { createInvite, parseContact, revokeInvite } from "@/lib/tenant/invites"
 import { canHaveBranches } from "@/lib/dealers/branches"
 import { listManagers, setManager } from "@/lib/tenant/managers"
 import { removeStaff } from "@/lib/tenant/team"
 
 type Result = { ok: true } | { ok: false; error: string }
-export type InviteResult = { ok: true; link: string; expiresAt: string } | { ok: false; error: string }
+export type InviteResult = { ok: true; link: string; expiresAt: string; emailed: boolean } | { ok: false; error: string }
 
 /** Team changes are owner-only, and never run for the in-memory demo dealer. */
 async function owner() {
@@ -37,7 +39,20 @@ export async function inviteTeammate(contact: unknown, role: "staff" | "manager"
   const made = await createInvite(ctx.dealer.id, ctx.user.id, contact, new Date(), manager)
   if (!made.ok) return { ok: false, error: made.error === "too_many" ? "You have too many open invitations. Revoke some first." : "Enter a valid email address or 10-digit mobile number." }
   revalidatePath("/settings/team")
-  return { ok: true, link: adminUrl(`/invite/${made.token}`), expiresAt: made.expiresAt.toISOString() }
+  const link = adminUrl(`/invite/${made.token}`)
+  // An email address also gets the link by email, from Tany. The link is sealed in the outbox: only its hash is kept anywhere else.
+  const invited = parseContact(contact)
+  const emailed =
+    invited?.kind === "email" &&
+    (await queueEmailSafely(ctx.dealer.id, {
+      kind: "team-invite",
+      to: invited.value,
+      recipientType: "staff",
+      payload: { inviteId: made.id, linkEnc: encrypt(link, ctx.dealer.id) },
+      dedupeKey: `invite:${made.id}`,
+      expiresAt: made.expiresAt,
+    }))
+  return { ok: true, link, expiresAt: made.expiresAt.toISOString(), emailed }
 }
 
 const NO_MANAGERS = "Managers are not available here yet."

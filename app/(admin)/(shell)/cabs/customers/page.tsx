@@ -8,6 +8,8 @@ import { SimpleTable } from "@/components/data-table/simple-table"
 import { loadCustomers } from "@/lib/cabs/booking-admin-data"
 import { requireIndustry } from "@/lib/core/guards"
 import { scopedDb } from "@/lib/db/scoped"
+import { Search01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Customers" }
 export const dynamic = "force-dynamic"
@@ -23,7 +25,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Customers" description="People who have booked with you, or whom you have booked for." />
       <form className="flex max-w-md gap-2" action="/cabs/customers">
         <Input name="q" defaultValue={q} placeholder="Name or full mobile number" aria-label="Search customers" className="bg-card" />
-        <Button type="submit" variant="outline">Search</Button>
+        <Button type="submit" variant="outline"><HugeiconsIcon icon={Search01Icon} strokeWidth={2} data-icon="inline-start" />Search</Button>
       </form>
       {rows.length === 0 ? (
         <EmptyState title={q ? "No match" : "No customers yet"} body={q ? "Try the full 10-digit mobile number, or part of the name." : "Customers appear here after their first booking."} />

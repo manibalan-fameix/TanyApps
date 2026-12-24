@@ -25,7 +25,7 @@ import type { IndustryKey } from "@/lib/verticals/keys"
 import { cn } from "@/lib/utils"
 
 /** A product's own logo, from /public/brand. */
-function ProductIcon({ industry, className }: { industry: IndustryKey; className?: string }) {
+export function ProductIcon({ industry, className }: { industry: IndustryKey; className?: string }) {
   const { key, name } = productForIndustry(industry)
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -124,7 +124,7 @@ export function ProductSwitcher({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button variant="secondary" size="sm" className="h-8 max-w-56 gap-1 rounded-md px-3 text-sm font-medium aria-expanded:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_8%)]" />}
+          render={<Button variant="secondary" size="sm" className="h-8 max-w-56 gap-1 rounded-4xl px-3 text-sm font-medium aria-expanded:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_8%)]" />}
         >
           <span className="truncate">{active.name}</span>
           <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className="size-4 text-muted-foreground" />

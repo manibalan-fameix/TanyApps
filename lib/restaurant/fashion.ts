@@ -33,6 +33,8 @@ export const fashionSchema = z.object({
   specs: z.array(z.object({ label: line(30).min(1, "Name each specification."), value: line(60).min(1, "Fill in each specification.") })).max(MAX_SPECS, `Add at most ${MAX_SPECS} specifications.`).default([]),
   /** Sizes (labels of the item's sizes) that have run out. They stay on the page, crossed out. */
   soldOutSizes: z.array(line(30)).max(20).default([]),
+  /** Virtual try-on: which part of the body this piece covers, or empty when customers cannot try it on. */
+  tryOn: z.enum(["", "tops", "bottoms", "one-pieces"]).catch("").default(""),
 })
 export type FashionFacts = z.infer<typeof fashionSchema>
 export type FashionDraft = z.input<typeof fashionSchema>
@@ -44,7 +46,15 @@ export function readFashion(stored: unknown): FashionFacts {
 
 /** Whether anything was filled in, so an empty section is not saved or shown. */
 export const hasFashion = (f: FashionFacts) =>
-  Boolean(f.colour || f.styleCode || f.sizeChart || f.fit || f.sizeNote || f.material || f.care || f.specs.length || f.soldOutSizes.length)
+  Boolean(f.colour || f.styleCode || f.sizeChart || f.fit || f.sizeNote || f.material || f.care || f.specs.length || f.soldOutSizes.length || f.tryOn)
+
+/** The try-on choices an owner picks from, in FashionFields (backend, English only). */
+export const TRY_ON_KINDS = [
+  { value: "", label: "Off" },
+  { value: "tops", label: "Top" },
+  { value: "bottoms", label: "Bottom" },
+  { value: "one-pieces", label: "Full outfit" },
+] as const satisfies readonly { value: FashionFacts["tryOn"]; label: string }[]
 
 // ---------- size charts ----------
 

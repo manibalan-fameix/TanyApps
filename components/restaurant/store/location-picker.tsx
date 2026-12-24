@@ -190,7 +190,9 @@ export function LocationPicker({ restaurant, themeVars, centre }: { restaurant: 
               <p className="font-medium">{[ok.area, ok.city].filter(Boolean).join(", ") || "Your spot"}{ok.pincode ? ` · ${ok.pincode}` : ""}</p>
               {ok.address ? <p className="mt-0.5 text-muted-foreground">{ok.address}</p> : null}
               <p className={cn("mt-1.5 font-medium", deliverable ? "text-primary" : "text-destructive")}>
-                {deliverable
+                {deliverable && ok.courier
+                  ? "We send parcels here by courier. You see the delivery charge and date at checkout."
+                  : deliverable
                   ? `We ${visits ? "come" : "deliver"} here${ok.etaMinutes && !visits ? ` in about ${ok.etaMinutes} min` : ""}${ok.fee !== null ? ` · ₹${ok.fee} ${visits ? "visit charge" : "delivery"}` : ""}${ok.radius?.distanceKm != null ? ` · ${formatKm(ok.radius.distanceKm)} km away` : ""}.`
                   : ok.reason === "radius" && ok.radius
                     ? `Sorry, this is ${ok.radius.distanceKm !== null ? `about ${formatKm(ok.radius.distanceKm)} km` : "too far"} away and we ${visits ? "travel" : "deliver"} up to ${formatKm(ok.radius.km)} km. ${visits ? "Please call us." : "You can still order for pickup."}`

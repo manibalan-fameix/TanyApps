@@ -13,6 +13,8 @@ import { activeBot } from "@/lib/whatsapp/bot"
 import { canReply, listConversations, openConversation } from "@/lib/whatsapp/chats"
 import { whatsappPageState } from "@/lib/whatsapp/page-state"
 import { createWorkspaceLink, messagingWorkspace } from "@/lib/whatsapp/workspace"
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "WhatsApp chats" }
 export const dynamic = "force-dynamic"
@@ -39,7 +41,7 @@ export default async function WhatsAppChatsPage({ searchParams }: { searchParams
   if (!state.connected)
     return page(
       <EmptyState title="Connect your number first" body="Once your WhatsApp number is connected, the messages customers send it appear here and you can answer them.">
-        <Link href="/whatsapp" className={buttonVariants({ size: "sm" })}>Go to Setup</Link>
+        <Link href="/whatsapp" className={buttonVariants({ size: "sm" })}>Go to Setup<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Link>
       </EmptyState>,
     )
   if (!manages) return page(<EmptyState title="Chats are for the owner and managers" body="Ask the owner to make you a manager if you answer customers on WhatsApp." />)

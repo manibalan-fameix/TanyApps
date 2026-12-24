@@ -71,6 +71,8 @@ export default async function MenuPage() {
       photos: i.details?.photos ?? [],
       guide: i.details?.guide,
       fashion: i.details?.fashion,
+      rental: i.details?.rental ?? null,
+      advance: i.details?.advance ?? null,
     },
   }))
   const low = t.visits ? 0 : items.filter((i) => ["low", "out"].includes(stockState(i.stockQuantity, i.isAvailable))).length

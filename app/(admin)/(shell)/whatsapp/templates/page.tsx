@@ -20,6 +20,8 @@ import { SNAPSHOT_DATE, loadLibrary } from "@/lib/whatsapp/meta-library-server"
 import { whatsappPageState } from "@/lib/whatsapp/page-state"
 import { starterProduct, vendorStarters } from "@/lib/whatsapp/template-model"
 import { createWorkspaceLink, messagingWorkspace } from "@/lib/whatsapp/workspace"
+import { Add01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "WhatsApp templates" }
 export const dynamic = "force-dynamic"
@@ -65,7 +67,7 @@ export default async function WhatsAppTemplatesPage({ searchParams }: { searchPa
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
       <PageHeader title="WhatsApp" description={DESCRIPTION}>
-        {owner ? <Link href="/whatsapp/templates/new" className={buttonVariants()}>Create template</Link> : null}
+        {owner ? <Link href="/whatsapp/templates/new" className={buttonVariants()}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Create template</Link> : null}
       </PageHeader>
       <WhatsAppTabs active="/whatsapp/templates" />
       {!state.connected ? (

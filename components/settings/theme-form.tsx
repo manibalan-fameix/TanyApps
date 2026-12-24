@@ -14,6 +14,8 @@ import {
   readableOn,
 } from "@/lib/theme/tokens"
 import { cn } from "@/lib/utils"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const RADIUS_LABEL = {
   none: "Square",
@@ -133,7 +135,7 @@ export function ThemeForm({
           </span>
         </div>
       </div>
-      <Button className="w-fit" onClick={submit} disabled={disabled || pending}>
+      <Button className="w-fit" onClick={submit} disabled={disabled || pending}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {pending ? "Saving..." : "Save theme"}
       </Button>
     </div>

@@ -82,6 +82,12 @@ const RAW_CLIENT_USERS: Record<string, Mode> = {
   "lib/vendor-messages/booking-alert.ts": "system-sweep",
   // New-order alerts: finds recent orders whose shop asked for alerts and was not told, and the shop's name. Devices and records go through scopedDb.
   "lib/push/new-order.ts": "system-sweep",
+  // Email: the sender finds due emails (ids and shop ids only) and tidies stuck ones; claiming, reading and recording each email goes
+  // through that shop's scopedDb. The builder reads the shop's own name, logo and colour from its dealers row.
+  "lib/email/sender.ts": "system-sweep",
+  "lib/email/kinds.ts": "tenant-root",
+  // The do-not-send list: keyed hashes of addresses that bounced or complained, shared by every shop. Holds no address.
+  "lib/email/suppressions.ts": "global-data",
   // New-lead alerts: the same for car leads. The sweep reads no name, number or question.
   "lib/push/new-lead.ts": "system-sweep",
   // Builds the "not told yet" condition those two sweeps share; sending and its record go through scopedDb.
@@ -117,7 +123,7 @@ const RAW_CLIENT_USERS: Record<string, Mode> = {
 }
 // Copper Potz uses raw access only to resolve/create its tenant root and optional owner.
 // Inventory writes use scopedDb(dealer.id); retain the explicit per-file exception.
-const ALLOWED_SCRIPTS = new Set(["scripts/seed-copper-potz.ts","scripts/seed-restaurant.ts", "scripts/seed.ts", "scripts/seed-staging.ts", "scripts/test-db.ts", "scripts/import-variants.ts", "scripts/pexels-photos.ts"])
+const ALLOWED_SCRIPTS = new Set(["scripts/seed-copper-potz.ts","scripts/seed-restaurant.ts", "scripts/seed.ts", "scripts/seed-staging.ts", "scripts/test-db.ts", "scripts/import-variants.ts", "scripts/pexels-photos.ts", "scripts/seed-rahema-demo.ts"])
 
 describe("raw database client access", () => {
   const importers = (dirs: string[]) =>
@@ -208,7 +214,7 @@ describe("server actions", () => {
     // vendor WhatsApp codes: rate limited per number and connection; the code, then its signed proof, is checked
     "sendLoginOtp", "confirmOtp", "signInWithWhatsAppProof",
     // anonymous storefront actions: the business comes from the host, input is validated, and each is rate limited
-    "previewCoupon", "previewDelivery", "getFreeTimes", "loadServiceReviews", "placeOrder", "confirmOrderPayment", "getPaymentCheckout", "cancelPendingOrder", "sendEnquiry", "submitReview",
+    "previewCoupon", "previewDelivery", "getFreeTimes", "getRentalDays", "loadServiceReviews", "placeOrder", "confirmOrderPayment", "getPaymentCheckout", "cancelPendingOrder", "sendEnquiry", "submitReview",
     "locateGuest", "searchGuestPlaces", "checkPincode", "createBooking", "confirmBooking", "requestTableBooking", "getTableBoard", "getTablesFree", "bookTables", "cancelTableBooking",
     "searchPlacesPublic", "placeDetailsPublic", "quickPickPublic", "getQuotes", "requestBooking", "cancelMyBooking",
     "updateProfile", "saveAddress", "deleteAddress", "saveContact", "deleteContact",

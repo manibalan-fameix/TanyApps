@@ -1,3 +1,5 @@
+import type { RentalTerms } from "./rental"
+import type { Advance } from "../experts/advance"
 import type { ServiceGuide } from "../db/schema/menu.ts"
 import { msg } from "../i18n/translate.ts"
 
@@ -18,7 +20,7 @@ export type StoreDish = {
   categoryName: string
   /** From approved reviews of orders with this item. Loaded for services only; null when nobody has reviewed it yet. */
   rating?: { value: number; count: number } | null
-  details: { sku?: string; brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number; photos?: string[]; guide?: ServiceGuide; fashion?: FashionDraft }
+  details: { sku?: string; brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number; photos?: string[]; guide?: ServiceGuide; fashion?: FashionDraft; rental?: RentalTerms | null; advance?: Advance | null }
   /** Units left when only a few are (clothing shops show "Only 3 left"). Null when stock is not counted or there are plenty. */
   fewLeft?: number | null
 }

@@ -20,6 +20,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cleanGstin, isValidGstin } from "@/lib/gst/gstin"
 import { toast } from "@/lib/toast"
+import { Add01Icon, RefreshIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 function useRun() {
   const router = useRouter()
@@ -70,7 +72,7 @@ export function GstAddForm() {
             setError(null)
           }}
         />
-        <Button type="submit" size="sm" disabled={pending || value.trim() === ""}>
+        <Button type="submit" size="sm" disabled={pending || value.trim() === ""}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
           {pending ? "Finding..." : "Add"}
         </Button>
       </div>
@@ -88,7 +90,7 @@ export function GstRecordActions({ gstin }: { gstin: string }) {
   const { pending, run } = useRun()
   return (
     <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => run(refreshGst, "GST details updated from the GST register.")}>
+      <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => run(refreshGst, "GST details updated from the GST register.")}><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />
         {pending ? "Working..." : "Refresh from GST"}
       </Button>
       <AlertDialog>

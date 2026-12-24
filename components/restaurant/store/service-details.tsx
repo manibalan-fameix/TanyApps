@@ -32,6 +32,7 @@ import { BeforeAfter } from "@/components/restaurant/store/before-after"
 import { FavouriteButton } from "@/components/restaurant/store/favourites"
 import { PhotoCarousel } from "@/components/restaurant/store/photo-carousel"
 import { ServiceReviews } from "@/components/restaurant/store/service-reviews"
+import { PastWork, Reels } from "@/components/restaurant/store/service-work"
 import { useItemIcon, useStoreTerms } from "@/components/restaurant/store/terms-context"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -121,6 +122,8 @@ export function ServiceDetails({ dish, canOrder, category, variant = "page" }: {
   const needs = guide?.needs ?? []
   const equipment = guide?.equipment ?? []
   const results = guide?.results ?? []
+  const work = guide?.work ?? []
+  const reels = guide?.reels ?? []
   const rating = dish.rating
   const time = dish.details.durationMinutes ? durationLabel(dish.details.durationMinutes) : null
 
@@ -238,6 +241,18 @@ export function ServiceDetails({ dish, canOrder, category, variant = "page" }: {
               <BeforeAfter key={r.before + r.after} before={r.before} after={r.after} className={results.length > 1 ? "aspect-4/3 sm:aspect-square" : "aspect-4/3"} />
             ))}
           </div>
+        </Section>
+      ) : null}
+
+      {reels.length ? (
+        <Section title={t("Reels")}>
+          <Reels reels={reels} />
+        </Section>
+      ) : null}
+
+      {work.length ? (
+        <Section title={t("Past work")}>
+          <PastWork photos={work} name={dish.name} />
         </Section>
       ) : null}
 

@@ -12,6 +12,7 @@ import { expireUnpaidOrdersJob } from "./jobs/expire-unpaid-orders"
 import { retryBookingRefundsJob } from "./jobs/retry-booking-refunds"
 import { reconcileSubscriptionsJob } from "./jobs/reconcile-subscriptions"
 import { retryOrderRefundsJob } from "./jobs/retry-order-refunds"
+import { sendEmailJob } from "./jobs/send-email"
 import { sendWhatsAppJob } from "./jobs/send-whatsapp"
 import { vendorMessagesJob } from "./jobs/vendor-messages"
 
@@ -36,6 +37,7 @@ export const JOBS: Record<string, Job> = Object.fromEntries(
     reconcileSubscriptionsJob,
     createMonthlyOrdersJob,
     sendWhatsAppJob,
+    sendEmailJob,
     vendorMessagesJob,
     checkCustomDomainsJob,
     erpSyncJob,

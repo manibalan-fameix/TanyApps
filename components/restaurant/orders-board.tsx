@@ -1,7 +1,7 @@
 "use client"
 
 import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core"
-import { Cancel01Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, ArrowTurnBackwardIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -13,6 +13,7 @@ import { ToggleChip } from "@/components/app/toggle-chip"
 import { matchesSearch } from "@/components/data-table/data-grid-filters"
 import { DataTableRowActions } from "@/components/data-table/data-table-row-actions"
 import { DataTableSearch } from "@/components/data-table/data-table-search"
+import { BookCourierDialog } from "@/components/restaurant/book-courier"
 import { useOrderAlerts } from "@/components/restaurant/order-alerts"
 import { type OrderRow, cancelQuestion, deciding, moveMessage, orderActions } from "@/components/restaurant/order-row-actions"
 import { stepIcon } from "@/components/restaurant/store/order-sheet"
@@ -22,7 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { setOrderStatus } from "@/lib/restaurant/admin-actions"
-import { CLOSED_SHOWN, agoLabel, boardColumns, canMove, columnOrders, isClosed, moveQuestion, nextStep } from "@/lib/restaurant/order-board"
+import { CLOSED_SHOWN, type MoveQuestionKind, agoLabel, boardColumns, canMove, columnOrders, isClosed, moveQuestion, nextStep } from "@/lib/restaurant/order-board"
 import { type OrderStatus, type WorkKind, statusLabel } from "@/lib/restaurant/orders"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
@@ -51,7 +52,7 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
   const [step, setStep] = useState<OrderStatus | null>(null)
   const [limit, setLimit] = useState(CLOSED_SHOWN)
   const [dragged, setDragged] = useState<string | null>(null)
-  const [asking, setAsking] = useState<{ order: OrderRow; to: OrderStatus; question: "cancel" | "cash" | "own_staff" } | null>(null)
+  const [asking, setAsking] = useState<{ order: OrderRow; to: OrderStatus; question: MoveQuestionKind } | null>(null)
   const now = useLiveBoard(loadedAt, dragged !== null)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -69,7 +70,8 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
     })
   const askOrMove = (o: OrderRow, to: OrderStatus) => {
     const question = moveQuestion(o, to)
-    if (question) setAsking({ order: o, to, question })
+    if (question === "ship") setShipping({ id: o.id, own: () => move(o, to, false) })
+    else if (question) setAsking({ order: o, to, question })
     else move(o, to, false)
   }
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -90,6 +92,11 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
     startProgress()
     router.push(`/orders?order=${o.id}`, { scroll: false })
   }
+  // Out for delivery, for a shop that can book a courier: the courier page opens at once, with Own staff as its second tab.
+  const [shipping, setShipping] = useState<{ id: string; own: () => void } | null>(null)
+  const courier = (
+    <BookCourierDialog orderId={shipping?.id ?? ""} open={shipping !== null} onOpenChange={(v) => { if (!v) setShipping(null) }} onOwnStaff={shipping?.own} />
+  )
 
   if (phone) {
     const steps = boardColumns(shown, work)
@@ -117,8 +124,9 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
             ))}
           </ul>
         )}
-        {list.length > limit ? <Button variant="outline" onClick={() => setLimit((n) => n + CLOSED_SHOWN)}>Show more ({list.length - limit} left)</Button> : null}
+        {list.length > limit ? <Button variant="outline" onClick={() => setLimit((n) => n + CLOSED_SHOWN)}>Show more ({list.length - limit} left)<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} data-icon="inline-end" /></Button> : null}
         <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} />
+        {courier}
       </div>
     )
   }
@@ -138,7 +146,7 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
             </SelectContent>
           </Select>
         ) : null}
-        {search || type !== "all" ? <Button variant="ghost" size="sm" className="h-8" onClick={() => { setSearch(""); setType("all") }}>Reset</Button> : null}
+        {search || type !== "all" ? <Button variant="ghost" size="sm" className="h-8" onClick={() => { setSearch(""); setType("all") }}><HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} data-icon="inline-start" />Reset</Button> : null}
       </div>
 
       <DndContext id="orders-board" sensors={sensors} collisionDetection={pointerWithin} onDragStart={({ active: a }) => setDragged(String(a.id))} onDragCancel={() => setDragged(null)} onDragEnd={onDragEnd}>
@@ -163,6 +171,7 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
       </DndContext>
 
       <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} />
+      {courier}
     </div>
   )
 }
@@ -285,8 +294,11 @@ function OrderCard({ order: o, work, now, onNext, onMove, onOpen, phone = false 
   )
 }
 
-/** Asked before a move that cancels an order, finishes one with cash still to collect, or sends one out without a delivery partner. */
-function MoveQuestion({ asking, work, onClose, onAnswer }: { asking: { order: OrderRow; to: OrderStatus; question: "cancel" | "cash" | "own_staff" } | null; work: WorkKind; onClose: () => void; onAnswer: Move }) {
+/**
+ * Asked before a move that cancels an order, finishes one with cash still to collect, or sends one out without a delivery
+ * partner. A shop with Shiprocket is not asked: the courier page opens instead (Courier and Own staff tabs).
+ */
+function MoveQuestion({ asking, work, onClose, onAnswer }: { asking: { order: OrderRow; to: OrderStatus; question: MoveQuestionKind } | null; work: WorkKind; onClose: () => void; onAnswer: Move }) {
   // Kept while the dialog fades out, so its words do not vanish first.
   const [last, setLast] = useState(asking)
   if (asking && asking !== last) setLast(asking)

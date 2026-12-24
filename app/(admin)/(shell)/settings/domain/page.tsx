@@ -14,6 +14,8 @@ import { offersCustomDomain } from "@/lib/domains/rollout"
 import { getPlan } from "@/lib/plans"
 import { getDomain } from "@/lib/tenant/domains"
 import { isOrderIndustry } from "@/lib/verticals"
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Custom domain" }
 export const dynamic = "force-dynamic"
@@ -73,7 +75,7 @@ export default async function DomainSettingsPage() {
             </p>
             <Link href="/settings/billing" className={buttonVariants()}>
               See plans
-            </Link>
+            <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Link>
           </div>
         )}
         <DomainPanel

@@ -35,6 +35,8 @@ import {
 import type { ShareCatalog } from "@/lib/share/catalog"
 import { type PosterData, drawPoster } from "@/lib/share/poster"
 import { toast } from "@/lib/toast"
+import { AiMagicIcon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type BuilderBusiness = {
   name: string
@@ -264,7 +266,7 @@ export function CampaignBuilder({ business, catalog, saved }: { business: Builde
           <div className="flex items-center justify-between gap-2">
             <FieldLabel htmlFor="cm-caption">Caption</FieldLabel>
             {ownCaption ? (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOwnCaption(false)}>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOwnCaption(false)}><HugeiconsIcon icon={AiMagicIcon} strokeWidth={2} data-icon="inline-start" />
                 Write it again for me
               </Button>
             ) : null}
@@ -291,7 +293,7 @@ export function CampaignBuilder({ business, catalog, saved }: { business: Builde
       <div className="flex flex-col gap-4 lg:sticky lg:top-0">
         <canvas ref={canvas} className="mx-auto h-auto max-h-[55svh] w-auto max-w-full rounded-2xl border bg-muted" role="img" aria-label={`Poster preview: ${headline}`} />
         {poster.missingPhoto ? <p className="text-sm text-muted-foreground">A photo could not be loaded, so it is left blank. Upload your own photo to use instead.</p> : null}
-        <Button onClick={save} disabled={saving || !unsaved}>
+        <Button onClick={save} disabled={saving || !unsaved}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
           {saving ? "Saving…" : unsaved ? (stored ? "Save changes" : "Save and get link") : "Saved"}
         </Button>
         {unsaved ? <p className="text-center text-sm text-muted-foreground">Save to switch on the share buttons.</p> : null}

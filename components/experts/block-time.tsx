@@ -11,6 +11,8 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { useNewParam } from "@/hooks/use-new-param"
 import { blockCalendarTime } from "@/lib/experts/actions"
 import { toast } from "@/lib/toast"
+import { Calendar03Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 /** "Block time": a few hours, or whole days off. Customers are not offered it. */
 export function BlockTimeButton({ today }: { today: string }) {
@@ -38,7 +40,7 @@ export function BlockTimeButton({ today }: { today: string }) {
     })
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Block time</Button>
+      <Button onClick={() => setOpen(true)}><HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} data-icon="inline-start" />Block time</Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader>
@@ -59,7 +61,7 @@ export function BlockTimeButton({ today }: { today: string }) {
             </Field>
           </FieldGroup>
           <SheetFooter>
-            <Button disabled={pending} onClick={save}>{pending ? "Saving..." : "Block time"}</Button>
+            <Button disabled={pending} onClick={save}><HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Saving..." : "Block time"}</Button>
           </SheetFooter>
         </SheetContent>
       </Sheet>

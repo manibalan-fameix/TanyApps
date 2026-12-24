@@ -1,7 +1,7 @@
 "use client"
 
 import { type ColumnDef, type RowSelectionState, type VisibilityState, getCoreRowModel, getFacetedRowModel, getFilteredRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table"
-import { DragDropVerticalIcon, PlusSignCircleIcon } from "@hugeicons/core-free-icons"
+import { ArrowTurnBackwardIcon, DragDropVerticalIcon, PlusSignCircleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRouter } from "next/navigation"
 import { type CSSProperties, useMemo, useState, useTransition } from "react"
@@ -195,7 +195,7 @@ export function BannersTable({ rows, owner, destinations, storeTheme }: { rows: 
               </DropdownMenuContent>
             </DropdownMenu>
             {statuses.length || search ? (
-              <Button variant="ghost" size="sm" onClick={() => { setStatuses([]); setSearch("") }}>Reset</Button>
+              <Button variant="ghost" size="sm" onClick={() => { setStatuses([]); setSearch("") }}><HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} data-icon="inline-start" />Reset</Button>
             ) : null}
           </DataTableToolbar>
         }

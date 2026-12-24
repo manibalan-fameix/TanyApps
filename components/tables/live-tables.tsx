@@ -19,6 +19,8 @@ import { type LiveBooking, type LiveFloor, type LiveState, type LiveTable, liveT
 import { byArea, guestsLabel, seatsIn, tableNames } from "@/lib/tables/plan"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
+import { Cancel01Icon, Logout03Icon, PencilEdit02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const REFRESH_MS = 15_000
 
@@ -83,7 +85,7 @@ export function LiveTables({ initial }: { initial: LiveFloor }) {
         </Alert>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p className="text-lg font-semibold">
+        <p className="type-section">
           {free.length ? `${free.length} of ${tables.length} tables free now` : "No table is free now"}
           {free.length ? <span className="ml-2 text-sm font-normal text-muted-foreground">{seatsLabel(seatsIn(free))}</span> : null}
         </p>
@@ -232,14 +234,14 @@ function InUse({ booking, onDone, onEdit }: { booking: LiveBooking; onDone: () =
       </dl>
       <SheetFooter>
         {seated ? (
-          <Button disabled={pending} onClick={() => set("completed", `${names} is free.`)}>Guests left</Button>
+          <Button disabled={pending} onClick={() => set("completed", `${names} is free.`)}><HugeiconsIcon icon={Logout03Icon} strokeWidth={2} data-icon="inline-start" />Guests left</Button>
         ) : (
           <>
-            <Button disabled={pending} onClick={() => set("seated", `${booking.name} is seated at ${names}.`)}>Guests are here</Button>
-            <Button variant="outline" disabled={pending} onClick={() => set("no_show", `${names} is free.`)}>Did not come</Button>
+            <Button disabled={pending} onClick={() => set("seated", `${booking.name} is seated at ${names}.`)}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Guests are here</Button>
+            <Button variant="outline" disabled={pending} onClick={() => set("no_show", `${names} is free.`)}><HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} data-icon="inline-start" />Did not come</Button>
           </>
         )}
-        <Button variant="outline" disabled={pending} onClick={onEdit}>{seated ? "Edit" : "Edit booking"}</Button>
+        <Button variant="outline" disabled={pending} onClick={onEdit}><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} data-icon="inline-start" />{seated ? "Edit" : "Edit booking"}</Button>
       </SheetFooter>
     </>
   )
@@ -295,7 +297,7 @@ function SeatForm({ table, others, floor, onDone }: { table: LiveTable; /** Free
         </Field>
       </FieldGroup>
       <SheetFooter>
-        <Button disabled={pending || !(guests >= 1)} onClick={save}>{pending ? "Saving..." : "Seat guests"}</Button>
+        <Button disabled={pending || !(guests >= 1)} onClick={save}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Saving..." : "Seat guests"}</Button>
       </SheetFooter>
     </>
   )

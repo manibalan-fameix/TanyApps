@@ -26,6 +26,8 @@ import { type FilterValue, compareValues, matchesFilter, matchesSearch } from "@
 import type { ColDef } from "@/components/data-table/data-grid-types"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { ArrowTurnBackwardIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type { ColDef, CustomCellRendererProps, OptionsParams, ValueFormatterParams } from "@/components/data-table/data-grid-types"
 export { numeric, optionsFilter } from "@/components/data-table/data-grid-types"
@@ -206,7 +208,7 @@ export function DataGrid<T extends { id: string }>({
                 setColumnFilters([])
                 firstPage()
               }}
-            >
+            ><HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} data-icon="inline-start" />
               Reset
             </Button>
           ) : null}

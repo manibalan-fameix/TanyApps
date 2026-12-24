@@ -12,6 +12,8 @@ import { effectiveTotalPaise } from "@/lib/cabs/trips"
 import { requireIndustry } from "@/lib/core/guards"
 import { scopedDb } from "@/lib/db/scoped"
 import { cn } from "@/lib/utils"
+import { Add01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Bookings" }
 export const dynamic = "force-dynamic"
@@ -26,7 +28,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader title="Bookings" description="Requests from your website and bookings you take yourself.">
-        <Link href="/cabs/bookings/new" className={cn(buttonVariants())} data-testid="new-manual-booking">New booking</Link>
+        <Link href="/cabs/bookings/new" className={cn(buttonVariants())} data-testid="new-manual-booking"><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />New booking</Link>
       </PageHeader>
       <div className="app-chips -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
         <Segments label="Booking views">

@@ -17,6 +17,7 @@ import {
 } from "@/lib/restaurant/menu"
 import type { PlanKey } from "@/lib/plans"
 import { IMAGE_KINDS, type ImageKind, imageKey, isOwnImage } from "@/lib/restaurant/images"
+import { MAX_REEL_BYTES, ownReelKey, reelKey, reelVideoExt } from "@/lib/restaurant/service-media"
 import { getStorage } from "@/lib/storage"
 import { ORDER_INDUSTRIES, storeTerms } from "@/lib/verticals"
 
@@ -67,6 +68,8 @@ export async function createMenuItem(draft: unknown): Promise<Result<{ id: strin
   if (!parsed.success) return invalid(parsed.error)
   if (!(await ownsCategory(d.id, parsed.data.categoryId))) return { ok: false, error: "Pick a category from your list." }
   if (!ownPhotos(d.id, parsed.data)) return { ok: false, error: "Upload the photo again.", fieldErrors: { imageUrl: "Upload the photo again." } }
+  const newReelProblem = await ownReels(d.id, parsed.data)
+  if (newReelProblem) return { ok: false, error: newReelProblem, fieldErrors: { guide: newReelProblem } }
 
   const db = scopedDb(d.id)
   const count = await db.menuItems.count()
@@ -93,6 +96,8 @@ export async function updateMenuItem(id: string, draft: unknown): Promise<Result
   const [current] = await scopedDb(d.id).menuItems.select(eq(menuItems.id, id), { limit: 1 })
   if (!current) return { ok: false, error: "Dish not found." }
   if (!ownPhotos(d.id, parsed.data, current)) return { ok: false, error: "Upload the photo again.", fieldErrors: { imageUrl: "Upload the photo again." } }
+  const reelProblem = await ownReels(d.id, parsed.data, current)
+  if (reelProblem) return { ok: false, error: reelProblem, fieldErrors: { guide: reelProblem } }
   const details = detailsFrom(parsed.data)
   await scopedDb(d.id).menuItems.update(
     // Only the time, the extra photos, the guide and the clothing facts change inside the details; the other facts stay.
@@ -250,9 +255,52 @@ export async function deleteCategory(id: string): Promise<Result> {
   return { ok: true }
 }
 
-type Photos = { photos?: string[]; guide?: { equipment: { photo: string }[]; results: { before: string; after: string }[] } }
+type Photos = { photos?: string[]; guide?: { equipment: { photo: string }[]; results: { before: string; after: string }[]; work?: string[]; reels?: { video: string; poster: string }[] } }
 const photosOf = (cover: string | null, { photos, guide }: Photos) =>
-  [cover ?? "", ...(photos ?? []), ...(guide?.equipment.map((e) => e.photo) ?? []), ...(guide?.results.flatMap((r) => [r.before, r.after]) ?? [])]
+  [
+    cover ?? "",
+    ...(photos ?? []),
+    ...(guide?.equipment.map((e) => e.photo) ?? []),
+    ...(guide?.results.flatMap((r) => [r.before, r.after]) ?? []),
+    ...(guide?.work ?? []),
+    ...(guide?.reels?.map((r) => r.poster) ?? []),
+  ]
+
+/**
+ * Every reel must be a video this business uploaded, or one already on the item (a branch's copy). A new one must really be there
+ * and within the size limit: the browser's own check is only a courtesy.
+ */
+async function ownReels(dealerId: string, data: z.infer<typeof menuItemSchema>, current?: typeof menuItems.$inferSelect): Promise<string | null> {
+  const reels = data.guide?.reels ?? []
+  if (!reels.length) return null
+  const storage = getStorage()
+  const kept = new Set(current?.details.guide?.reels?.map((r) => r.video) ?? [])
+  if (new Set(reels.map((r) => r.video)).size !== reels.length) return "The same reel was added twice."
+  for (const r of reels) {
+    if (kept.has(r.video)) continue
+    const key = ownReelKey(storage, dealerId, r.video)
+    if (!key) return "Upload the reel again."
+    const head = await storage.head(key)
+    if (!head) return "A reel did not finish uploading. Please add it again."
+    if (head.size > MAX_REEL_BYTES) return `A reel is larger than ${MAX_REEL_BYTES / 1024 / 1024} MB.`
+  }
+  return null
+}
+
+/** Where the browser PUTs a reel of this business's work, and the address it will have. Only a video type, within the size limit. */
+export async function requestReelUpload(input: { contentType: string; size: number }): Promise<{ ok: true; url: string; method: string; headers: Record<string, string>; publicUrl: string } | { ok: false; error: string }> {
+  const d = await restaurant()
+  if (!d) return unauthorised
+  const ext = reelVideoExt(String(input?.contentType ?? ""))
+  if (!ext) return { ok: false, error: "Add an MP4, MOV or WebM video." }
+  const size = Number(input?.size)
+  if (!Number.isFinite(size) || size <= 0 || size > MAX_REEL_BYTES) return { ok: false, error: `The video must be under ${MAX_REEL_BYTES / 1024 / 1024} MB.` }
+  if (!(await rateLimit(`reel-upload:${d.id}`, 20, 60 * 60_000))) return { ok: false, error: "Too many uploads. Try again later." }
+  const storage = getStorage()
+  const key = reelKey(d.id, crypto.randomUUID(), ext)
+  const target = await storage.presignPut(key, input.contentType)
+  return { ok: true, url: target.url, method: target.method, headers: target.headers, publicUrl: storage.publicUrl(key) }
+}
 
 /**
  * The cover and every other photo must be files this business uploaded, or ones already on the item: a branch's catalogue is copied
@@ -266,7 +314,7 @@ function ownPhotos(dealerId: string, data: z.infer<typeof menuItemSchema>, curre
 
 /** The facts this form edits that live in the details column; those left out of the form are not touched. */
 function detailsFrom(data: z.infer<typeof menuItemSchema>) {
-  return { ...(data.durationMinutes ? { durationMinutes: data.durationMinutes } : {}), ...(data.photos ? { photos: data.photos } : {}), ...(data.guide ? { guide: data.guide } : {}), ...(data.fashion ? { fashion: data.fashion } : {}) }
+  return { ...(data.durationMinutes ? { durationMinutes: data.durationMinutes } : {}), ...(data.photos ? { photos: data.photos } : {}), ...(data.guide ? { guide: data.guide } : {}), ...(data.fashion ? { fashion: data.fashion } : {}), ...(data.rental !== undefined ? { rental: data.rental } : {}), ...(data.advance !== undefined ? { advance: data.advance } : {}) }
 }
 
 function toRow(data: z.infer<typeof menuItemSchema>) {

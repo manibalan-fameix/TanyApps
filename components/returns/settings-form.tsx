@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { saveReturnSettings } from "@/lib/restaurant/admin-actions"
 import { MAX_QUICK_REPLIES, type ReturnReason, type ReturnSettings, reasonLabel, windowHoursFor } from "@/lib/returns/rules"
 import { toast } from "@/lib/toast"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export function ReturnSettingsForm({ initial, categories, reasons, industry, disabled }: { initial: ReturnSettings; categories: { id: string; name: string }[]; reasons: ReturnReason[]; industry: string; disabled: boolean }) {
   const router = useRouter()
@@ -146,7 +148,7 @@ export function ReturnSettingsForm({ initial, categories, reasons, industry, dis
           </Field>
         </FieldGroup>
 
-        <Button type="submit" className="w-fit" disabled={disabled || pending}>{pending ? "Saving…" : "Save"}</Button>
+        <Button type="submit" className="w-fit" disabled={disabled || pending}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Saving…" : "Save"}</Button>
       </fieldset>
     </form>
   )

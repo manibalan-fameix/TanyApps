@@ -13,6 +13,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DOC_TYPES, MAX_DOC_BYTES } from "@/lib/media/documents"
+import { Delete02Icon, Upload04Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 type ActionResult = { ok: true } | Fail
 
@@ -146,13 +148,13 @@ export function DocumentUpload({ kind, value, onChange, error, disabled }: { kin
     <Field data-invalid={error ? true : undefined}>
       <FieldLabel>Scan or photo (optional)</FieldLabel>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={busy || disabled} onClick={() => input.current?.click()}>
+        <Button type="button" variant="outline" size="sm" disabled={busy || disabled} onClick={() => input.current?.click()}><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />
           {busy ? "Uploading…" : value ? "Replace file" : "Choose file"}
         </Button>
         {value ? (
           <>
             <span className="max-w-48 truncate text-sm text-muted-foreground">{name || "File attached"}</span>
-            <Button type="button" variant="ghost" size="sm" onClick={() => { onChange(""); setName("") }}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => { onChange(""); setName("") }}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
               Remove
             </Button>
           </>

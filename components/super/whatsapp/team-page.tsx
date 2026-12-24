@@ -64,7 +64,7 @@ export function ProductFilter({ base, active }: { base: string; active: string |
           href={o.id ? `${base}?product=${o.id}` : base}
           aria-current={active === o.id ? "page" : undefined}
           className={cn(
-            "inline-flex h-7 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap hover:text-foreground",
+            "inline-flex h-7 items-center rounded-4xl px-3 text-sm font-medium whitespace-nowrap hover:text-foreground",
             active === o.id ? "bg-background text-foreground shadow-sm" : "text-foreground/60",
           )}
         >

@@ -1,3 +1,4 @@
+import { rentsOut } from "@/lib/restaurant/rental"
 import { I18nProvider } from "@/components/i18n/i18n-provider"
 import { readStoreLanguages } from "@/lib/i18n/config"
 import { loadMessages } from "@/lib/i18n/messages"
@@ -66,6 +67,7 @@ export async function StoreShell({ dealer, children, preview = false }: { dealer
             location: dealer.city?.trim() || null,
             branch,
             directionsUrl: store.serviceArea && !terms.visits ? mapsUrl(store.serviceArea.lat, store.serviceArea.lng) : null,
+            rents: rentsOut(store.dishes),
           }}
         >
         <StoreHeader />

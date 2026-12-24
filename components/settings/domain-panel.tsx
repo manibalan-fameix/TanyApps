@@ -1,6 +1,6 @@
 "use client"
 
-import { Loading03Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, Loading03Icon, Location01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRouter } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
@@ -238,7 +238,7 @@ export function DomainPanel({ domain, defaultAddress, canEdit, canUse, switchWar
                   />
                   <Button type="submit" disabled={!canEdit || pending || !preview.ok}>
                     {pending ? "Adding..." : "Continue"}
-                  </Button>
+                  <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
                 </div>
                 <p className="text-muted-foreground" aria-live="polite">
                   {preview.ok ? (
@@ -313,7 +313,7 @@ export function DomainPanel({ domain, defaultAddress, canEdit, canUse, switchWar
             <>
               {stage === "ready" ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" disabled={!canEdit || pending} onClick={() => setAskingMain(true)}>
+                  <Button type="button" disabled={!canEdit || pending} onClick={() => setAskingMain(true)}><HugeiconsIcon icon={Location01Icon} strokeWidth={2} data-icon="inline-start" />
                     Make main address
                   </Button>
                   <p className="text-muted-foreground">Your domain works. Open it first if you want to check it.</p>

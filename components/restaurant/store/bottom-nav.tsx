@@ -51,7 +51,7 @@ export function StoreBottomNav({ monthly = false, languages = [] }: { monthly?: 
         {items(monthly).map((item) => {
           const on =
             item.href === "/"
-              ? pathname === "/"
+              ? pathname === "/" || pathname === "/rent"
               : item.href === "/menu"
                 ? pathname.startsWith("/menu") ||
                   pathname.startsWith("/category")

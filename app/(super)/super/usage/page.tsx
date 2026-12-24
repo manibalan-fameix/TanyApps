@@ -8,6 +8,8 @@ import { label } from "@/lib/super/format"
 import { loadUsageOverview } from "@/lib/super/usage"
 
 import { submitUsageLimit } from "./actions"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Usage and cost" }
 export const dynamic = "force-dynamic"
@@ -67,7 +69,7 @@ export default async function UsagePage() {
               <option value="observe">Observe (warn only)</option>
               <option value="enforce">Enforce (block over allowance)</option>
             </select>
-            <Button type="submit" className="sm:col-span-2">Save limit</Button>
+            <Button type="submit" className="sm:col-span-2"><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Save limit</Button>
           </form>
         </CardContent>
       </Card>

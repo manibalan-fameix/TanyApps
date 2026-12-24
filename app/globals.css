@@ -52,9 +52,15 @@
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    /* The large steps round buttons, inputs, tabs and tags. The backends set them to 8px (see "Control corners" below). */
+    --radius-2xl: var(--control-radius-2xl, calc(var(--radius) * 1.8));
+    --radius-3xl: var(--control-radius-3xl, calc(var(--radius) * 2.2));
+    --radius-4xl: var(--control-radius-4xl, calc(var(--radius) * 2.6));
+    /* Two steps of the Cloudflare dashboard scale that Tailwind lacks: 11px counters and tiny tags, 13px help text. */
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+    --text-caption: 0.8125rem;
+    --text-caption--line-height: 1.125rem;
 }
 
 :root {
@@ -217,8 +223,9 @@ body:has([data-store-backend]) {
 }
 
 /*
- * Card surface. Defaults keep the shadcn look everywhere else; the backends (store and super admin) use the Wix-style
- * dashboard surface: 12px corners and a soft, wide shadow on a grey page.
+ * Card surface. Defaults keep the shadcn look everywhere else; the backends (store and super admin) use the Cloudflare dashboard
+ * surface: white cards with 8px corners and a 1px hairline (10% of the text colour), no shadow, on an almost-white page.
+ * Padding stays 24px (16px for `size="sm"`), as in Cloudflare's design system.
  */
 :root {
     --card-radius: var(--radius-4xl);
@@ -227,17 +234,16 @@ body:has([data-store-backend]) {
 }
 
 [data-backend] {
-    --backend-canvas: #F7F7F7;
-    --card-radius: 0.75rem;
-    /* Measured from the Wix dashboard: one soft shadow, no outline. */
-    --card-shadow: 0 8px 30px 0 rgb(19 23 32 / 0.1);
-    --card-ring: transparent;
+    --backend-canvas: oklch(0.9875 0 0);
+    --card-radius: 0.5rem;
+    --card-shadow: 0 0 0 0 transparent;
+    --card-ring: color-mix(in oklab, var(--foreground) 10%, transparent);
 }
 
 .dark [data-backend] {
     --backend-canvas: var(--background);
-    --card-ring: color-mix(in oklab, var(--foreground) 10%, transparent);
-    --card-shadow: 0 8px 30px 0 rgb(0 0 0 / 0.4);
+    --card-ring: color-mix(in oklab, var(--foreground) 12%, transparent);
+    --card-shadow: 0 0 0 0 transparent;
 }
 
 /* A card or table inside another card stays flat, so there is never a shadow within a shadow. */
@@ -255,10 +261,12 @@ body:has([data-store-backend]) {
 }
 
 /*
- * Type scale. The defaults are the shadcn look; the backends use the scale measured on the Wix dashboard
- * (home, analytics, contacts, settings and business info screens). Set on body so pop-ups and side sheets match.
- *   page title 28/36 medium · card, sheet and dialog title 18/24 bold -0.5px · sub-heading 16/24 bold -0.5px
- *   body 14/18 · form label 12/16 medium · button 14 semibold, small button 12 semibold
+ * Type scale. The defaults are the shadcn look; the backends use the scale of the Cloudflare dashboard
+ * (its Kumo design system, measured on dash.cloudflare.com). Set on body so pop-ups and side sheets match.
+ * Only these steps exist: 11 · 12 · 13 · 14 · 16 · 20 · 24 · 30. Nothing is bold (700): headings are 600.
+ *   welcome 30/36 · page title 20/25 · big number 24/30 · card, sheet and dialog title 16/24 (all 600)
+ *   group heading 14/21 500 · body 14/21 · form label 14 500 · help text 13/18 · small 12/16 · counter 11/16
+ *   buttons and inputs 36px high, 14 500; small button 32px, 13 500
  */
 :root {
     --card-title-size: 1rem;
@@ -267,22 +275,45 @@ body:has([data-store-backend]) {
     --card-title-tracking: normal;
     --dialog-title-leading: 1;
     --label-size: 0.875rem;
+    --description-size: 0.875rem;
     --button-weight: 500;
     --button-sm-size: 0.875rem;
+    --field-gap: 0.75rem;
+    --field-group-gap: 1.75rem;
 }
 
 body:has([data-backend]) {
-    --text-sm--line-height: 1.125rem;
+    --text-sm--line-height: 1.3125rem;
     --text-xs--line-height: 1rem;
+    --text-base--line-height: 1.5rem;
     --text-lg--line-height: 1.5rem;
-    --card-title-size: 1.125rem;
+    --card-title-size: 1rem;
     --card-title-leading: 1.5rem;
-    --card-title-weight: 700;
-    --card-title-tracking: -0.5px;
+    --card-title-weight: 600;
+    --card-title-tracking: normal;
     --dialog-title-leading: 1.5rem;
-    --label-size: 0.75rem;
-    --button-weight: 600;
-    --button-sm-size: 0.75rem;
+    --label-size: 0.875rem;
+    --description-size: 0.8125rem;
+    --button-weight: 500;
+    --button-sm-size: 0.8125rem;
+    /* Spacing, as on the Cloudflare dashboard: 8px from a label to its box, 24px between fields. */
+    --field-gap: 0.5rem;
+    --field-group-gap: 1.5rem;
+}
+
+/*
+ * Control corners (store and super admin backend): buttons, inputs, selects, tabs, segments, tags and menu rows have 8px corners
+ * instead of pills. The shared components use rounded-2xl/3xl/4xl, which read these variables, so the shop pages keep their round look.
+ * Pop-ups (dialogs, menus, popovers) take the card's corners, also 8px.
+ */
+body:has([data-backend]) {
+    --control-radius-2xl: 8px;
+    --control-radius-3xl: 8px;
+    --control-radius-4xl: 8px;
+}
+
+body:has([data-backend]) :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="hover-card-content"], [data-slot="combobox-content"]) {
+    border-radius: var(--card-radius);
 }
 
 /* The track behind tabs shows on the grey page as well as on a white card. */
@@ -296,30 +327,35 @@ body:has([data-backend]) :is([data-slot="field"][data-orientation="horizontal"],
 }
 
 @utility type-welcome {
-    font-size: 2rem;
-    line-height: 2.5rem;
-    font-weight: 500;
-    letter-spacing: -0.5px;
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+    font-weight: 600;
 }
 
 @utility type-page {
-    font-size: 1.75rem;
-    line-height: 2.25rem;
-    font-weight: 500;
+    font-size: 1.25rem;
+    line-height: 1.5625rem;
+    font-weight: 600;
+}
+
+/* A headline figure on a stat card or chart. */
+@utility type-stat {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 
 @utility type-section {
-    font-size: 1.125rem;
+    font-size: 1rem;
     line-height: 1.5rem;
-    font-weight: 700;
-    letter-spacing: -0.5px;
+    font-weight: 600;
 }
 
 @utility type-subsection {
-    font-size: 1rem;
-    line-height: 1.5rem;
-    font-weight: 700;
-    letter-spacing: -0.5px;
+    font-size: 0.875rem;
+    line-height: 1.3125rem;
+    font-weight: 500;
 }
 
 /* White sidebar, as in the Wix dashboard. Set on body so the mobile sidebar, which opens outside the shell, matches. Dark mode follows the card colour. */
@@ -349,8 +385,13 @@ body:has([data-docked][data-open]) [data-backend] [data-slot="sidebar-inset"] {
     padding-right: var(--side-panel-width, 28rem);
 }
 
+/* A full-page popup (Book courier) draws its own backdrop above a docked panel, so the one beside it is left out. */
+[data-slot="dialog-overlay"]:has(~ [data-full-page]) {
+    display: none;
+}
+
 [data-slot="sheet-content"][data-docked] {
-    top: calc(3rem + 1px);
+    top: calc(3.625rem + 1px);
     height: auto;
     overflow: hidden;
     box-shadow: -8px 0 30px 0 rgb(19 23 32 / 0.08);
@@ -564,12 +605,12 @@ body:has([data-store-backend]) [data-category-icon] {
 
     body:has([data-backend]) :is([data-slot="input"], [data-slot="select-trigger"], [data-slot="input-group"]) {
         min-height: 2.75rem;
-        border-radius: 0.75rem;
+        border-radius: 8px;
         font-size: 1rem;
     }
 
     body:has([data-backend]) [data-slot="textarea"] {
-        border-radius: 0.75rem;
+        border-radius: 8px;
         font-size: 1rem;
     }
 
@@ -671,7 +712,7 @@ body:has([data-store-backend]) [data-category-icon] {
         z-index: 20;
         justify-content: center;
         gap: 0.125rem;
-        min-height: calc(3.5rem + var(--safe-area-inset-top));
+        min-height: calc(3.75rem + var(--safe-area-inset-top));
         padding: calc(0.5rem + var(--safe-area-inset-top)) 1rem 0.5rem 3.5rem;
         border-bottom: 1px solid var(--border);
         background: var(--popover);
@@ -706,7 +747,7 @@ body:has([data-store-backend]) [data-category-icon] {
 
     body:has([data-backend]) :is([data-slot="sheet-content"][data-side="bottom"], [data-slot="dialog-content"]) {
         max-height: 92svh;
-        border-radius: 1.5rem 1.5rem 0 0;
+        border-radius: var(--card-radius) var(--card-radius) 0 0;
         padding-bottom: calc(1rem + var(--safe-area-inset-bottom));
     }
 
@@ -746,4 +787,207 @@ body:has([data-store-backend]) [data-category-icon] {
 .nav-progress {
     transform-origin: left;
     animation: nav-progress 6s cubic-bezier(0.05, 0.7, 0.1, 1) forwards;
+}
+
+/* Desktop store backend: the action that ends a form floats at the bottom of the screen while the form scrolls, so Save is
+   always in reach. A lone button floats as it is; a row of buttons (Save + Cancel) floats as one pill bar. The phone rules
+   above make the same buttons full width instead. */
+@media (min-width: 768px) {
+    [data-backend] [data-slot="card"],
+    [data-backend] .card-surface:has(:is(.form-grid, [data-slot="field-group"])) {
+        overflow: clip;
+    }
+
+    [data-backend] :is(.form-grid, [data-slot="field-group"]) > [data-slot="button"]:last-child {
+        position: sticky;
+        bottom: 1.25rem;
+        z-index: 10;
+        box-shadow: 0 10px 24px -6px color-mix(in oklab, var(--foreground) 22%, transparent);
+    }
+
+    [data-backend] :is(.form-grid, [data-slot="field-group"]) > [data-slot="field"][data-orientation="horizontal"]:last-child:has(> button[type="submit"]) {
+        position: sticky;
+        bottom: 1.25rem;
+        z-index: 10;
+        width: fit-content;
+        padding: 0.375rem;
+        border: 1px solid var(--border);
+        /* The 8px buttons inside plus the bar's 6px padding. */
+        border-radius: calc(8px + 0.375rem);
+        background: var(--card);
+        box-shadow: 0 10px 24px -6px color-mix(in oklab, var(--foreground) 22%, transparent);
+    }
+
+    [data-backend] :is([data-slot="card"], .card-surface) .app-savebar {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin-inline: calc(var(--card-spacing, 1.5rem) * -1);
+        padding: 0.75rem var(--card-spacing, 1.5rem);
+        border-top: 1px solid var(--border);
+        background: var(--card);
+    }
+}
+
+/* ---- Tozy (TanyTozy) reuses the Jarvis design system as it is (workers/jarvis/ui/src/index.css), by the owner's decision on
+   2026-12-24: an exception to the brand-colour rule, scoped to `.tozy`. Light theme = Jarvis "Clean", dark theme = Jarvis
+   "Hologram". Keep these values in step with Jarvis; do not recolour them to Tany red. ---- */
+.tozy {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  background-color: var(--background);
+  color: var(--foreground);
+  isolation: isolate;
+  /* Jarvis's 56px holo grid, kept in the light theme too (owner's request, 2026-12-24); a touch stronger so it shows on white. */
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34, 211, 238, 0.1), transparent 70%),
+    linear-gradient(rgba(34, 211, 238, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.1) 1px, transparent 1px);
+  background-size: auto, 56px 56px, 56px 56px;
+}
+/* Jarvis's dark tokens plus its Hologram overrides. */
+.dark .tozy {
+  --background: oklch(0.13 0.03 255);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.2 0.04 255);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.45 0.09 215 / 28%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34, 211, 238, 0.14), transparent 70%),
+    linear-gradient(rgba(34, 211, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.045) 1px, transparent 1px);
+  background-size: auto, 56px 56px, 56px 56px;
+}
+.dark .tozy .tozy-card { box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.05); }
+@media (prefers-reduced-motion: no-preference) {
+  .dark .tozy::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.03) 0 1px, transparent 1px 4px);
+    animation: holo-drift 12s linear infinite;
+  }
+  @keyframes holo-drift { to { background-position-y: 40px; } }
+}
+/* Jarvis's BackgroundAura, the same layers and colours, sized to the panel instead of the window. */
+.tozy-aura { pointer-events: none; position: absolute; inset: 0; z-index: -1; overflow: hidden; transition: opacity 0.3s ease-out; }
+.tozy-aura > i { position: absolute; display: block; }
+.tozy-aura > i:nth-child(1) { bottom: 0; left: 50%; transform: translateX(-50%); width: 130%; height: 20%; filter: blur(80px);
+  background: radial-gradient(ellipse 100% 100% at 50% 100%, rgba(34, 211, 238, 0.5) 0%, rgba(168, 85, 247, 0.4) 35%, rgba(251, 146, 60, 0.5) 70%, transparent 100%); }
+.tozy-aura > i:nth-child(2) { bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; height: 18%; filter: blur(60px);
+  background: radial-gradient(ellipse 100% 100% at 50% 100%, rgba(134, 239, 172, 0.5) 0%, rgba(192, 132, 252, 0.4) 50%, transparent 100%); }
+.tozy-aura > i:nth-child(3) { bottom: 0; left: 0; width: 60%; height: 30%; filter: blur(70px);
+  background: radial-gradient(circle at 0% 100%, rgba(34, 211, 238, 0.5) 0%, rgba(134, 239, 172, 0.3) 30%, transparent 60%); }
+.tozy-aura > i:nth-child(4) { bottom: 0; left: -2rem; width: 50%; height: 45%; filter: blur(60px);
+  background: radial-gradient(ellipse 50% 100% at 10% 100%, rgba(34, 211, 238, 0.4) 0%, rgba(134, 239, 172, 0.25) 25%, transparent 60%); }
+.tozy-aura > i:nth-child(5) { bottom: 0; right: 0; width: 60%; height: 30%; filter: blur(70px);
+  background: radial-gradient(circle at 100% 100%, rgba(251, 146, 60, 0.5) 0%, rgba(251, 146, 60, 0.3) 30%, transparent 60%); }
+.tozy-aura > i:nth-child(6) { bottom: 0; right: -2rem; width: 50%; height: 45%; filter: blur(60px);
+  background: radial-gradient(ellipse 50% 100% at 90% 100%, rgba(251, 146, 60, 0.4) 0%, rgba(192, 132, 252, 0.25) 25%, transparent 60%); }
+.tozy-aura > i:nth-child(7) { bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; height: 15%; filter: blur(30px);
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.3) 0%, rgba(168, 85, 247, 0.3) 30%, rgba(251, 146, 60, 0.3) 60%, rgba(134, 239, 172, 0.3) 100%); }
+@media (prefers-reduced-motion: no-preference) {
+  .tozy-aura > i:nth-child(2) { animation: tozy-pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  .tozy-aura > i:nth-child(4) { animation: pulseGlow 5s ease-in-out infinite alternate; }
+  .tozy-aura > i:nth-child(6) { animation: pulseGlow 5s ease-in-out infinite alternate-reverse; }
+  .tozy-aura > i:nth-child(7) { animation: shimmer 8s linear infinite; }
+  @keyframes tozy-pulse { 50% { opacity: 0.5; } }
+  @keyframes shimmer { 0% { transform: translateX(-20%) scale(1); } 50% { transform: translateX(20%) scale(1.1); } 100% { transform: translateX(-20%) scale(1); } }
+  @keyframes pulseGlow { 0% { opacity: 0.5; transform: translateY(0) scale(1); } 100% { opacity: 0.8; transform: translateY(-5%) scale(1.02); } }
+}
+
+/* The Tozy page fills the backend beside the menu, edge to edge, like the Jarvis screen. */
+[data-backend-column]:has(> .tozy-page) { max-width: none; padding: 0; gap: 0; }
+.tozy-page { height: calc(100svh - var(--header-height) - var(--safe-area-inset-top, 0px)); }
+@media (max-width: 767px) {
+  body:has([data-slot="tab-bar"]) [data-backend-column]:has(> .tozy-page) { padding-bottom: 0; }
+  body:has([data-slot="tab-bar"]) .tozy-page { height: calc(100svh - var(--header-height) - var(--safe-area-inset-top, 0px) - 5.5rem - var(--safe-area-inset-bottom, 0px)); }
+}
+
+/*
+ * "Ask Tozy" in the top bar: an orange-to-blue light runs round the button's edge, over the usual hairline.
+ * Orange and blue here are the owner's choice for the Tozy button, an exception to the red-only rule.
+ * Desktop only (on a phone it is a plain icon); still for people who turn motion off.
+ */
+@property --ai-stroke-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+@keyframes ai-stroke-run {
+    to {
+        --ai-stroke-angle: 360deg;
+    }
+}
+
+@media (min-width: 768px) {
+    .ai-stroke {
+        --ai-stroke-fill: var(--background);
+        border-color: transparent;
+        background:
+            linear-gradient(var(--ai-stroke-fill), var(--ai-stroke-fill)) padding-box,
+            conic-gradient(
+                from var(--ai-stroke-angle),
+                var(--border) 0deg,
+                var(--border) 160deg,
+                oklch(0.68 0.21 45) 220deg,
+                oklch(0.65 0.19 250) 300deg,
+                var(--border) 360deg
+            ) border-box;
+        animation: ai-stroke-run 3s linear infinite;
+    }
+
+    .ai-stroke:hover,
+    .ai-stroke[aria-expanded="true"] {
+        --ai-stroke-fill: var(--muted);
+    }
+
+    .dark .ai-stroke {
+        --ai-stroke-fill: var(--card);
+    }
+
+    .dark .ai-stroke:hover,
+    .dark .ai-stroke[aria-expanded="true"] {
+        --ai-stroke-fill: var(--muted);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-stroke {
+        animation: none;
+    }
 }

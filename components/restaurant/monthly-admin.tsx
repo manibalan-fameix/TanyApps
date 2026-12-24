@@ -19,6 +19,8 @@ import { formatRupees } from "@/lib/restaurant/menu"
 import { monthlyDiscount, ordinal } from "@/lib/restaurant/monthly"
 import type { MonthlyOffer } from "@/lib/restaurant/settings"
 import { toast } from "@/lib/toast"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const digits = (v: string) => v.replace(/\D/g, "")
 
@@ -57,7 +59,7 @@ export function MonthlyOfferForm({ title, initial, disabled }: { /** What the su
             } else toast.error(res.error)
           })
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         Save offer
       </Button>
     </FieldGroup>

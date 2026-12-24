@@ -1,7 +1,7 @@
 "use client"
 
 import { DataTableSearch } from "@/components/data-table/data-table-search"
-import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon, ComputerIcon, DragDropVerticalIcon, SmartPhone01Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, ArrowLeft01Icon, ArrowTurnBackwardIcon, ArrowUp01Icon, Cancel01Icon, CheckListIcon, ComputerIcon, DragDropVerticalIcon, SmartPhone01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Reorder, useDragControls } from "motion/react"
 import Link from "next/link"
@@ -12,6 +12,7 @@ import { CategoryIcon } from "@/components/restaurant/category-icon"
 import { PREVIEW_DRAFT, PREVIEW_READY } from "@/components/restaurant/store/preview-home"
 import { usePhone } from "@/components/app/phone"
 import { Button } from "@/components/ui/button"
+import { ToggleChip } from "@/components/app/toggle-chip"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -19,7 +20,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { saveHomepage } from "@/lib/restaurant/admin-actions"
-import { type HomeSectionId, type Homepage, MAX_ROW_PRODUCTS, homepageSchema } from "@/lib/restaurant/homepage"
+import { BANNER_SIZES, type BannerSize, type HomeSectionId, type Homepage, MAX_ROW_PRODUCTS, homepageSchema } from "@/lib/restaurant/homepage"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
@@ -32,6 +33,12 @@ const SECTION: Record<HomeSectionId, { name: string; about: string }> = {
   picks: { name: "Popular row", about: "“Popular Now” or “Top Picks”" },
   offers: { name: "Offers row", about: "“Offers for You”" },
   catalogue: { name: "All categories", about: "Every category with its products" },
+}
+
+const BANNER_SIZE: Record<BannerSize, { name: string; about: string }> = {
+  small: { name: "Small", about: "Several banner cards side by side. Customers swipe for more." },
+  medium: { name: "Medium", about: "One banner at a time, as wide as your page, kept short." },
+  large: { name: "Large", about: "One banner at a time across the full width of the screen, kept short." },
 }
 
 const LINK = "font-medium text-foreground underline underline-offset-4"
@@ -79,12 +86,25 @@ export function HomepageEditor({ initial, owner, visits = false, itemsNoun, bann
   const settings = (id: HomeSectionId) => {
     if (id === "banners")
       return (
-        <p className="text-sm text-muted-foreground">
-          {bannersShowing === 0 ? "No banner is showing, so this section is empty. " : `${bannersShowing} ${bannersShowing === 1 ? "banner is" : "banners are"} showing. `}
-          <Link href="/banners" className={LINK}>
-            Edit banners
-          </Link>
-        </p>
+        <div className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label>Banner size</Label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Banner size">
+              {BANNER_SIZES.map((size) => (
+                <ToggleChip key={size} on={draft.bannerSize === size} disabled={!owner} testId={`banner-size-${size}`} onClick={() => setDraft((d) => ({ ...d, bannerSize: size }))}>
+                  {BANNER_SIZE[size].name}
+                </ToggleChip>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">{BANNER_SIZE[draft.bannerSize].about}</p>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {bannersShowing === 0 ? "No banner is showing, so this section is empty. " : `${bannersShowing} ${bannersShowing === 1 ? "banner is" : "banners are"} showing. `}
+            <Link href="/banners" className={LINK}>
+              Edit banners
+            </Link>
+          </p>
+        </div>
       )
     if (id === "catalogue")
       return (
@@ -190,13 +210,13 @@ export function HomepageEditor({ initial, owner, visits = false, itemsNoun, bann
 
         {owner ? (
           <div className="sticky bottom-0 z-10 max-md:bottom-[calc(4rem+var(--safe-area-inset-bottom))] flex flex-wrap items-center gap-2 border-t bg-(--backend-canvas) py-3">
-            <Button disabled={!dirty || pending} onClick={save}>
+            <Button disabled={!dirty || pending} onClick={save}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
               {pending ? "Saving..." : "Save changes"}
             </Button>
-            <Button variant="outline" disabled={!dirty || pending} onClick={() => setDraft(saved)}>
+            <Button variant="outline" disabled={!dirty || pending} onClick={() => setDraft(saved)}><HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} data-icon="inline-start" />
               Discard
             </Button>
-            <Button variant="ghost" disabled={pending} onClick={() => setDraft(homepageSchema.parse({ sections: Object.keys(SECTION).map((id) => ({ id, visible: true })) }))}>
+            <Button variant="ghost" disabled={pending} onClick={() => setDraft(homepageSchema.parse({ sections: Object.keys(SECTION).map((id) => ({ id, visible: true })) }))}><HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} data-icon="inline-start" />
               Use default layout
             </Button>
             <span className="text-sm text-muted-foreground" aria-live="polite">
@@ -285,11 +305,11 @@ function ProductChooser({ products, chosen, automatic, disabled, onChange }: { p
         </ol>
       )}
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" disabled={disabled} onClick={() => { setSearch(""); setPicking(true) }}>
+        <Button variant="outline" size="sm" disabled={disabled} onClick={() => { setSearch(""); setPicking(true) }}><HugeiconsIcon icon={CheckListIcon} strokeWidth={2} data-icon="inline-start" />
           Choose products
         </Button>
         {selected.length ? (
-          <Button variant="ghost" size="sm" disabled={disabled} onClick={() => onChange([])}>
+          <Button variant="ghost" size="sm" disabled={disabled} onClick={() => onChange([])}><HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />
             Back to automatic
           </Button>
         ) : null}
@@ -318,7 +338,7 @@ function ProductChooser({ products, chosen, automatic, disabled, onChange }: { p
               )
             })}
           </ul>
-          <Button onClick={() => setPicking(false)}>Done</Button>
+          <Button onClick={() => setPicking(false)}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Done</Button>
         </DialogContent>
       </Dialog>
     </div>

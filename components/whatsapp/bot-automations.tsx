@@ -14,6 +14,8 @@ import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "@/lib/toast"
 import type { BotRecipe } from "@/lib/whatsapp/bot-brain"
+import { PlayIcon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type AutomationRow = {
   id: string
@@ -160,13 +162,13 @@ export function RecipeList({ recipes, disabled }: { recipes: BotRecipe[]; disabl
                 </dl>
               </CardContent>
               <CardFooter>
-                <Link href={`${ROOT}/new?recipe=${encodeURIComponent(r.key)}`} className={buttonVariants({ size: "sm", variant: "outline" })}>Use recipe</Link>
+                <Link href={`${ROOT}/new?recipe=${encodeURIComponent(r.key)}`} className={buttonVariants({ size: "sm", variant: "outline" })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Use recipe</Link>
               </CardFooter>
             </Card>
           </li>
         ))}
       </ul>
-      <Link href={`${ROOT}/new`} className={buttonVariants({ variant: "ghost", className: "w-fit" })}>Start from scratch instead</Link>
+      <Link href={`${ROOT}/new`} className={buttonVariants({ variant: "ghost", className: "w-fit" })}><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />Start from scratch instead</Link>
     </section>
   )
 }

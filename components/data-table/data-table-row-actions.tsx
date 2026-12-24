@@ -169,7 +169,7 @@ function ActionSheet({
 }) {
   return (
     <>
-      <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={label} aria-haspopup="dialog" data-testid={testId} onClick={() => onOpenChange(true)}>
+      <Button variant="ghost" size="icon-sm" className="rounded-4xl" aria-label={label} aria-haspopup="dialog" data-testid={testId} onClick={() => onOpenChange(true)}>
         <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} className="size-5" />
       </Button>
       <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(isOpen) => { if (!isOpen) onClosed() }}>

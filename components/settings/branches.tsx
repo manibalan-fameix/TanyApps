@@ -22,6 +22,8 @@ import { branchStatus, type BrandPagePlace, suggestBranchSlug } from "@/lib/deal
 import { BRANCH_TRIAL_DAYS, getPlan, type BillingCycle, type SellablePlanKey } from "@/lib/plans"
 import type { BranchView } from "@/lib/tenant/branches"
 import { toast } from "@/lib/toast"
+import { Add01Icon, ArrowUpRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const PLACE: Record<BrandPagePlace, string> = { shown: "Shown", hidden: "Hidden", "no-pin": "Needs a map pin", offline: "Offline" }
 
@@ -104,7 +106,7 @@ export function BranchTable({ branches, currentId, brandPage = false }: { branch
             </Field>
           </FieldGroup>
           <SheetFooter>
-            <Button disabled={pending} onClick={rename}>{pending ? "Saving..." : "Save"}</Button>
+            <Button disabled={pending} onClick={rename}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Saving..." : "Save"}</Button>
           </SheetFooter>
         </SheetContent>
       </Sheet>
@@ -131,7 +133,7 @@ export function BrandPageCard({ shown, asksFirst, mainName, mainUrl, pageUrl }: 
         <CardDescription className="wrap-anywhere">
           {shown > 1 ? `One page where customers find their nearest branch: ${address(pageUrl)}` : "One page where customers find their nearest branch. It opens once two branches are online with a map pin."}
         </CardDescription>
-        {shown > 1 ? <CardAction><a href={pageUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>View page</a></CardAction> : null}
+        {shown > 1 ? <CardAction><a href={pageUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>View page<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></a></CardAction> : null}
       </CardHeader>
       <CardContent>
         <Field orientation="horizontal">
@@ -209,7 +211,7 @@ export function AddBranchButton({
 
   return (
     <>
-      <Button onClick={show}>Add branch</Button>
+      <Button onClick={show}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add branch</Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-md!">
           <SheetHeader>
@@ -262,7 +264,7 @@ export function AddBranchButton({
             {current.phone ? <p className="text-sm text-muted-foreground">Customers will call +91 {current.phone}. You can give this branch its own number later, in Business details.</p> : null}
           </FieldGroup>
           <SheetFooter>
-            <Button disabled={pending || !v.name.trim()} onClick={submit}>{pending ? "Adding..." : "Add branch and set up payment"}</Button>
+            <Button disabled={pending || !v.name.trim()} onClick={submit}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Adding..." : "Add branch and set up payment"}</Button>
           </SheetFooter>
         </SheetContent>
       </Sheet>

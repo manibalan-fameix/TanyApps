@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
-import { Calendar03Icon, CalendarSyncIcon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Calendar03Icon, CalendarSyncIcon, Copy01Icon, Link04Icon, RefreshIcon, Unlink03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -46,7 +46,7 @@ export function CalendarLinks({ feedUrl, linked, disabled, googleReady, calendar
         <Input id="cl-address" value={address} disabled={disabled} autoComplete="off" spellCheck={false} placeholder="https://calendar.google.com/calendar/ical/..." onChange={(e) => setAddress(e.target.value)} />
         <FieldDescription>We keep only the times you are busy. Titles, places and guests are never saved.</FieldDescription>
       </Field>
-      <Button className="w-fit" disabled={pending || disabled || !address.trim()} onClick={() => run(() => linkCalendar(address), "Calendar connected.", () => setAddress(""))}>{pending ? "Connecting..." : "Connect calendar"}</Button>
+      <Button className="w-fit" disabled={pending || disabled || !address.trim()} onClick={() => run(() => linkCalendar(address), "Calendar connected.", () => setAddress(""))}><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Connecting..." : "Connect calendar"}</Button>
       <details>
         <summary className="cursor-pointer font-medium">Where do I find it in Google Calendar?</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
@@ -81,9 +81,9 @@ export function CalendarLinks({ feedUrl, linked, disabled, googleReady, calendar
               ) : null}
               <p className={linked.error ? "text-destructive" : "text-muted-foreground"}>{linked.error ?? `Last checked ${linked.checkedAt ? when.format(new Date(linked.checkedAt)) : "just now"}. It is checked again whenever a customer picks a time.`}</p>
               <div className="flex flex-wrap gap-2">
-                {linked.google && linked.error && !disabled ? <a href={CONNECT_GOOGLE} className={buttonVariants({ size: "sm" })}>Connect again</a> : null}
-                <Button variant="outline" size="sm" disabled={pending} onClick={() => run(syncLinkedCalendar, "Calendar checked.")}>{pending ? "Checking..." : "Check now"}</Button>
-                <Button variant="ghost" size="sm" disabled={pending || disabled} onClick={() => setAsking("disconnect")}>Disconnect</Button>
+                {linked.google && linked.error && !disabled ? <a href={CONNECT_GOOGLE} className={buttonVariants({ size: "sm" })}><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />Connect again</a> : null}
+                <Button variant="outline" size="sm" disabled={pending} onClick={() => run(syncLinkedCalendar, "Calendar checked.")}><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />{pending ? "Checking..." : "Check now"}</Button>
+                <Button variant="ghost" size="sm" disabled={pending || disabled} onClick={() => setAsking("disconnect")}><HugeiconsIcon icon={Unlink03Icon} strokeWidth={2} data-icon="inline-start" />Disconnect</Button>
               </div>
             </>
           ) : (
@@ -124,23 +124,23 @@ export function CalendarLinks({ feedUrl, linked, disabled, googleReady, calendar
           ) : feedUrl ? (
             <>
               <div className="flex flex-wrap gap-2">
-                <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal!)}`} target="_blank" rel="noreferrer" className={buttonVariants()}>Add to Google Calendar</a>
-                <a href={webcal} className={buttonVariants({ variant: "outline" })}>Add to iPhone or Mac</a>
+                <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal!)}`} target="_blank" rel="noreferrer" className={buttonVariants()}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add to Google Calendar</a>
+                <a href={webcal} className={buttonVariants({ variant: "outline" })}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add to iPhone or Mac</a>
                 <Button
                   variant="outline"
                   onClick={async () => {
                     await navigator.clipboard.writeText(feedUrl)
                     toast.success("Link copied.")
                   }}
-                >
+                ><HugeiconsIcon icon={Copy01Icon} strokeWidth={2} data-icon="inline-start" />
                   Copy link
                 </Button>
               </div>
               <p className="text-muted-foreground">Keep this link private: anyone who has it can see your customers&apos; details. Google can take several hours to show a new booking, so use the Calendar page here for today&apos;s work.</p>
-              <Button variant="ghost" size="sm" className="w-fit" disabled={pending || disabled} onClick={() => setAsking("replace")}>Replace link</Button>
+              <Button variant="ghost" size="sm" className="w-fit" disabled={pending || disabled} onClick={() => setAsking("replace")}><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />Replace link</Button>
             </>
           ) : (
-            <Button className="w-fit" disabled={pending || disabled} onClick={() => run(makeCalendarLink, "Your calendar link is ready.")}>{pending ? "Creating..." : "Create my calendar link"}</Button>
+            <Button className="w-fit" disabled={pending || disabled} onClick={() => run(makeCalendarLink, "Your calendar link is ready.")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Creating..." : "Create my calendar link"}</Button>
           )}
         </CardContent>
       </Card>

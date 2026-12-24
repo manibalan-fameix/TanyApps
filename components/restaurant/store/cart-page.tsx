@@ -1,5 +1,7 @@
 "use client"
 
+import { RentalNote } from "@/components/restaurant/store/rental-note"
+import { bagDeposit } from "@/lib/restaurant/rental"
 import { useSelectedProducts } from "@/hooks/use-selected-products"
 import { useT } from "@/components/i18n/i18n-provider"
 import { msg } from "@/lib/i18n/translate"
@@ -86,7 +88,8 @@ export function CartPage({
     return d && d.portions.length === 0 && d.compareAt !== null && d.compareAt > l.price ? sum + (d.compareAt - l.price) * l.qty : sum
   }, 0)
   const { gst } = orderGst(cart.lines.map((l) => ({ amount: l.price * l.qty, rate: lineGstRate(byId.get(l.itemId)?.details.gst, gstPercent, gstIncluded) })), 0, gstIncluded)
-  const total = cart.subtotal + (gstIncluded ? 0 : gst)
+  const deposit = bagDeposit(cart.lines, (id) => byId.get(id)?.details.rental)
+  const total = cart.subtotal + (gstIncluded ? 0 : gst) + deposit
   // Everything the guest saves here: the offers on the items, plus the delivery fee when it is waived.
   const saved = offerSaved + (free && deliveryFee > 0 ? deliveryFee : 0)
 
@@ -107,7 +110,7 @@ export function CartPage({
           {cart.lines.map((l) => {
             const dish = byId.get(l.itemId)
             return (
-              <li key={`${l.itemId}:${l.portion}`} className="flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">
+              <li key={`${l.itemId}:${l.portion}:${l.rentFrom ?? ""}`} className="flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">
                 <span className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted">
                   {dish?.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -121,13 +124,14 @@ export function CartPage({
                 <div className="min-w-0 flex-1">
                   <DishTrigger id={l.itemId} className="line-clamp-2 text-left text-sm leading-snug font-bold md:text-base">{l.name}</DishTrigger>
                   {l.portion ? <p className="text-sm text-muted-foreground md:text-base">{l.portion}</p> : null}
+                  <RentalNote from={l.rentFrom} rental={dish?.details.rental} />
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
                   {/* Quantity pill, the same look as the ADD control on the menu. */}
                   <div className="flex h-8 shrink-0 items-center rounded-lg border border-info bg-info/5 text-info">
-                    <button type="button" aria-label={t("Remove one {name}", { name: l.name })} onClick={() => cart.setQty(l.itemId, l.portion, l.qty - 1)} className="grid size-8 place-items-center text-lg font-semibold md:text-xl">−</button>
+                    <button type="button" aria-label={t("Remove one {name}", { name: l.name })} onClick={() => cart.setQty(l.itemId, l.portion, l.qty - 1, l.rentFrom)} className="grid size-8 place-items-center text-lg font-semibold md:text-xl">−</button>
                     <span className="w-5 text-center text-sm font-semibold md:text-base" aria-live="polite">{l.qty}</span>
-                    <button type="button" aria-label={t("Add one {name}", { name: l.name })} onClick={() => cart.setQty(l.itemId, l.portion, l.qty + 1)} className="grid size-8 place-items-center text-lg font-semibold md:text-xl">+</button>
+                    <button type="button" aria-label={t("Add one {name}", { name: l.name })} onClick={() => cart.setQty(l.itemId, l.portion, l.qty + 1, l.rentFrom)} className="grid size-8 place-items-center text-lg font-semibold md:text-xl">+</button>
                   </div>
                   <p className="flex shrink-0 items-baseline justify-end gap-1.5 text-base font-semibold md:text-lg">
                     {dish && dish.portions.length === 0 && dish.compareAt !== null && dish.compareAt > l.price ? <span className="text-sm font-normal text-muted-foreground line-through md:text-base">{formatRupees(dish.compareAt * l.qty)}</span> : null}
@@ -146,6 +150,7 @@ export function CartPage({
         <dl className="grid [&>div]:py-3 [&>div:first-child]:pt-1 [&>div+div]:border-t [&>div+div]:border-dashed">
           <BillRow label={t("Item total")} value={<>{offerSaved > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(cart.subtotal + offerSaved)}</span> : null}{formatRupees(cart.subtotal)}</>} />
           {gst > 0 ? <BillRow label={gstIncluded ? t("Includes GST") : t("GST ({percent}%)", { percent: gstPercent })} value={formatRupees(gst)} /> : null}
+          {deposit > 0 ? <BillRow label={t("Refundable deposit")} value={formatRupees(deposit)} /> : null}
           {online ? null : <BillRow
             label={t(visits ? msg("Visit charge") : msg("Delivery fee"))}
             value={free || deliveryFee === 0 ? <>{free && deliveryFee > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(deliveryFee)}</span> : null}<span className="font-semibold text-success">{t("FREE")}</span></> : visits ? formatRupees(deliveryFee) : t("{amount} on delivery", { amount: formatRupees(deliveryFee) })}

@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { savePublicLocation } from "@/app/(admin)/(shell)/settings/business/search-actions"
 import type { PublicLocation } from "@/lib/seo/location"
+import { Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export function PublicLocationForm({location}: {location: PublicLocation | null}) {
   const [message, action, pending] = useActionState(savePublicLocation,"")
@@ -16,8 +18,8 @@ export function PublicLocationForm({location}: {location: PublicLocation | null}
         <Input name={key} maxLength={key==="serviceAreas"?500:100} defaultValue={key==="serviceAreas"?location?.serviceAreas.join(", "):location?.[key]} />
       </Label>)}
     <Label className="form-wide"><Checkbox name="confirm" value="on" /> I confirm these details are accurate and may appear publicly.</Label>
-    <div className="form-wide flex gap-2"><Button disabled={pending} name="action" value="save" type="submit">Save public location</Button>
-    <Button disabled={pending} variant="outline" name="action" value="remove" type="submit">Remove public location</Button></div>
+    <div className="form-wide flex gap-2"><Button disabled={pending} name="action" value="save" type="submit"><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Save public location</Button>
+    <Button disabled={pending} variant="outline" name="action" value="remove" type="submit"><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Remove public location</Button></div>
     <p role="status" className="form-wide">{message}</p>
   </form>
 }

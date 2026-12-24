@@ -4,45 +4,7 @@ import Link from "next/link"
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import { toast } from "@/lib/toast"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
-import {
-  Add01Icon,
-  AiMagicIcon,
-  Book02Icon,
-  BrushCleaningIcon,
-  Camera01Icon,
-  InstagramIcon,
-  Dumbbell01Icon,
-  FlowerIcon,
-  PaintBrush01Icon,
-  PawPrintIcon,
-  Plug01Icon,
-  Settings01Icon,
-  UserIcon,
-  Wrench01Icon,
-  GridViewIcon,
-  HammerIcon,
-  Notebook01Icon,
-  Package01Icon,
-  Shirt01Icon,
-  ShoppingBasket01Icon,
-  SmartPhone01Icon,
-  Store01Icon,
-  ArrowRight01Icon,
-  Calendar03Icon,
-  CancelCircleIcon,
-  Call02Icon,
-  Car01Icon,
-  CheckmarkCircle01Icon,
-  DashboardSpeed01Icon,
-  FavouriteIcon,
-  FilterHorizontalIcon,
-  Fuel02Icon,
-  HeartIcon,
-  ImageUpload01Icon,
-  Search01Icon,
-  SteeringIcon,
-  UserCircleIcon,
-} from "@hugeicons/core-free-icons"
+import { Add01Icon, AiMagicIcon, ArrowLeft01Icon, ArrowRight01Icon, Book02Icon, BrushCleaningIcon, Calendar03Icon, Call02Icon, Camera01Icon, CancelCircleIcon, Car01Icon, CheckmarkCircle01Icon, Copy01Icon, DashboardSpeed01Icon, Delete02Icon, Dumbbell01Icon, FavouriteIcon, FilterHorizontalIcon, FlowerIcon, Fuel02Icon, GridViewIcon, HammerIcon, HeartIcon, ImageUpload01Icon, InstagramIcon, Notebook01Icon, Package01Icon, PaintBrush01Icon, PawPrintIcon, PlayIcon, Plug01Icon, Search01Icon, Settings01Icon, Shirt01Icon, ShoppingBasket01Icon, SmartPhone01Icon, SteeringIcon, Store01Icon, Upload04Icon, UserCircleIcon, UserIcon, Wrench01Icon } from "@hugeicons/core-free-icons"
 
 import { Logo } from "@/components/logo"
 import { signOutAction } from "@/lib/auth/actions"
@@ -507,7 +469,7 @@ export function OnboardingWizard({
               setErrors({})
               setStep((s) => s - 1)
             }}
-          >
+          ><HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />
             Back
           </Button>
         ) : (
@@ -546,7 +508,7 @@ export function OnboardingWizard({
             onClick={next}
           >
             Continue
-          </Button>
+          <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
         ) : (
           <Button
             type="button"
@@ -554,7 +516,7 @@ export function OnboardingWizard({
             className="ml-auto h-14 px-8"
             disabled={pending}
             onClick={submit}
-          >
+          ><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />
             {pending
               ? `Creating your ${ind.pageNoun}...`
               : isFreePlan(plan)
@@ -911,7 +873,7 @@ export function OnboardingWizard({
                           buttonVariants({ variant: "outline", size: "sm" }),
                           "cursor-pointer"
                         )}
-                      >
+                      ><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />
                         {logo ? "Change logo" : "Upload logo"}
                         <input
                           type="file"
@@ -932,7 +894,7 @@ export function OnboardingWizard({
                             setLogo(null)
                             setColourFromLogo(false)
                           }}
-                        >
+                        ><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
                           Remove
                         </Button>
                       ) : null}
@@ -1680,7 +1642,7 @@ function Success({
                 () => toast.error("Could not copy")
               )
             }
-          >
+          ><HugeiconsIcon icon={Copy01Icon} strokeWidth={2} data-icon="inline-start" />
             Copy
           </Button>
         </div>

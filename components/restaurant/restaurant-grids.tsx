@@ -23,6 +23,8 @@ import {
   setReviewStatus,
 } from "@/lib/restaurant/admin-actions"
 import { ORDER_STATUSES, type WorkKind, statusLabel } from "@/lib/restaurant/orders"
+import { Tick02Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const inr = new Intl.NumberFormat("en-IN")
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" })
@@ -309,8 +311,8 @@ export function ReviewsGrid({ rows, people = "Guests" }: { rows: ReviewRow[]; pe
           ) : null}
           <PopupFooter>
             <div className="flex gap-2">
-              {picked.status !== "approved" ? <Button onClick={() => ctx.run(() => setReviewStatus(picked.id, "approved"), "Review is showing.")}>Show on my page</Button> : null}
-              {picked.status !== "hidden" ? <Button variant="outline" onClick={() => ctx.run(() => setReviewStatus(picked.id, "hidden"), "Review hidden.")}>Hide</Button> : null}
+              {picked.status !== "approved" ? <Button onClick={() => ctx.run(() => setReviewStatus(picked.id, "approved"), "Review is showing.")}><HugeiconsIcon icon={ViewIcon} strokeWidth={2} data-icon="inline-start" />Show on my page</Button> : null}
+              {picked.status !== "hidden" ? <Button variant="outline" onClick={() => ctx.run(() => setReviewStatus(picked.id, "hidden"), "Review hidden.")}><HugeiconsIcon icon={ViewOffIcon} strokeWidth={2} data-icon="inline-start" />Hide</Button> : null}
             </div>
           </PopupFooter>
         </>
@@ -387,7 +389,7 @@ export function EnquiriesGrid({ rows }: { rows: EnquiryRow[] }) {
             <a href={`tel:${picked.phone}`} className="text-sm underline">{picked.phone}</a>
           </PanelSection>
           <PopupFooter>
-            <Button variant={picked.status === "new" ? "default" : "outline"} onClick={() => ctx.run(() => setEnquiryHandled(picked.id, picked.status === "new"))}>
+            <Button variant={picked.status === "new" ? "default" : "outline"} onClick={() => ctx.run(() => setEnquiryHandled(picked.id, picked.status === "new"))}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
               {picked.status === "new" ? "Mark handled" : "Mark as new"}
             </Button>
           </PopupFooter>

@@ -18,6 +18,8 @@ import { TRIP_TYPE_LABEL } from "@/lib/cabs/schemas"
 import { STATES, findState } from "@/lib/cabs/states"
 import { formatPaise } from "@/lib/cabs/money"
 import type { PlaceDetail } from "@/lib/core/geo/places"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const TRIP_OPTIONS = (Object.keys(TRIP_TYPE_LABEL) as TripType[]).map((t) => ({ value: t, label: TRIP_TYPE_LABEL[t] }))
 
@@ -68,7 +70,7 @@ export function FareCalculator({ classes, data, homeState }: { classes: ClassOpt
               <PlacePicker id="fc-from" label="From" onPick={setFrom} />
               <PlacePicker id="fc-to" label="To" onPick={setTo} />
             </div>
-            <Button type="button" size="sm" variant="outline" className="w-fit" disabled={!from || !to || looking} onClick={() => void fetchRoute()}>
+            <Button type="button" size="sm" variant="outline" className="w-fit" disabled={!from || !to || looking} onClick={() => void fetchRoute()}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
               {looking ? "Working it out…" : "Use this distance"}
             </Button>
             <TextField id="fc-km" label={f.tripType === "outstation_round" ? "Distance one way (km)" : "Distance (km)"} value={f.distanceKm} onChange={(distanceKm) => set({ distanceKm: distanceKm.replace(/[^\d.]/g, "") })} inputMode="decimal" hint={f.tripType === "outstation_round" ? "The fare uses there and back." : undefined} />

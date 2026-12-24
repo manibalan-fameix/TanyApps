@@ -13,6 +13,8 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Popup } from "@/components/restaurant/popup"
 import { cn } from "@/lib/utils"
 import { pageName, categoriesHelp, storeTerms } from "@/lib/verticals/terms"
+import { Add01Icon, CrownIcon, FileImportIcon, Folder01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 type Panel = "add" | "import" | "categories" | "photos"
 
@@ -52,14 +54,14 @@ export function MenuActions({
 
   return (
     <>
-      <Button variant="outline" onClick={() => setPanel("categories")}>Categories</Button>
-      <Button variant="outline" onClick={() => setPanel("photos")}>Add photos</Button>
+      <Button variant="outline" onClick={() => setPanel("categories")}><HugeiconsIcon icon={Folder01Icon} strokeWidth={2} data-icon="inline-start" />Categories</Button>
+      <Button variant="outline" onClick={() => setPanel("photos")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add photos</Button>
       {atLimit ? (
-        <Link href="/settings/billing" className={cn(buttonVariants())}>Upgrade to add more</Link>
+        <Link href="/settings/billing" className={cn(buttonVariants())}><HugeiconsIcon icon={CrownIcon} strokeWidth={2} data-icon="inline-start" />Upgrade to add more</Link>
       ) : (
         <>
-          <Button variant="outline" onClick={() => setPanel("import")}>Import</Button>
-          <Button onClick={() => setPanel("add")}>Add {article}</Button>
+          <Button variant="outline" onClick={() => setPanel("import")}><HugeiconsIcon icon={FileImportIcon} strokeWidth={2} data-icon="inline-start" />Import</Button>
+          <Button onClick={() => setPanel("add")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add {article}</Button>
         </>
       )}
 

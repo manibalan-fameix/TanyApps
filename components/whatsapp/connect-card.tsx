@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { toast } from "@/lib/toast"
+import { Link04Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export function ConnectCard({ config, disabled }: { config: SignupConfig; disabled: boolean }) {
   const router = useRouter()
@@ -69,7 +71,7 @@ export function ConnectCard({ config, disabled }: { config: SignupConfig; disabl
         <FieldLabel htmlFor="wa-understood" className="font-normal">I understand, and this number can be used this way.</FieldLabel>
       </Field>
       {blocked ? <p className="text-sm text-destructive">Meta could not be loaded. Turn off ad or tracker blockers for this page, then reload.</p> : null}
-      <Button className="w-fit" disabled={disabled || !understood || !ready || pending} onClick={connect}>
+      <Button className="w-fit" disabled={disabled || !understood || !ready || pending} onClick={connect}><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />
         {pending ? "Connecting..." : "Connect with Meta"}
       </Button>
     </div>

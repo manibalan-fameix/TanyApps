@@ -22,6 +22,7 @@ import { copy } from "@/lib/copy"
 import { getDealerContext } from "@/lib/auth/context"
 import { recentCarLabel } from "@/lib/cars/title"
 import { cars, leads } from "@/lib/db/schema"
+import { accountShown } from "@/lib/auth/account"
 import { scopedDb } from "@/lib/db/scoped"
 import { siteUrl } from "@/lib/tenant/domains"
 import Link from "next/link"
@@ -50,7 +51,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   const dealerName = ctx.status === "ok" ? ctx.dealer.displayName : copy.brand.name
   const planLabel = ctx.status === "ok" ? ctx.plan.label : ""
   const publicUrl = ctx.status === "ok" ? await siteUrl(ctx.dealer.slug) : "/"
-  const user = { name: ctx.user.name ?? "", email: ctx.user.email ?? "" }
+  const user = await accountShown(ctx.user, ctx.status === "ok" ? ctx.role : undefined)
 
   let recentCars: RecentCar[] = []
   if (ctx.status === "ok") {
@@ -113,30 +114,30 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   // The menu stays collapsed or open between visits (the cookie is written by SidebarProvider).
   const menuOpen = (await cookies()).get("sidebar_state")?.value !== "false"
   const shell = (
-    // Wix-style frame: a white bar across the full width on top, the white sidebar below it on the left, the grey page on the right.
-    // --header-height drops the fixed desktop sidebar below the bar (the pattern from shadcn's sidebar-16 block).
-    <SidebarProvider data-backend="" defaultOpen={menuOpen} data-store-backend="" className="flex flex-col [--header-height:--spacing(14)] md:[--header-height:--spacing(12)]">
-      <header className="sticky top-0 z-30 w-full shrink-0 border-b border-border bg-card pt-[var(--safe-area-inset-top)] md:pt-0">
-        <AdminTopBar
-          industry={industry}
-          online={online}
-          dealerName={dealerName}
-          publicUrl={publicUrl}
-          user={user}
-          switcher={switcher ? { ...switcher, planLabel } : undefined}
-          showUpgrade={billing?.phase === "free" || billing?.phase === "trial"}
-          orderAlerts={restaurant}
-          newLeads={newLeads}
-        />
-        <ConnectionBar />
-      </header>
-      <div className="flex flex-1">
-      <AppSidebar className="md:top-(--header-height) md:h-[calc(100svh-var(--header-height))]!" switcher={switcher} dealerName={dealerName} dealerLogoUrl={ctx.status === "ok" ? ctx.dealer.logoUrl : null} planLabel={planLabel} publicUrl={publicUrl} user={user} recentCars={recentCars} industry={industry} online={online} />
-      {/* Store backend canvas: a grey page with white cards in a centred column (layout borrowed from the Wix dashboard). */}
+    // Cloudflare-style frame: the white sidebar runs the full height on the left (logo, business switcher and search at its top),
+    // and the white top bar spans only the grey page beside it. --header-height (58px) lines the bar up with the sidebar's top cell.
+    <SidebarProvider data-backend="" defaultOpen={menuOpen} data-store-backend="" className="[--header-height:--spacing(14.5)]">
+      <AppSidebar switcher={switcher} dealerName={dealerName} dealerLogoUrl={ctx.status === "ok" ? ctx.dealer.logoUrl : null} planLabel={planLabel} user={user} recentCars={recentCars} industry={industry} online={online} />
+      {/* Store backend canvas: a grey page with white cards in a centred column. */}
       <SidebarInset className="min-w-0 bg-(--backend-canvas)">
+        <header className="sticky top-0 z-30 w-full shrink-0 border-b border-border bg-card pt-[var(--safe-area-inset-top)] md:pt-0">
+          <AdminTopBar
+            industry={industry}
+            online={online}
+            dealerName={dealerName}
+            publicUrl={publicUrl}
+            user={user}
+            switcher={switcher ? { ...switcher, planLabel } : undefined}
+            showUpgrade={billing?.phase === "free" || billing?.phase === "trial"}
+            orderAlerts={restaurant}
+            newLeads={newLeads}
+            assistant={restaurant && ctx.status === "ok" && ctx.dealerInDb ? { enabled: ctx.plan.assistant } : null}
+          />
+          <ConnectionBar />
+        </header>
         {/* Uploads run for the whole admin session, so they carry on while the dealer navigates. */}
         <UploadProvider>
-          <div data-backend-column className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-4 p-4 pt-4 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] md:gap-6 md:px-10 md:pt-8 md:pb-12">
+          <div data-backend-column className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-4 p-4 pt-4 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] md:gap-7 md:px-8 md:pt-8 md:pb-12">
             {banner ? (
               <Alert variant={banner.destructive ? "destructive" : "default"}>
                 <AlertTitle>{banner.title}</AlertTitle>
@@ -163,7 +164,6 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           </div>
         </UploadProvider>
       </SidebarInset>
-      </div>
       <PullToRefresh />
       <NavProgress />
       <AppInstaller />
@@ -179,3 +179,4 @@ export default async function ShellLayout({ children }: { children: React.ReactN
     </PhoneProvider>
   )
 }
+

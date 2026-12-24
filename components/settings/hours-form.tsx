@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DAYS, HOURS_PRESETS } from "@/lib/dealers/onboard"
 import type { BusinessHours, DayKey } from "@/lib/hours"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const FALLBACK = { open: "10:00", close: "19:00" }
 
@@ -109,7 +111,7 @@ export function HoursForm({
         className="w-fit"
         onClick={submit}
         disabled={disabled || pending || Object.keys(hours).length === 0}
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {pending ? "Saving..." : "Save hours"}
       </Button>
     </div>

@@ -465,7 +465,7 @@ describe("guest location", () => {
   })
 })
 
-import { checkRadius, distanceKm, formatKm, osmEmbedUrl, readServiceArea } from "../lib/restaurant/service-area"
+import { checkRadius, distanceKm, formatKm, googleEmbed, osmEmbedUrl, readServiceArea } from "../lib/restaurant/service-area"
 
 describe("service area", () => {
   const tNagar = { lat: 13.0418, lng: 80.2341 }
@@ -498,6 +498,16 @@ describe("service area", () => {
   })
   it("builds a map preview centred on the spot and prints distances tidily", () => {
     expect(osmEmbedUrl(13.04, 80.23, 5)).toContain("marker=13.04%2C80.23")
+    // Google's free place embed: the pin on the spot, the centre a little north of it (the cropped card), closer in for a small radius.
+    const g = googleEmbed("k", 13.04, 80.23, 5)
+    expect(g.url).toContain("/maps/embed/v1/place?key=k&q=13.040000,80.230000")
+    const zoomOf = (u: string) => Number(new URL(u).searchParams.get("zoom"))
+    expect(Number(new URL(g.url).searchParams.get("center")!.split(",")[0])).toBeGreaterThan(13.04)
+    expect(zoomOf(googleEmbed("k", 13.04, 80.23, 1).url)).toBeGreaterThan(zoomOf(g.url))
+    // The range circle fits the 224 px map with room around it, and there is none without a range.
+    expect(g.radiusPx! * 2).toBeLessThanOrEqual(224)
+    expect(g.radiusPx! * 2).toBeGreaterThan(60)
+    expect(googleEmbed("k", 13.04, 80.23, null).radiusPx).toBeNull()
     expect(formatKm(7.25)).toBe("7.3")
     expect(formatKm(5)).toBe("5")
     expect(formatKm(23.4)).toBe("23")

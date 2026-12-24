@@ -348,7 +348,9 @@ function LocationChoices({ restaurant, themeVars, centre, currentButton, justLoo
           <div className={cn("rounded-xl border p-3.5 text-sm", current.deliverable ? "border-primary/40 bg-primary/5" : "border-destructive/40 bg-destructive/5")}>
             <p className="font-medium">{[location.area, location.city].filter(Boolean).join(", ") || "Your location"}{location.pincode ? ` · ${location.pincode}` : ""}</p>
             <p className={cn("mt-1 font-medium", current.deliverable ? "text-primary" : "text-destructive")}>
-              {current.deliverable
+              {current.deliverable && current.courier
+                ? "We send parcels here by courier. You see the delivery charge and date at checkout."
+                : current.deliverable
                 ? visits ? `We come here.${current.radius?.distanceKm != null ? ` You are about ${formatKm(current.radius.distanceKm)} km away.` : ""}` : `${current.zone ? `We deliver here (${current.zone} zone)${current.etaMinutes ? ` in about ${current.etaMinutes} min` : ""}${current.fee !== null ? ` · ₹${current.fee} delivery` : ""}${current.minOrder ? ` · minimum order ₹${current.minOrder}` : ""}.` : "We deliver here."}${current.radius?.distanceKm != null ? ` You are about ${formatKm(current.radius.distanceKm)} km away.` : ""}`
                 : current.reason === "radius" && current.radius
                   ? `Sorry, you are ${current.radius.distanceKm !== null ? `about ${formatKm(current.radius.distanceKm)} km` : "too far"} from us and we ${visits ? "travel" : "deliver"} up to ${formatKm(current.radius.km)} km. ${visits ? "Choose another place, or call us." : "You can still order for pickup."}`

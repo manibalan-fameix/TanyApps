@@ -73,7 +73,7 @@ export function Metric({
         <p className="text-sm text-muted-foreground">{title}</p>
       </div>
       <div className="mt-3 flex items-end justify-between gap-2">
-        <p className="type-section">{value}</p>
+        <p className="type-stat">{value}</p>
         <Delta value={delta} invert={invert} />
       </div>
       {note ? (

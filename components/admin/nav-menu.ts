@@ -13,6 +13,7 @@ export type MenuEntry = {
   covers?: string[]
   /** Pages (this row's, or one inside it) that show the count of returns waiting for the shop. */
   badge?: { kind: "returns"; url: string }
+  /** Drawn in the moving Jarvis gradient (Tozy). */
 }
 
 /** Rows between two divider lines. */

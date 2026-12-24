@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { ImageUpload01Icon } from "@hugeicons/core-free-icons"
+import { Delete02Icon, ImageUpload01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { toast } from "@/lib/toast"
 
@@ -73,11 +73,11 @@ export function ImageUpload({
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} data-icon="inline-start" />
           {busy ? "Uploading..." : value ? `Change ${label}` : `Upload ${label}`}
         </Button>
         {value && !busy ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange("")}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => onChange("")}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
             Remove
           </Button>
         ) : null}

@@ -20,6 +20,8 @@ import { toast } from "@/lib/toast"
 
 import { ago } from "./erp-mark"
 import { EnterCodeForm } from "./erp-pair"
+import { Copy01Icon, Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 /**
  * The shop computer running Tany Connect: online or not, what it found, and where online sales are booked in Tally. The
@@ -65,7 +67,7 @@ export function ShopComputerPanel({ device, settings, label, reader = "tally" }:
           <p className="mt-0.5 text-sm text-muted-foreground">{facts.join(" · ") || device.os}</p>
           <p className="mt-1 text-xs text-muted-foreground">Last check-in {ago(device.lastSeenAt)}</p>
         </div>
-        <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => setConfirming(true)}>Remove computer</Button>
+        <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => setConfirming(true)}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Remove computer</Button>
       </div>
       {problem ? <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{problem}</p> : null}
 
@@ -137,7 +139,7 @@ function ExportFolder({ detected, chosen, label }: { detected: DeviceView["detec
           <Label>Save the report into</Label>
           <div className="flex gap-2">
             <Input readOnly value={watching} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
-            <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(watching); toast.success("Folder copied.") }}>Copy</Button>
+            <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(watching); toast.success("Folder copied.") }}><HugeiconsIcon icon={Copy01Icon} strokeWidth={2} data-icon="inline-start" />Copy</Button>
           </div>
         </div>
       ) : (
@@ -154,7 +156,7 @@ function ExportFolder({ detected, chosen, label }: { detected: DeviceView["detec
         <Label htmlFor="erp-export-folder">Use another folder</Label>
         <div className="flex flex-wrap gap-2">
           <Input id="erp-export-folder" value={folder} onChange={(e) => setFolder(e.target.value.slice(0, 260))} placeholder={"C:\\Busy\\Exports"} className="min-w-0 flex-1 font-mono text-xs" />
-          <Button type="button" disabled={pending || folder.trim() === chosen} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
+          <Button type="button" disabled={pending || folder.trim() === chosen} onClick={save}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Saving…" : "Save"}</Button>
         </div>
         <p className="text-xs text-muted-foreground">Only if {label} already exports somewhere else. Leave it empty to use Tany Connect&apos;s own folder.</p>
       </div>
@@ -263,7 +265,7 @@ function BookingForm({ detected, current, label }: { detected: DeviceView["detec
           <NameField key={f.key} field={f} value={(values[f.key] as string | undefined) ?? ""} onChange={(v) => set(f.key, v)} />
         ))}
       </div>
-      <Button type="button" className="w-fit" disabled={pending || !changed} onClick={save}>{pending ? "Saving…" : "Save"}</Button>
+      <Button type="button" className="w-fit" disabled={pending || !changed} onClick={save}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Saving…" : "Save"}</Button>
     </div>
   )
 }

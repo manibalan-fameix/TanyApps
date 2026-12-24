@@ -1,6 +1,6 @@
 "use client"
 
-import { Image01Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, Image01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState } from "react"
 
@@ -99,7 +99,7 @@ export function ProductsPhone({
       {matches.length > limit ? (
         <Button variant="outline" onClick={() => setLimit((n) => n + STEP)}>
           Show more ({(matches.length - limit).toLocaleString("en-IN")} left)
-        </Button>
+        <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
       ) : null}
     </div>
   )

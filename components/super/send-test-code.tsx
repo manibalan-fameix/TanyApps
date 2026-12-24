@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/lib/toast"
+import { SentIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 /** Sends one real code to a number the Tany team types, to check the sender end to end. */
 export function SendTestCode() {
@@ -64,7 +66,7 @@ export function SendTestCode() {
             {error ? <FieldError>{error}</FieldError> : null}
           </Field>
           <DialogFooter>
-            <Button type="submit" disabled={pending || phone.length !== 10}>
+            <Button type="submit" disabled={pending || phone.length !== 10}><HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />
               {pending ? "Sending…" : "Send code"}
             </Button>
           </DialogFooter>

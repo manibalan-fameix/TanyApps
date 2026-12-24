@@ -8,6 +8,8 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { adjustStock, setStockTracking } from "@/lib/restaurant/admin-actions"
 import { toast } from "@/lib/toast"
+import { Add01Icon, Delete02Icon, PlayIcon, StopCircleIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const dateTimeFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
 const digits = (v: string) => v.replace(/\D/g, "")
@@ -47,7 +49,7 @@ export function StockPanel({ row, item, onDone }: { row: StockRow; item: string;
           <FieldLabel htmlFor="st-open">Opening quantity</FieldLabel>
           <Input id="st-open" inputMode="numeric" value={opening} placeholder="e.g. 40" onChange={(e) => setOpening(digits(e.target.value))} />
         </Field>
-        <Button className="w-fit" disabled={pending || opening === ""} onClick={() => run(() => setStockTracking(row.id, Number(opening)), "Stock tracking started.")}>
+        <Button className="w-fit" disabled={pending || opening === ""} onClick={() => run(() => setStockTracking(row.id, Number(opening)), "Stock tracking started.")}><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />
           Start tracking
         </Button>
       </FieldGroup>
@@ -57,7 +59,7 @@ export function StockPanel({ row, item, onDone }: { row: StockRow; item: string;
     <FieldGroup>
       <div className="rounded-lg border p-4">
         <p className="text-sm text-muted-foreground">In stock now</p>
-        <p className="text-3xl font-semibold tracking-tight">{row.quantity}</p>
+        <p className="type-stat">{row.quantity}</p>
       </div>
       <Field>
         <FieldLabel htmlFor="st-amount">Quantity</FieldLabel>
@@ -69,8 +71,8 @@ export function StockPanel({ row, item, onDone }: { row: StockRow; item: string;
         <FieldDescription>Every change is recorded below with its reason.</FieldDescription>
       </Field>
       <div className="flex gap-2">
-        <Button disabled={pending || !n} onClick={() => run(() => adjustStock(row.id, n, reason || "Manual restock"), "Stock added.")}>Add stock</Button>
-        <Button variant="outline" disabled={pending || !n} onClick={() => run(() => adjustStock(row.id, -n, reason || "Manual deduction"), "Stock removed.")}>Remove stock</Button>
+        <Button disabled={pending || !n} onClick={() => run(() => adjustStock(row.id, n, reason || "Manual restock"), "Stock added.")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add stock</Button>
+        <Button variant="outline" disabled={pending || !n} onClick={() => run(() => adjustStock(row.id, -n, reason || "Manual deduction"), "Stock removed.")}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Remove stock</Button>
       </div>
       <div>
         <p className="mb-2 text-sm font-medium">Recent changes</p>
@@ -93,7 +95,7 @@ export function StockPanel({ row, item, onDone }: { row: StockRow; item: string;
           </ul>
         )}
       </div>
-      <Button variant="ghost" className="w-fit" disabled={pending} onClick={() => window.confirm(`Stop tracking this ${item}? It will go back to Available / Sold out only.`) && run(() => setStockTracking(row.id, null), "Stock tracking stopped.", false)}>
+      <Button variant="ghost" className="w-fit" disabled={pending} onClick={() => window.confirm(`Stop tracking this ${item}? It will go back to Available / Sold out only.`) && run(() => setStockTracking(row.id, null), "Stock tracking stopped.", false)}><HugeiconsIcon icon={StopCircleIcon} strokeWidth={2} data-icon="inline-start" />
         Stop tracking
       </Button>
       <Button variant="outline" className="w-fit" onClick={onDone}>Close</Button>

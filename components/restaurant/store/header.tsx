@@ -37,7 +37,7 @@ export function StoreHeader() {
   const router = useRouter()
 
   // The phone home, categories and category pages have their own header or search bar.
-  if (pathname === "/" || pathname === "/menu" || pathname.startsWith("/category/")) return null
+  if (pathname === "/" || pathname === "/rent" || pathname === "/menu" || pathname.startsWith("/category/")) return null
 
   const first = pathname.split("/")[1] ?? ""
   const title = first === "menu" ? t(terms.catalogue) : first === "dish" ? t(terms.item).replace(/^./, (c) => c.toUpperCase()) : (terms.online && first === "o") || pathname.startsWith("/book-table/") ? t("Your booking") : terms.visits && VISIT_TITLES[first] ? t(VISIT_TITLES[first]) : TITLES[first] ? t(TITLES[first]) : first.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Add01Icon, Album02Icon, Clock01Icon, Globe02Icon, MinusSignIcon, Package01Icon, StarIcon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Album02Icon, Calendar03Icon, Clock01Icon, Globe02Icon, MinusSignIcon, Package01Icon, StarIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { useT } from "@/components/i18n/i18n-provider"
@@ -17,6 +17,7 @@ import { durationLabel } from "@/lib/experts/settings"
 import { formatRupees } from "@/lib/restaurant/menu"
 import { type StoreDish, dishPhotos, offerPercent, struckPrice } from "@/lib/restaurant/storefront"
 import { cn } from "@/lib/utils"
+import { readRental } from "@/lib/restaurant/rental"
 
 /** One card per line on a phone, side by side where there is room. Professionals and clothing shops use these cards (StoreTerms.cards). */
 export const SERVICE_GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
@@ -34,6 +35,14 @@ function BookButton({ dish, price }: { dish: StoreDish; price: number }) {
   const portion = dish.portions[0]?.label ?? null
   const qty = cart.lines.find((l) => l.itemId === dish.id && l.portion === portion)?.qty ?? 0
 
+  // A rented piece needs a pickup date first, chosen on its page.
+  if (readRental(dish.details.rental)) {
+    return (
+      <DishTrigger id={dish.id} aria-label={t("Rent {name}", { name: dish.name })} className={cn(buttonVariants(), PILL)}>
+        {t("Rent")}
+      </DishTrigger>
+    )
+  }
   if (dish.portions.length > 1) {
     return (
       <DishTrigger id={dish.id} aria-label={named} className={cn(buttonVariants(), PILL)}>
@@ -75,6 +84,21 @@ function ServiceFacts({ dish }: { dish: StoreDish }) {
   const rating = dish.rating
   const time = minutes ? durationLabel(minutes) : null
   if (!dish.isAvailable) return <p className={FACTS}>{t(visits ? msg("Not available right now") : msg("Sold out"))}</p>
+  const rental = readRental(dish.details.rental)
+  if (rental) {
+    return (
+      <p className={FACTS}>
+        <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} aria-hidden className="size-3.5 shrink-0" />
+        <span className="shrink-0">{t.n(rental.days, "{n} day", "{n} days")}</span>
+        {rental.deposit > 0 ? (
+          <>
+            <span aria-hidden>·</span>
+            <span className="truncate">{t("{amount} deposit", { amount: formatRupees(rental.deposit) })}</span>
+          </>
+        ) : null}
+      </p>
+    )
+  }
   // A shop's item: its rating once it has one, then that it is in stock.
   if (!visits) {
     return (
@@ -126,11 +150,11 @@ function PriceAndBook({ dish, canOrder, className }: { dish: StoreDish; canOrder
       <div className="min-w-0 text-[13px] leading-[1.35] tracking-[-0.01em] text-muted-foreground">
         <p>
           {dish.portions.length > 1 && dish.portions.some((p) => p.price !== from) ? <>{t("Starts at")} </> : null}
-          <span className="text-[15px] font-semibold text-foreground">{formatRupees(from)}</span>
+          <span className={cn("font-semibold text-foreground", visits ? "text-[15px]" : "text-lg")}>{formatRupees(from)}</span>
           {struck !== null ? <span className="ml-1.5 line-through">{formatRupees(struck)}</span> : null}
         </p>
         {/* A shop lists its sizes (S · M · L); a service counts its options. */}
-        {options > 1 ? <p className="truncate">{visits ? t.n(options, "{n} option", "{n} options") : dish.portions.map((p) => p.label).join(" · ")}</p> : null}
+        {options > 1 ? <p className={cn("truncate", !visits && "mt-1")}>{visits ? t.n(options, "{n} option", "{n} options") : dish.portions.map((p) => p.label).join(" · ")}</p> : null}
       </div>
       {canOrder && dish.isAvailable ? <BookButton dish={dish} price={from} /> : null}
     </div>

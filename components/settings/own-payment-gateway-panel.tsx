@@ -12,6 +12,8 @@ import { RazorpayConnectButton } from "@/components/settings/razorpay-connect"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { GATEWAY_OPTIONS, GatewayLogo, PaymentGatewayFields, type GatewayForm } from "@/components/settings/payment-gateway-fields"
+import { PencilEdit02Icon, Unlink03Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export function OwnPaymentGatewayPanel({
   razorpayConnect,
@@ -91,7 +93,7 @@ export function OwnPaymentGatewayPanel({
           </p>
           <div className="flex flex-wrap gap-2">
             <RazorpayConnectButton size="default" label={needsReconnect ? "Reconnect Razorpay" : undefined} />
-            {editing ? null : <Button type="button" variant="ghost" onClick={() => setEditing(true)}>Enter keys instead</Button>}
+            {editing ? null : <Button type="button" variant="ghost" onClick={() => setEditing(true)}><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} data-icon="inline-start" />Enter keys instead</Button>}
           </div>
         </div>
       ) : null}
@@ -99,7 +101,7 @@ export function OwnPaymentGatewayPanel({
       {connected && oauthAccountId ? (
         <div className="grid gap-3 text-sm">
           <p className="text-muted-foreground">Razorpay account: <span className="font-medium text-foreground">{oauthAccountId}</span>{keyId?.startsWith("rzp_test_") ? " · Test mode" : null}</p>
-          <Button type="button" variant="ghost" className="w-fit text-destructive hover:text-destructive" disabled={pending} onClick={disconnect}>Disconnect</Button>
+          <Button type="button" variant="ghost" className="w-fit text-destructive hover:text-destructive" disabled={pending} onClick={disconnect}><HugeiconsIcon icon={Unlink03Icon} strokeWidth={2} data-icon="inline-start" />Disconnect</Button>
         </div>
       ) : null}
 
@@ -108,8 +110,8 @@ export function OwnPaymentGatewayPanel({
           <p className="text-muted-foreground">Key ID: <span className="font-medium text-foreground">{keyId}</span>{hasWebhookSecret ? " · Webhook configured" : " · Webhook not configured"}</p>
           <div className="flex flex-wrap gap-2">
             {razorpayConnect && provider === "razorpay" ? <RazorpayConnectButton size="default" label="Switch to Connect with Razorpay" /> : null}
-            <Button type="button" variant="outline" onClick={() => setEditing(true)}>Replace credentials</Button>
-            <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={pending} onClick={disconnect}>Disconnect</Button>
+            <Button type="button" variant="outline" onClick={() => setEditing(true)}><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} data-icon="inline-start" />Replace credentials</Button>
+            <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={pending} onClick={disconnect}><HugeiconsIcon icon={Unlink03Icon} strokeWidth={2} data-icon="inline-start" />Disconnect</Button>
           </div>
         </div>
       ) : null}
@@ -118,7 +120,7 @@ export function OwnPaymentGatewayPanel({
         <form onSubmit={save} className="grid form-grid gap-4">
           <PaymentGatewayFields value={form} onChange={setForm} />
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          <Button type="submit" disabled={pending} className="w-fit">{connected ? "Replace credentials" : "Connect gateway"}</Button>
+          <Button type="submit" disabled={pending} className="w-fit"><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} data-icon="inline-start" />{connected ? "Replace credentials" : "Connect gateway"}</Button>
         </form>
       ) : null}
       <p className="text-xs text-muted-foreground">{form.provider === "razorpay" && (editing || (connected && !oauthAccountId)) ? <>In Razorpay, under Webhooks, add <code className="rounded bg-muted px-1 py-0.5 break-all">{webhookUrl}</code> with your webhook secret and the events payment.captured and order.paid. </> : null}Tany does not receive or store customer card details.</p>

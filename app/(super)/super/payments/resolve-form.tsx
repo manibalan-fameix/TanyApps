@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input"
 import { toast } from "@/lib/toast"
 
 import { resolvePaymentException } from "./actions"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export function ResolveForm({ id }: { id: string }) {
   const router = useRouter()
@@ -28,7 +30,7 @@ export function ResolveForm({ id }: { id: string }) {
       }}
     >
       <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you did" aria-label="What you did" maxLength={500} />
-      <Button type="submit" size="sm" variant="outline" disabled={pending || note.trim().length < 5}>
+      <Button type="submit" size="sm" variant="outline" disabled={pending || note.trim().length < 5}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         Resolve
       </Button>
     </form>

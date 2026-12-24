@@ -2,14 +2,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
-import {
-  AiMagicIcon,
-  Camera01Icon,
-  Download01Icon,
-  FileSpreadsheetIcon,
-  Invoice01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons"
+import { AiMagicIcon, ArrowUpRight01Icon, Camera01Icon, Download01Icon, FileImportIcon, FileSpreadsheetIcon, Invoice01Icon, Tick02Icon, Upload04Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 
 import { commitImport, previewImport, type PreviewResult, type RowPlan } from "@/app/(admin)/(shell)/menu/import/actions"
@@ -285,7 +278,7 @@ export function ImportWizard({ itemNoun, itemsNoun, catalogue, sample, onFinishe
               Works with supplier invoices, delivery challans and printed or exported ERP stock and price reports. Photos, PDF, JPG, PNG or WebP, up to 8 MB. You check every line before anything is saved.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button disabled={reading} onClick={() => fileRef.current?.click()}>
+              <Button disabled={reading} onClick={() => fileRef.current?.click()}><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />
                 {reading ? "Reading your document..." : "Choose a PDF or photo"}
               </Button>
               <Button variant="outline" disabled={reading} onClick={() => cameraRef.current?.click()}>
@@ -303,7 +296,7 @@ export function ImportWizard({ itemNoun, itemsNoun, catalogue, sample, onFinishe
               Upload an .xlsx or .csv file with one {itemNoun} per row. Column names like Item Name, Category, Price, MRP, Qty or Closing Stock are recognised automatically, and you can fix any column on the next screen.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button disabled={reading} onClick={() => fileRef.current?.click()}>
+              <Button disabled={reading} onClick={() => fileRef.current?.click()}><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />
                 {reading ? "Reading your file..." : "Choose an Excel or CSV file"}
               </Button>
               <Button variant="outline" onClick={downloadTemplate}>
@@ -336,11 +329,11 @@ export function ImportWizard({ itemNoun, itemsNoun, catalogue, sample, onFinishe
         </div>
         <div className="flex flex-wrap gap-2">
           {onFinished ? (
-            <Button onClick={onFinished}>View {catalogue.toLowerCase()}</Button>
+            <Button onClick={onFinished}>View {catalogue.toLowerCase()}<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
           ) : (
-            <Link href="/menu" className={cn(buttonVariants())}>View {catalogue.toLowerCase()}</Link>
+            <Link href="/menu" className={cn(buttonVariants())}>View {catalogue.toLowerCase()}<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Link>
           )}
-          <Button variant="outline" onClick={() => { setStage("pick"); setRows([]); setResult(null); setSheet(null) }}>Import another file</Button>
+          <Button variant="outline" onClick={() => { setStage("pick"); setRows([]); setResult(null); setSheet(null) }}><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />Import another file</Button>
         </div>
       </div>
     )
@@ -356,7 +349,7 @@ export function ImportWizard({ itemNoun, itemsNoun, catalogue, sample, onFinishe
             {source === "invoice" ? [meta?.supplier, meta?.invoiceNumber ? `Invoice ${meta.invoiceNumber}` : null].filter(Boolean).join(" · ") || "Read by AI. Check each line." : "Check each row, then import."}
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => { setStage("pick"); setRows([]); setPreview(null) }}>Choose a different file</Button>
+        <Button variant="ghost" size="sm" onClick={() => { setStage("pick"); setRows([]); setPreview(null) }}><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />Choose a different file</Button>
       </div>
 
       {source === "invoice" ? (
@@ -452,7 +445,7 @@ export function ImportWizard({ itemNoun, itemsNoun, catalogue, sample, onFinishe
             <p className="text-sm text-muted-foreground" role="status">
               {counts ? `${counts.create} new · ${counts.update} to update${counts.skip ? ` · ${counts.skip} already exist` : ""}${counts.invalid ? ` · ${counts.invalid} need attention` : ""}` : included.length === 0 ? "Nothing selected" : "Checking..."}
             </p>
-            <Button disabled={pending || importable === 0 || Boolean(overLimit)} onClick={commit}>
+            <Button disabled={pending || importable === 0 || Boolean(overLimit)} onClick={commit}><HugeiconsIcon icon={FileImportIcon} strokeWidth={2} data-icon="inline-start" />
               {pending ? "Importing..." : `Import ${importable || ""} ${importable === 1 ? itemNoun : itemsNoun}`.replace(/\s+/g, " ")}
             </Button>
           </div>

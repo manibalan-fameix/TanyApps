@@ -5,7 +5,7 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
-import { ArrowDown01Icon, Location01Icon, Restaurant01Icon, RestaurantTableIcon, Scooter01Icon, Search01Icon, ShoppingBag01Icon, Store01Icon, StoreLocation01Icon, UserCircleIcon, Calendar03Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, Location01Icon, Restaurant01Icon, RestaurantTableIcon, Scooter01Icon, Search01Icon, ShoppingBag01Icon, Store01Icon, StoreLocation01Icon, UserCircleIcon, Calendar03Icon, HangerIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { useCart } from "@/components/restaurant/cart-provider"
@@ -47,6 +47,8 @@ type WebHeaderData = {
   directionsUrl: string | null
   /** The languages the shop offers, for the header's language menu. */
   languages?: Locale[]
+  /** The shop rents clothes out: its tabs are Buy (/) and Rent (/rent) instead of Delivery and Pickup. */
+  rents?: boolean
 }
 
 type WebHeaderState = WebHeaderData & {
@@ -165,7 +167,7 @@ export function StoreWebHeader() {
   const t = useT()
   const terms = useStoreTerms()
   const cart = useCart()
-  const { name, logoUrl, canOrder, location, branch, searchHints, origin, directionsUrl, modes, mode, setMode, hoursOpen, closed, strip, account, languages = [] } = useWebHeader()
+  const { name, logoUrl, canOrder, location, branch, searchHints, origin, directionsUrl, modes, mode, setMode, hoursOpen, closed, strip, account, languages = [], rents = false } = useWebHeader()
   const pathname = usePathname()
   const router = useRouter()
   const booking = pathname.startsWith("/book-table")
@@ -197,7 +199,22 @@ export function StoreWebHeader() {
               </span>
             </div>
 
-            {modes.length > 1 || terms.tableBookings ? (
+            {rents ? (
+              <nav aria-label={t("Buy or rent")} className="flex shrink-0 self-stretch">
+                {(["buy", "rent"] as const).map((m) => {
+                  const product = m === "rent" ? "tanyeats" : "tanymotos"
+                  const here = m === "rent" ? pathname === "/rent" : pathname === "/"
+                  return (
+                    <Link key={m} href={m === "buy" ? "/" : "/rent"} aria-current={here ? "page" : undefined} style={tabGlow(product)} className={TAB}>
+                      <HugeiconsIcon icon={m === "buy" ? ShoppingBag01Icon : HangerIcon} strokeWidth={1.75} className={TAB_ICON} style={tabColour(product)} />
+                      {m === "buy" ? t("Buy") : t("Rent")}
+                      <OpenTag open={hoursOpen === null ? null : hoursOpen && canOrder} />
+                      <span aria-hidden className={TAB_LINE} />
+                    </Link>
+                  )
+                })}
+              </nav>
+            ) : modes.length > 1 || terms.tableBookings ? (
               <div className="flex shrink-0 self-stretch">
                 {modes.length > 1 ? (
                   <div role="radiogroup" aria-label={t("Order type")} className="flex self-stretch">

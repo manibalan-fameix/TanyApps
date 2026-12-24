@@ -36,7 +36,7 @@ export function StatCard({
         <div className="min-w-0 flex-1 max-md:order-3 max-md:basis-full">
           <p className="truncate text-xs text-muted-foreground">{label}</p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <p className="type-section max-w-full truncate">{value}</p>
+            <p className="type-stat max-w-full truncate">{value}</p>
             {pill ? <Badge variant="secondary">{pill}</Badge> : null}
           </div>
         </div>

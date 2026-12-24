@@ -22,6 +22,8 @@ import {
   setZoneActive,
 } from "@/lib/restaurant/admin-actions"
 import { useNewParam } from "@/hooks/use-new-param"
+import { Add01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const inr = new Intl.NumberFormat("en-IN")
 const rupees = (n: number) => `₹${inr.format(n)}`
@@ -109,7 +111,7 @@ function ZoneForm({ zone, onDone }: { zone: ZoneRow | null; onDone: () => void }
             } else toast.error(res.error)
           })
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {zone ? "Save zone" : "Add zone"}
       </Button>
     </FieldGroup>
@@ -248,7 +250,7 @@ export function NewPartnerButton() {
                   } else toast.error(res.error)
                 })
               }
-            >
+            ><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
               Add partner
             </Button>
           </FieldGroup>

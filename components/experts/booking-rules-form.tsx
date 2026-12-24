@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { saveRules } from "@/lib/experts/actions"
 import { type BookingRules, SLOT_STEPS, durationLabel } from "@/lib/experts/settings"
 import { toast } from "@/lib/toast"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const NOTICE = [0, 1, 2, 4, 6, 12, 24, 48, 72]
 const AHEAD = [7, 14, 30, 45, 60, 90]
@@ -54,7 +56,7 @@ export function BookingRulesForm({ initial, disabled }: { initial: BookingRules;
             else toast.error(res.error)
           })
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {pending ? "Saving..." : "Save rules"}
       </Button>
     </FieldGroup>

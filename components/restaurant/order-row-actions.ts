@@ -25,6 +25,8 @@ export type OrderRow = {
   photos: { url: string; name: string }[]
   /** Different items the photos leave out. */
   morePhotos: number
+  /** Courier: the shop can book one from its Shiprocket account, or one is booked for this order already. */
+  courier?: "none" | "can_book" | "booked"
 }
 
 /** An influencer reads the brief and says yes or no, so the first step is worded that way. */

@@ -251,21 +251,21 @@ export function PricingTable(props: Props) {
                   />
                   <div className="flex flex-col gap-5">
                     <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="text-3xl font-medium tracking-tight">
+                      <h3 className="text-xl font-semibold">
                         {PLANS[key].label}
                       </h3>
                       {key === POPULAR ? (
                         <Badge>{t.mostPopular}</Badge>
                       ) : null}
                     </div>
-                    <p className="text-lg text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {info.blurb}
                     </p>
                   </div>
                   <div className="flex flex-col gap-1">
                     {isFree ? (
                       <>
-                        <p className="text-4xl font-medium tracking-tight">
+                        <p className="text-3xl font-semibold">
                           {t.freePrice}
                         </p>
                         <p className="text-sm text-muted-foreground">
@@ -275,10 +275,10 @@ export function PricingTable(props: Props) {
                     ) : sellable ? (
                       <>
                         <p className="flex flex-wrap items-baseline gap-2">
-                          <span className="text-4xl font-medium tracking-tight">
+                          <span className="text-3xl font-semibold">
                             {rupees(priceFor(industry, key as SellablePlanKey, cycle))}
                           </span>
-                          <span className="text-lg text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             {yearly ? t.perYear : t.perMonth}
                           </span>
                         </p>
@@ -300,7 +300,7 @@ export function PricingTable(props: Props) {
                         ) : null}
                       </>
                     ) : (
-                      <p className="text-4xl font-medium tracking-tight">
+                      <p className="text-3xl font-semibold">
                         {t.custom}
                       </p>
                     )}

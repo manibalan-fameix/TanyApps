@@ -1,16 +1,6 @@
 import Link from "next/link"
 import { desc, eq, gte, inArray } from "drizzle-orm"
-import {
-  Calendar03Icon,
-  Package01Icon,
-  ToolsIcon,
-  Restaurant01Icon,
-  ShoppingBag01Icon,
-  StarIcon,
-  UserMultiple02Icon,
-  Wallet01Icon,
-  Mail01Icon,
-} from "@hugeicons/core-free-icons"
+import { Add01Icon, ArrowUpRight01Icon, Calendar03Icon, Mail01Icon, Package01Icon, Restaurant01Icon, ShoppingBag01Icon, StarIcon, ToolsIcon, UserMultiple02Icon, Wallet01Icon } from "@hugeicons/core-free-icons"
 
 import { RestaurantCharts } from "@/components/restaurant/restaurant-charts"
 import { StatCard, type StatCardProps } from "@/components/dashboard/stat-card"
@@ -34,6 +24,7 @@ import { countBy, dailyOrders, startOfDayIst, summariseOrders, topDishes } from 
 import { summariseCustomers } from "@/lib/restaurant/customers"
 import { cn } from "@/lib/utils"
 import { pageName, storeTerms } from "@/lib/verticals/terms"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const DAYS = 30
 const n = (v: number) => v.toLocaleString("en-IN")
@@ -131,8 +122,8 @@ export async function RestaurantDashboard({ dealer, role }: { dealer: typeof dea
         <div className="flex gap-2">
           <a href={publicUrl} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }))}>
             Open my {pageName(dealer.industry)} page
-          </a>
-          <Link href="/menu/new" className={cn(buttonVariants())}>
+          <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></a>
+          <Link href="/menu/new" className={cn(buttonVariants())}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
             Add {t.item === "dish" ? "a dish" : `a ${t.item}`}
           </Link>
         </div>

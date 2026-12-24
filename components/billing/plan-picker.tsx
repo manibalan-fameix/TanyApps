@@ -77,7 +77,7 @@ export function PlanPicker({
                 ) : null}
               </span>
               <span className="text-right">
-                <span className="block text-lg font-bold">
+                <span className="block text-base font-semibold">
                   {key === "free" ? "₹0" : rupees(priceFor(industry, key, cycle))}
                 </span>
                 <span className="text-xs text-muted-foreground">

@@ -15,6 +15,8 @@ import {
 import { cn } from "@/lib/utils"
 import { type IndustryKey, getVertical } from "@/lib/verticals"
 import { storeTerms } from "@/lib/verticals/terms"
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const subscribe = () => () => {}
 const seenKey = (dealerId: string) => `tany:welcome-seen:${dealerId}`
@@ -121,7 +123,7 @@ export function WelcomeDialog({
             className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
           >
             Explore the dashboard
-          </button>
+          <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" /></button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

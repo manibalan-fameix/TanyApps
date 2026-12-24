@@ -187,6 +187,8 @@ export const checkoutSchema = z.object({
         itemId: z.string().uuid(),
         portion: z.string().max(30).nullable().default(null),
         qty: z.number().int().min(1).max(20),
+        /** A rented piece: the day the customer picks it up (YYYY-MM-DD, India). Null for anything bought. */
+        rentFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
       }),
     )
     .min(1, "Your cart is empty.")
@@ -233,7 +235,7 @@ export function couponDiscount(coupon: CouponRow | null, subtotal: number, now =
 }
 
 export function priceOrder(
-  input: Pick<CheckoutInput, "lines" | "fulfilment" | "address"> & { pincode?: string; tip?: number },
+  input: Pick<CheckoutInput, "fulfilment" | "address"> & { lines: { itemId: string; portion: string | null; qty: number }[]; pincode?: string; tip?: number },
   items: PricedItem[],
   settings: OrderSettings,
   coupon: CouponRow | null,
