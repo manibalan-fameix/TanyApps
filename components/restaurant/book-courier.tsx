@@ -170,7 +170,7 @@ function Booking({ orderId, onDone }: { orderId: string; onDone: () => void }) {
             <ol className="grid gap-3">
               <li className="flex gap-3 rounded-xl border p-4">
                 <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-                <div className="grid min-w-0 gap-1">
+                <div className="grid min-w-0 flex-1 gap-1">
                   <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Pickup</p>
                   {quote ? (
                     <>
@@ -187,7 +187,7 @@ function Booking({ orderId, onDone }: { orderId: string; onDone: () => void }) {
               </li>
               <li className="flex gap-3 rounded-xl border p-4">
                 <HugeiconsIcon icon={Flag01Icon} strokeWidth={2} className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-                <div className="grid min-w-0 gap-1">
+                <div className="grid min-w-0 flex-1 gap-1">
                   <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Drop</p>
                   {o ? (
                     <>
