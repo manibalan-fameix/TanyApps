@@ -44,6 +44,13 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  // @react-email/render loads prettier only for `pretty`, which we never use; without this the Worker carries all of prettier (4.8 MB).
+  turbopack: {
+    resolveAlias: {
+      "prettier/standalone": "./lib/email/no-prettier.ts",
+      "prettier/plugins/html": "./lib/email/no-prettier.ts",
+    },
+  },
   experimental: {
     // Marks this app as kept on the latest security-patched Next.js release by the agent upgrade flow.
     agentUpgrade: "security",
