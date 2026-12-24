@@ -182,6 +182,15 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
               // A booked parcel goes out with its courier; without one, the shop says its own staff take it.
               const selfDelivery = fulfilment === "delivery" && s === "out_for_delivery" && !o.partnerId && !parcel
               const canBookCourier = selfDelivery && courier !== null && courier.status !== "failed"
+              // A shop with Shiprocket gets the courier page, with Own staff as its second tab, instead of a yes/no question.
+              if (canBookCourier) {
+                return [
+                  <BookCourierButton key={s} orderId={o.id} onOwnStaff={setOrderStatus.bind(null, o.id, s, false)} variant="default" size="lg" className="min-w-44">
+                    <HugeiconsIcon icon={stepIcon(s, work)} data-icon="inline-start" />
+                    Mark {statusLabel(s, work).toLowerCase()}
+                  </BookCourierButton>,
+                ]
+              }
               return [
                 <ActionButton
                   key={s}
@@ -189,8 +198,8 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
                   variant={s === "cancelled" ? "destructive" : "default"}
                   size="lg"
                   className="min-w-44"
-                  confirm={s === "cancelled" ? `${deciding ? "Decline" : "Cancel"} this ${noun}?` : canBookCourier ? "No courier is booked. Send this order with your own staff? To book a courier, use Book courier above." : selfDelivery ? "No delivery partner is assigned. Send this order out with your own staff?" : undefined}
-                  confirmLabel={s === "cancelled" ? (deciding ? "Decline booking" : `Cancel ${noun}`) : canBookCourier ? "Send with own staff" : "Send out"}
+                  confirm={s === "cancelled" ? `${deciding ? "Decline" : "Cancel"} this ${noun}?` : selfDelivery ? "No delivery partner is assigned. Send this order out with your own staff?" : undefined}
+                  confirmLabel={s === "cancelled" ? (deciding ? "Decline booking" : `Cancel ${noun}`) : "Send out"}
                   success={deciding ? (s === "cancelled" ? "Booking declined" : "Booking accepted") : `${Noun} marked ${statusLabel(s, work).toLowerCase()}`}
                 >
                   <HugeiconsIcon icon={s === "cancelled" ? Cancel01Icon : stepIcon(s, work)} data-icon="inline-start" />
