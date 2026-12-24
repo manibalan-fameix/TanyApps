@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { eq } from "drizzle-orm"
@@ -7,9 +8,9 @@ import { z } from "zod"
 import { ActionButton } from "@/components/restaurant/action-button"
 import { AssignPartner } from "@/components/restaurant/assign-partner"
 import { SendWithRapido } from "@/components/restaurant/send-with-rapido"
-import { ShipmentBox, ShipWithShiprocket } from "@/components/restaurant/ship-with-shiprocket"
+import { BookCourierButton } from "@/components/restaurant/book-courier"
+import { ShipmentBox } from "@/components/restaurant/ship-with-shiprocket"
 import { getShippingAccount, shipmentsOf } from "@/lib/shipping/store"
-import { suggestParcel } from "@/lib/shipping/parcel"
 import { BillDetails, BillRow, BillTotal } from "@/components/restaurant/bill-details"
 import { PopupFooter } from "@/components/restaurant/popup"
 import { StepLine, stepIcon } from "@/components/restaurant/store/order-sheet"
@@ -110,13 +111,12 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
               <p className="font-medium">Courier</p>
               <ShipmentBox orderId={o.id} shipment={{ awb: parcel.awb, courierName: parcel.courierName, status: parcel.status, stage: parcel.stage, events: parcel.events }} />
             </div>
-          ) : courier && !closed ? (
+          ) : courier && !closed && status !== "out_for_delivery" ? (
             <div className="grid gap-2 border-t pt-2">
-              <p className="font-medium">Courier</p>
               {courier.status === "failed" ? (
-                <p className="text-destructive">Shiprocket stopped accepting your API user. Enter it again in Settings → Shipping.</p>
+                <p className="text-destructive">Shiprocket stopped accepting your API user. Enter it again in <Link className="underline" href="/settings/shipping">Settings → Shipping</Link>.</p>
               ) : (
-                <ShipWithShiprocket orderId={o.id} cod={o.paymentMethod === "cod" && o.paymentStatus !== "paid"} total={o.total} auto={status === "ready"} parcel={suggestParcel(courier.preferences, o.lines.reduce((n, l) => n + l.qty, 0))} />
+                <BookCourierButton orderId={o.id} />
               )}
             </div>
           ) : null}
@@ -179,7 +179,9 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
                   </ActionButton>,
                 ]
               }
-              const selfDelivery = fulfilment === "delivery" && s === "out_for_delivery" && !o.partnerId
+              // A booked parcel goes out with its courier; without one, the shop says its own staff take it.
+              const selfDelivery = fulfilment === "delivery" && s === "out_for_delivery" && !o.partnerId && !parcel
+              const canBookCourier = selfDelivery && courier !== null && courier.status !== "failed"
               return [
                 <ActionButton
                   key={s}
@@ -187,7 +189,8 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
                   variant={s === "cancelled" ? "destructive" : "default"}
                   size="lg"
                   className="min-w-44"
-                  confirm={s === "cancelled" ? `${deciding ? "Decline" : "Cancel"} this ${noun}?` : selfDelivery ? "No delivery partner is assigned. Send this order out with your own staff?" : undefined}
+                  confirm={s === "cancelled" ? `${deciding ? "Decline" : "Cancel"} this ${noun}?` : canBookCourier ? "No courier is booked. Send this order with your own staff? To book a courier, use Book courier above." : selfDelivery ? "No delivery partner is assigned. Send this order out with your own staff?" : undefined}
+                  confirmLabel={s === "cancelled" ? (deciding ? "Decline booking" : `Cancel ${noun}`) : canBookCourier ? "Send with own staff" : "Send out"}
                   success={deciding ? (s === "cancelled" ? "Booking declined" : "Booking accepted") : `${Noun} marked ${statusLabel(s, work).toLowerCase()}`}
                 >
                   <HugeiconsIcon icon={s === "cancelled" ? Cancel01Icon : stepIcon(s, work)} data-icon="inline-start" />

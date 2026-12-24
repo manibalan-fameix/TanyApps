@@ -2,7 +2,18 @@
 import { type OrderStatus, type WorkKind, nextStatuses, timelineFor } from "./orders"
 import type { Fulfilment } from "./settings"
 
-export type BoardOrder = { id: string; status: string; fulfilmentKey: Fulfilment; riderAssigned: boolean; cashDue: boolean; createdAt: string; updatedAt: string; startsAt?: string | null }
+export type BoardOrder = {
+  id: string
+  status: string
+  fulfilmentKey: Fulfilment
+  riderAssigned: boolean
+  cashDue: boolean
+  createdAt: string
+  updatedAt: string
+  startsAt?: string | null
+  /** Courier: the shop can book one from its Shiprocket account, or one is booked for this order already. */
+  courier?: "none" | "can_book" | "booked"
+}
 
 /** Finished orders pile up, so those columns show only the latest ones. The table has them all. */
 export const CLOSED_SHOWN = 20
@@ -35,11 +46,20 @@ export const canMove = (o: BoardOrder, to: OrderStatus): boolean => nextStatuses
 /** The step the card's button offers. */
 export const nextStep = (o: BoardOrder): OrderStatus | null => nextStatuses(o.status as OrderStatus, o.fulfilmentKey).find((s) => s !== "cancelled") ?? null
 
-/** What staff must answer before a move: cancelling, whether the cash came in, or sending it out without a delivery partner. */
-export function moveQuestion(o: BoardOrder, to: OrderStatus): "cancel" | "cash" | "own_staff" | null {
+export type MoveQuestionKind = "cancel" | "cash" | "own_staff" | "ship"
+
+/**
+ * What staff must answer before a move: cancelling, whether the cash came in, or how a delivery goes out. With no delivery
+ * partner, a shop that can book a courier is asked courier or own staff; one that cannot, whether its own staff take it. A
+ * parcel already booked goes out with its courier, so nothing is asked.
+ */
+export function moveQuestion(o: BoardOrder, to: OrderStatus): MoveQuestionKind | null {
   if (to === "cancelled") return "cancel"
   if (to === "completed" && o.cashDue) return "cash"
-  if (to === "out_for_delivery" && o.fulfilmentKey === "delivery" && !o.riderAssigned) return "own_staff"
+  if (to === "out_for_delivery" && o.fulfilmentKey === "delivery" && !o.riderAssigned) {
+    if (o.courier === "booked") return null
+    return o.courier === "can_book" ? "ship" : "own_staff"
+  }
   return null
 }
 

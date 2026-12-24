@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { labelAmounts } from "../lib/shipping/amounts"
-import { orderOptions, pickOptions, preferencesFrom, suggestParcel, type ShipOption } from "../lib/shipping/parcel"
+import { orderOptions, pickOptions, pinOf, preferencesFrom, suggestParcel, type ShipOption } from "../lib/shipping/parcel"
 import { couriersFor, stageOf } from "../lib/shipping/shiprocket-api"
 
 describe("Shiprocket status words become Tany's few stages", () => {
@@ -108,5 +108,20 @@ describe("what Shiprocket prints for an order", () => {
     const a = labelAmounts({ lines: [line("a", 100, 1), line("b", 300, 1)], discount: 0, deliveryFee: 0, gst: 20, total: 420 }, new Map())
     expect(a.items.map((i) => i.price)).toEqual([105, 315])
     expect(total(a)).toBe(420)
+  })
+})
+
+describe("the customer's pincode for a courier", () => {
+  it("uses the order's pincode", () => {
+    expect(pinOf({ pincode: " 603210 ", address: "Urapakkam" })).toBe("603210")
+  })
+  it("finds it at the end of the address when the field is empty", () => {
+    expect(pinOf({ pincode: null, address: "12, 2nd St, Urapakkam, Chennai 603210" })).toBe("603210")
+    expect(pinOf({ pincode: "", address: "Door 600001, Anna Nagar, 600040" })).toBe("600040")
+  })
+  it("has none when neither holds six digits", () => {
+    expect(pinOf({ pincode: "6032", address: "Near the bus stand" })).toBeNull()
+    expect(pinOf({ pincode: null, address: null })).toBeNull()
+    expect(pinOf({ pincode: null, address: "Phone 9443411709" })).toBeNull()
   })
 })
