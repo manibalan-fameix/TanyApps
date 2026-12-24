@@ -13,6 +13,8 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { useNewParam } from "@/hooks/use-new-param"
 import { addDiningTables, deleteDiningTable, editDiningTable, setDiningTableActive } from "@/lib/tables/actions"
 import { toast } from "@/lib/toast"
+import { Add01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 type Result = { ok: true } | { ok: false; error: string }
 
@@ -53,7 +55,7 @@ export function AddTablesButton({ areas, count }: { areas: string[]; count: numb
   const names = many > 1 ? `${v.prefix}${from} to ${v.prefix}${from + many - 1}` : `${v.prefix}${from}`
   return (
     <>
-      <Button onClick={show}>Add tables</Button>
+      <Button onClick={show}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add tables</Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader>
@@ -78,7 +80,7 @@ export function AddTablesButton({ areas, count }: { areas: string[]; count: numb
             <FieldDescription>You will add {names}.</FieldDescription>
           </FieldGroup>
           <SheetFooter>
-            <Button disabled={pending} onClick={() => run(() => addDiningTables({ ...v, seats: Number(v.seats), from, count: many }), many > 1 ? `${many} tables added.` : "Table added.", () => setOpen(false))}>
+            <Button disabled={pending} onClick={() => run(() => addDiningTables({ ...v, seats: Number(v.seats), from, count: many }), many > 1 ? `${many} tables added.` : "Table added.", () => setOpen(false))}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
               {pending ? "Adding..." : many > 1 ? `Add ${many} tables` : "Add table"}
             </Button>
           </SheetFooter>
@@ -165,7 +167,7 @@ export function DiningTablesGrid({ rows, owner }: { rows: DiningTableRow[]; owne
                 </Field>
               </FieldGroup>
               <SheetFooter>
-                <Button disabled={pending} onClick={() => run(() => editDiningTable(editing.id, { name: editing.name, area: editing.area, seats: Number(editing.seats) }), "Table saved.", () => setEditing(null))}>{pending ? "Saving..." : "Save table"}</Button>
+                <Button disabled={pending} onClick={() => run(() => editDiningTable(editing.id, { name: editing.name, area: editing.area, seats: Number(editing.seats) }), "Table saved.", () => setEditing(null))}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Saving..." : "Save table"}</Button>
               </SheetFooter>
             </>
           ) : null}

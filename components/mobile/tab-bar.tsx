@@ -26,7 +26,7 @@ export function MobileTabBar({
 }
 
 const tabClass =
-  "flex h-full w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium transition-colors active:scale-95 active:bg-muted"
+  "flex h-full w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-xl text-2xs font-medium transition-colors active:scale-95 active:bg-muted"
 
 function TabBody({
   icon,
@@ -50,7 +50,7 @@ function TabBody({
           className="size-6"
         />
         {count > 0 ? (
-          <span className="absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">
+          <span className="absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-2xs leading-4 font-semibold text-primary-foreground">
             {count > 99 ? "99+" : count}
           </span>
         ) : null}

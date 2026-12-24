@@ -8,6 +8,8 @@ export type GuideDraft = {
   needs: string
   equipment: { id: string; name: string; photo: string }[]
   results: { id: string; before: string; after: string }[]
+  work: string[]
+  reels: { id: string; video: string; poster: string; link: string }[]
 }
 
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean)
@@ -22,6 +24,8 @@ export function guideDraft(saved: MenuItemDraft["guide"]): GuideDraft {
     needs: (saved?.needs ?? []).join("\n"),
     equipment: (saved?.equipment ?? []).map((e, i) => ({ id: `saved-${i}`, name: e.name, photo: e.photo ?? "" })),
     results: (saved?.results ?? []).map((r, i) => ({ id: `saved-${i}`, ...r })),
+    work: saved?.work ?? [],
+    reels: (saved?.reels ?? []).map((r, i) => ({ id: `saved-${i}`, video: r.video, poster: r.poster ?? "", link: r.link ?? "" })),
   }
 }
 
@@ -33,13 +37,15 @@ export function guideFrom(d: GuideDraft): ServiceGuide {
     needs: lines(d.needs),
     equipment: d.equipment.filter((e) => e.name.trim() || e.photo).map(({ name, photo }) => ({ name, photo })),
     results: d.results.filter((r) => r.before || r.after).map(({ before, after }) => ({ before, after })),
+    work: d.work,
+    reels: d.reels.filter((r) => r.video).map(({ video, poster, link }) => ({ video, poster, link: link.trim() })),
   }
 }
 
 /** Another service whose details page can be copied. */
 export type GuideSource = { id: string; name: string; guide: ServiceGuide }
 
-/** The services with something to copy, without the one being edited. Before and after photos belong to one service, so they do not count. */
+/** The services with something to copy, without the one being edited. Before and after photos, past work and reels belong to one service, so they do not count. */
 export function guideSources(services: { id: string; name: string; guide?: ServiceGuide }[], except?: string): GuideSource[] {
   return services.flatMap(({ id, name, guide }) => (guide && id !== except && (guide.covered.length || guide.notCovered.length || guide.needs.length || guide.equipment.length) ? [{ id, name, guide }] : []))
 }

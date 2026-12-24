@@ -37,8 +37,15 @@ import { type GuideSource, guideDraft, guideFrom } from "@/lib/restaurant/servic
 import { PopupFooter } from "@/components/restaurant/popup"
 import { DEFAULT_SERVICE_MINUTES, durationLabel } from "@/lib/experts/settings"
 import { storeTerms } from "@/lib/verticals/terms"
+import { Add01Icon, Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const NONE = "none"
+const ADVANCE_KINDS = [
+  { value: "none", label: "No advance" },
+  { value: "fixed", label: "Fixed amount (₹)" },
+  { value: "percent", label: "Percent of price" },
+]
 const SERVICE_LENGTHS = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720]
 
 export type CategoryOption = { id: string; name: string }
@@ -86,6 +93,13 @@ export function MenuItemForm({
   const [isVeg, setIsVeg] = useState(initial?.isVeg ?? true)
   const [isAvailable, setIsAvailable] = useState(initial?.isAvailable ?? true)
   const [isFeatured, setIsFeatured] = useState(initial?.isFeatured ?? false)
+  // Clothing shops: a piece that is rented out rather than sold.
+  const [forRent, setForRent] = useState(Boolean(initial?.rental))
+  const [rentDays, setRentDays] = useState(String(initial?.rental?.days ?? 3))
+  const [deposit, setDeposit] = useState(initial?.rental?.deposit ? String(initial.rental.deposit) : "")
+  // TanyExpert: what is paid online to hold the booking.
+  const [advanceKind, setAdvanceKind] = useState<"none" | "fixed" | "percent">(initial?.advance?.kind ?? "none")
+  const [advanceValue, setAdvanceValue] = useState(initial?.advance?.value ? String(initial.advance.value) : "")
   const [minutes, setMinutes] = useState(String(initial?.durationMinutes ?? DEFAULT_SERVICE_MINUTES))
   const lengths = [...new Set([...SERVICE_LENGTHS, Number(minutes)])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: durationLabel(m) }))
 
@@ -107,6 +121,8 @@ export function MenuItemForm({
     isFeatured,
     ...(t.visits ? { durationMinutes: t.online ? initial?.durationMinutes : Number(minutes), photos: photos.slice(1), guide: guideFrom(guide) } : {}),
     // Clothing facts are saved once something is filled in, or to clear what an earlier save kept.
+    ...(t.fashion ? { rental: forRent ? { days: Number(rentDays), deposit: Number(deposit || 0) } : null } : {}),
+    ...(t.visits && !t.online ? { advance: advanceKind === "none" ? null : { kind: advanceKind, value: Number(advanceValue) } } : {}),
     ...(t.fashion ? { photos: photos.slice(1), ...(hasFashion(fashion) || initial?.fashion ? { fashion: { ...fashion, specs: fashion.specs.filter((s) => s.label.trim() || s.value.trim()) } } : {}) } : {}),
   })
 
@@ -228,6 +244,59 @@ export function MenuItemForm({
         <FieldDescription>Higher than the price above? The {t.item} shows as on offer, with the old price crossed out.</FieldDescription>
       </Field>
 
+      {t.fashion ? (
+        <>
+          <SwitchRow
+            id="dish-rent"
+            className="form-wide"
+            label="For rent"
+            hint="Customers pick a pickup date and bring it back. The price above is the rent. It shows under Rent in your shop, not under Buy."
+            checked={forRent}
+            onChange={setForRent}
+          />
+          {forRent ? (
+            <>
+              <Field data-invalid={Boolean(errors.rental)}>
+                <FieldLabel htmlFor="dish-rent-days">Days per rental</FieldLabel>
+                <Input id="dish-rent-days" inputMode="numeric" value={rentDays} placeholder="3" onChange={(e) => setRentDays(e.target.value.replace(/\D/g, ""))} />
+                <FieldDescription>From pickup to return, both days counted. One day after each return is kept free for cleaning.</FieldDescription>
+                {errors.rental ? <FieldError>{errors.rental}</FieldError> : null}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="dish-rent-deposit">Refundable deposit (₹)</FieldLabel>
+                <Input id="dish-rent-deposit" inputMode="numeric" value={deposit} placeholder="5000" onChange={(e) => setDeposit(e.target.value.replace(/\D/g, ""))} />
+                <FieldDescription>Paid with the rent and given back when the piece comes back. Set Stock to the number of pieces you have.</FieldDescription>
+              </Field>
+            </>
+          ) : null}
+        </>
+      ) : null}
+
+      {t.visits && !t.online ? (
+        <Field className="form-wide" data-invalid={Boolean(errors.advance)}>
+          <FieldLabel>Advance to hold the date</FieldLabel>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select items={ADVANCE_KINDS} value={advanceKind} onValueChange={(v) => setAdvanceKind(v as "none" | "fixed" | "percent")}>
+              <SelectTrigger className="w-44" aria-label="Advance">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ADVANCE_KINDS.map((k) => (
+                  <SelectItem key={k.value} value={k.value}>
+                    {k.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {advanceKind !== "none" ? (
+              <Input aria-label={advanceKind === "percent" ? "Advance in percent" : "Advance in rupees"} className="w-32" inputMode="numeric" value={advanceValue} placeholder={advanceKind === "percent" ? "30" : "5000"} onChange={(e) => setAdvanceValue(e.target.value.replace(/\D/g, ""))} />
+            ) : null}
+          </div>
+          <FieldDescription>Customers who pay online pay only this now, and the rest on the day. Mark the rest received when you complete the booking.</FieldDescription>
+          {errors.advance ? <FieldError>{errors.advance}</FieldError> : null}
+        </Field>
+      ) : null}
+
       <Field className="form-wide" data-invalid={Boolean(errors.portions)}>
         <FieldLabel>{t.visits ? "Options (optional)" : t.units.length ? "Sizes and packs (optional)" : "Portions (optional)"}</FieldLabel>
         <FieldDescription>
@@ -263,7 +332,7 @@ export function MenuItemForm({
               variant="ghost"
               size="sm"
               onClick={() => setPortions((all) => all.filter((_, j) => j !== i))}
-            >
+            ><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
               Remove
             </Button>
           </div>
@@ -275,7 +344,7 @@ export function MenuItemForm({
             size="sm"
             className="w-fit!"
             onClick={() => setPortions((all) => [...all, { label: "", price: "" }])}
-          >
+          ><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
             {t.visits ? "Add option" : t.units.length ? "Add size or pack" : "Add portion"}
           </Button>
         ) : null}
@@ -311,7 +380,7 @@ export function MenuItemForm({
       <PopupFooter>
       <div className="app-savebar flex items-center justify-between gap-2">
         {itemId ? (
-          <Button type="button" variant="ghost" disabled={pending} onClick={remove}>
+          <Button type="button" variant="ghost" disabled={pending} onClick={remove}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
             Delete {t.item}
           </Button>
         ) : (
@@ -321,7 +390,7 @@ export function MenuItemForm({
           <Button type="button" variant="outline" disabled={pending} onClick={() => (onDone ? onDone() : router.push("/menu"))}>
             Cancel
           </Button>
-          <Button type="button" disabled={pending} onClick={submit}>
+          <Button type="button" disabled={pending} onClick={submit}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
             {pending ? "Saving..." : itemId ? "Save changes" : `Add ${t.item}`}
           </Button>
         </div>

@@ -12,7 +12,7 @@ import { AddControl } from "@/components/restaurant/store/add-control"
 import { FavouriteButton } from "@/components/restaurant/store/favourites"
 import { Badge } from "@/components/ui/badge"
 import { formatRupees } from "@/lib/restaurant/menu"
-import { type StoreDish, offerPercent } from "@/lib/restaurant/storefront"
+import { type StoreDish, offerPercent, struckPrice } from "@/lib/restaurant/storefront"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { useItemIcon, useStoreTerms } from "@/components/restaurant/store/terms-context"
@@ -43,7 +43,7 @@ export function PriceBlock({ dish, price }: { dish: StoreDish; price?: number })
       <span>{formatRupees(shown)}</span>
       {off !== null ? (
         <>
-          {dish.portions.length === 0 ? <span className="text-sm font-normal text-muted-foreground line-through">{formatRupees(dish.compareAt!)}</span> : null}
+          {struckPrice(dish) !== null ? <span className="text-sm font-normal text-muted-foreground line-through">{formatRupees(struckPrice(dish)!)}</span> : null}
           <Badge variant="secondary">{t("{percent}% off", { percent: off })}</Badge>
         </>
       ) : null}
@@ -56,7 +56,7 @@ export function PriceBlock({ dish, price }: { dish: StoreDish; price?: number })
  * row, a strip of chips, and a footer. Portions are chips you can tap to choose; Add sits in the footer.
  */
 export function DishCard(props: { dish: StoreDish; canOrder: boolean }) {
-  return useStoreTerms().visits ? <ServiceCard {...props} /> : <ProductCard {...props} />
+  return useStoreTerms().cards === "service" ? <ServiceCard {...props} /> : <ProductCard {...props} />
 }
 
 function ProductCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolean }) {
@@ -98,8 +98,8 @@ function ProductCard({ dish, canOrder }: { dish: StoreDish; canOrder: boolean })
           </div>
           <div className="shrink-0 text-right">
             <p className="text-lg font-semibold tracking-tight">{formatRupees(unit)}</p>
-            {off !== null && dish.portions.length === 0 ? (
-              <p className="mt-0.5 text-xs text-muted-foreground line-through">{formatRupees(dish.compareAt!)}</p>
+            {struckPrice(dish) !== null ? (
+              <p className="mt-0.5 text-xs text-muted-foreground line-through">{formatRupees(struckPrice(dish)!)}</p>
             ) : dish.portions.length > 1 ? (
               <p className="mt-0.5 text-xs text-muted-foreground">{chosen?.label}</p>
             ) : null}

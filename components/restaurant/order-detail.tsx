@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Cancel01Icon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { eq } from "drizzle-orm"
 import { notFound } from "next/navigation"
@@ -22,7 +22,9 @@ import { dateLabel, istClock, istDate, timeLabel, visitLabel } from "@/lib/exper
 import { appointmentOf } from "@/lib/experts/store"
 import { deliveryPartners, orders } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
-import { setOrderStatus, setPaymentStatus } from "@/lib/restaurant/admin-actions"
+import { markBalanceReceived, markRentalStep, setOrderStatus, setPaymentStatus } from "@/lib/restaurant/admin-actions"
+import { balanceDue } from "@/lib/experts/advance"
+import { dayLabel, readOrderRental } from "@/lib/restaurant/rental"
 import { heldReasons } from "@/lib/restaurant/auto-confirm"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { mapsUrl } from "@/lib/restaurant/location"
@@ -69,6 +71,9 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
   const Noun = visits ? "Booking" : "Order"
   const next = nextStatuses(status, fulfilment)
   const cashDue = o.paymentMethod === "cod" && o.paymentStatus !== "paid"
+  // An advance booking: the rest is collected on the day.
+  const balance = balanceDue(o)
+  const rental = readOrderRental(o.rental)
   const held = await heldReasons(dealer.id, o)
   // A courier box shows once the shop has connected Shiprocket (Settings → Shipping), or when an order was already shipped.
   const [courier, parcels] = fulfilment === "delivery" ? await Promise.all([getShippingAccount(dealer.id), shipmentsOf(dealer.id, o.id)]) : [null, []]
@@ -95,6 +100,21 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
             <p className="text-muted-foreground">{timeLabel(visit.startsAt)} to {timeLabel(visit.endsAt)}</p>
           </div>
           {status === "new" || status === "confirmed" ? <Reschedule key={visit.sequence} orderId={o.id} date={istDate(visit.startsAt.getTime())} time={istClock(visit.startsAt.getTime())} /> : null}
+        </div>
+      ) : null}
+      {rental ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+          <div>
+            <p className="font-semibold">Rental: pickup {dayLabel(rental.from)} · return {dayLabel(rental.to)}</p>
+            <p className="text-muted-foreground">
+              {rental.depositRefundedAt ? "Returned, deposit given back" : rental.returnedAt ? `Returned. Give back the deposit of ${rupees(rental.deposit)}.` : status === "completed" ? "With the customer" : "Not collected yet"}
+            </p>
+          </div>
+          {status === "completed" && !rental.returnedAt ? (
+            <ActionButton action={markRentalStep.bind(null, o.id, "returned")} size="sm" success="Marked returned"><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Mark returned</ActionButton>
+          ) : status === "completed" && !rental.depositRefundedAt && rental.deposit > 0 ? (
+            <ActionButton action={markRentalStep.bind(null, o.id, "deposit")} size="sm" confirm={`Mark the deposit of ${rupees(rental.deposit)} as given back?`} confirmLabel="Deposit given back" success="Deposit marked as given back"><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Deposit given back</ActionButton>
+          ) : null}
         </div>
       ) : null}
       {o.fulfilment === "delivery" ? (
@@ -146,7 +166,14 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
         {o.gst > 0 ? <BillRow label={gstIncluded(o) ? "Includes GST" : "GST"} value={rupees(o.gst)} /> : null}
         {fulfilment === "delivery" ? <BillRow label="Delivery partner tip" value={rupees(o.tip)} /> : null}
         {atCustomerPlace(fulfilment) ? <BillRow label={visits ? "Visit charge" : "Delivery fee"} value={o.deliveryFee === 0 ? <span className="font-semibold text-success">FREE</span> : rupees(o.deliveryFee)} /> : null}
-        <BillTotal label={o.paymentStatus === "paid" ? "Paid" : o.paymentStatus === "refunded" ? "Refunded" : "To pay"}>{rupees(o.total)}</BillTotal>
+        {rental && rental.deposit > 0 ? <BillRow label="Refundable deposit" value={rupees(rental.deposit)} /> : null}
+        <BillTotal label={o.advance > 0 ? "Total" : o.paymentStatus === "paid" ? "Paid" : o.paymentStatus === "refunded" ? "Refunded" : "To pay"}>{rupees(o.total)}</BillTotal>
+        {o.advance > 0 ? (
+          <>
+            <BillRow label={o.paymentStatus === "paid" ? "Advance paid online" : o.paymentStatus === "refunded" ? "Advance refunded" : "Advance, not paid yet"} value={rupees(o.advance)} />
+            <BillRow label={o.balancePaidAt ? "Balance received" : "Balance due on the day"} value={rupees(o.total - o.advance)} />
+          </>
+        ) : null}
       </BillDetails>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
         <span>
@@ -154,19 +181,33 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
           <span className="text-muted-foreground">{o.paymentMethod === "online" ? `Online (Razorpay)${o.razorpayPaymentId ? ` · ${o.razorpayPaymentId}` : ""}` : online ? "Pays you directly" : visits ? "After the service" : "Cash"}</span>
           {o.paymentStatus === "refunded" && o.refundedAt ? <span className="text-muted-foreground"> · refunded {o.refundedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span> : null}
         </span>
+        {balance > 0 && status === "completed" ? (
+          <ActionButton action={markBalanceReceived.bind(null, o.id)} success="Balance marked received"><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Balance received</ActionButton>
+        ) : null}
         {o.paymentMethod === "cod" && o.status !== "cancelled" ? (
-          <ActionButton action={setPaymentStatus.bind(null, o.id, o.paymentStatus === "paid" ? "pending" : "paid")} success={o.paymentStatus === "paid" ? "Marked unpaid" : "Marked paid"}>
+          <ActionButton action={setPaymentStatus.bind(null, o.id, o.paymentStatus === "paid" ? "pending" : "paid")} success={o.paymentStatus === "paid" ? "Marked unpaid" : "Marked paid"}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
             {o.paymentStatus === "paid" ? "Mark unpaid" : "Mark paid"}
           </ActionButton>
         ) : null}
       </div>
       {o.paymentMethod === "online" && o.paymentStatus === "paid" && o.status !== "completed" && o.status !== "cancelled" ? (
-        <p className="text-xs text-muted-foreground">{deciding ? "Declining" : "Cancelling"} this {noun} refunds the {visits ? "customer" : "guest"} in full and takes the amount back from your payouts.</p>
+        <p className="text-xs text-muted-foreground">{deciding ? "Declining" : "Cancelling"} this {noun} refunds the {visits ? "customer" : "guest"} {o.advance > 0 ? `the advance of ${rupees(o.advance)}` : "in full"} and takes the amount back from your payouts.</p>
       ) : null}
       {next.length > 0 ? (
         <PopupFooter>
           <div className="flex flex-wrap items-center justify-center gap-3 max-md:grid max-md:w-full max-md:grid-cols-1 max-md:gap-2">
             {next.flatMap((s) => {
+              if (s === "completed" && balance > 0) {
+                return [
+                  <ActionButton key="completed-balance" action={setOrderStatus.bind(null, o.id, s, true)} variant="default" size="lg" className="min-w-44" success={`${Noun} completed, balance received`}>
+                    <HugeiconsIcon icon={stepIcon(s, work)} data-icon="inline-start" />
+                    Complete, {rupees(balance)} received
+                  </ActionButton>,
+                  <ActionButton key="completed-owing" action={setOrderStatus.bind(null, o.id, s, false)} size="lg" className="min-w-44" success={`${Noun} completed, balance still due`}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
+                    Complete, balance not paid yet
+                  </ActionButton>,
+                ]
+              }
               if (s === "completed" && cashDue) {
                 // A cash order: completing it usually means the money was collected, so that is the main button.
                 return [
@@ -174,7 +215,7 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
                     <HugeiconsIcon icon={stepIcon(s, work)} data-icon="inline-start" />
                     {online ? "Complete, payment received" : "Complete, cash received"}
                   </ActionButton>,
-                  <ActionButton key="completed-unpaid" action={setOrderStatus.bind(null, o.id, s, false)} size="lg" className="min-w-44" success={`${Noun} completed, still unpaid`}>
+                  <ActionButton key="completed-unpaid" action={setOrderStatus.bind(null, o.id, s, false)} size="lg" className="min-w-44" success={`${Noun} completed, still unpaid`}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
                     Complete, not paid yet
                   </ActionButton>,
                 ]
@@ -182,6 +223,15 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
               // A booked parcel goes out with its courier; without one, the shop says its own staff take it.
               const selfDelivery = fulfilment === "delivery" && s === "out_for_delivery" && !o.partnerId && !parcel
               const canBookCourier = selfDelivery && courier !== null && courier.status !== "failed"
+              // A shop with Shiprocket gets the courier page, with Own staff as its second tab, instead of a yes/no question.
+              if (canBookCourier) {
+                return [
+                  <BookCourierButton key={s} orderId={o.id} onOwnStaff={setOrderStatus.bind(null, o.id, s, false)} variant="default" size="lg" className="min-w-44">
+                    <HugeiconsIcon icon={stepIcon(s, work)} data-icon="inline-start" />
+                    Mark {statusLabel(s, work).toLowerCase()}
+                  </BookCourierButton>,
+                ]
+              }
               return [
                 <ActionButton
                   key={s}
@@ -189,8 +239,8 @@ export async function OrderDetail({ dealer, order: o }: Awaited<ReturnType<typeo
                   variant={s === "cancelled" ? "destructive" : "default"}
                   size="lg"
                   className="min-w-44"
-                  confirm={s === "cancelled" ? `${deciding ? "Decline" : "Cancel"} this ${noun}?` : canBookCourier ? "No courier is booked. Send this order with your own staff? To book a courier, use Book courier above." : selfDelivery ? "No delivery partner is assigned. Send this order out with your own staff?" : undefined}
-                  confirmLabel={s === "cancelled" ? (deciding ? "Decline booking" : `Cancel ${noun}`) : canBookCourier ? "Send with own staff" : "Send out"}
+                  confirm={s === "cancelled" ? `${deciding ? "Decline" : "Cancel"} this ${noun}?` : selfDelivery ? "No delivery partner is assigned. Send this order out with your own staff?" : undefined}
+                  confirmLabel={s === "cancelled" ? (deciding ? "Decline booking" : `Cancel ${noun}`) : "Send out"}
                   success={deciding ? (s === "cancelled" ? "Booking declined" : "Booking accepted") : `${Noun} marked ${statusLabel(s, work).toLowerCase()}`}
                 >
                   <HugeiconsIcon icon={s === "cancelled" ? Cancel01Icon : stepIcon(s, work)} data-icon="inline-start" />

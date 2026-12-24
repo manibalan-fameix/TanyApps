@@ -7,6 +7,7 @@ import { z } from "zod"
 import { DishDetails } from "@/components/restaurant/store/dish-details"
 import { type FashionLink, FashionDetails } from "@/components/restaurant/store/fashion-details"
 import { readFashion } from "@/lib/restaurant/fashion"
+import { tryOnConfigured } from "@/lib/restaurant/try-on"
 import type { StoreDish } from "@/lib/restaurant/storefront"
 import { enabledFulfilments } from "@/lib/restaurant/settings"
 import { themeToCssVars } from "@/lib/theme/tokens"
@@ -59,6 +60,7 @@ export default async function DishPage({ params }: { params: Promise<{ dealer: s
           colours={colours.map(link)}
           similar={similar.map(link)}
           perks={{ delivery: ways.includes("delivery"), pickup: ways.includes("pickup"), cod: store.settings.acceptCod, radiusKm: store.serviceArea?.radiusKm ?? null, freeDeliveryAbove: store.settings.freeDeliveryAbove }}
+          tryOn={tryOnConfigured() && readFashion(dish.details.fashion).tryOn !== "" && dish.imageUrl !== null}
           themeVars={themeToCssVars(dealer.theme) as React.CSSProperties}
         />
       </main>

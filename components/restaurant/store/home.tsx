@@ -7,6 +7,7 @@ import { formatKm } from "@/lib/restaurant/service-area"
 import { enabledFulfilments } from "@/lib/restaurant/settings"
 import { takesVisits, worksOnline } from "@/lib/verticals"
 import type { Storefront } from "@/lib/restaurant/storefront-data"
+import { type ShopMode, isRental, rentsOut } from "@/lib/restaurant/rental"
 import type { DealerProfile } from "@/lib/tenant/dealer"
 
 const ENGLISH = createTranslator("en", {})
@@ -58,8 +59,12 @@ export function storeReviews(store: Storefront) {
 }
 
 /** Everything the two home screens are drawn from. The admin's Home page preview builds the same thing. */
-export function homeProps(dealer: DealerProfile, store: Storefront, t: Translator = ENGLISH) {
-  const { dishes, categories, banners, canOrder } = store
+export function homeProps(dealer: DealerProfile, store: Storefront, t: Translator = ENGLISH, shop: ShopMode = "buy") {
+  const { banners, canOrder } = store
+  // A shop that rents clothes out has a Buy home (/) and a Rent home (/rent), each with its own products and categories.
+  const rents = rentsOut(store.dishes)
+  const dishes = rents ? store.dishes.filter((d) => isRental(d) === (shop === "rent")) : store.dishes
+  const categories = rents ? store.categories.map((c) => ({ ...c, count: dishes.filter((d) => d.categoryId === c.id).length })).filter((c) => c.count > 0) : store.categories
   const c = store.coupons[0]
   return {
     restaurant: dealer.displayName,
@@ -78,6 +83,7 @@ export function homeProps(dealer: DealerProfile, store: Storefront, t: Translato
     location: dealer.city?.trim() || null,
     origin: store.serviceArea ? { lat: store.serviceArea.lat, lng: store.serviceArea.lng } : null,
     layout: store.homepage,
+    shopMode: rents ? shop : null,
   }
 }
 
@@ -85,9 +91,12 @@ export function homeProps(dealer: DealerProfile, store: Storefront, t: Translato
 export async function StoreHome({
   dealer,
   store,
+  shop = "buy",
 }: {
   dealer: DealerProfile
   store: Storefront
+  /** The Buy home or the Rent home of a shop that rents clothes out. */
+  shop?: ShopMode
 }) {
-  return <HomeScreens {...homeProps(dealer, store, await getStoreT())} />
+  return <HomeScreens {...homeProps(dealer, store, await getStoreT(), shop)} />
 }

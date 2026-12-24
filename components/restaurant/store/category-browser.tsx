@@ -149,7 +149,7 @@ export function CategoryBrowser({
               body={query ? t("Try another search.") : t("Pick another category.")}
               action={{ href: requestHref(query), label: requestLabel(t, terms.item) }}
             />
-          ) : terms.visits ? (
+          ) : terms.cards === "service" ? (
             <ServiceSection className="mt-0 px-0" dishes={shown} canOrder={canOrder} />
           ) : (
             <div className="grid grid-cols-2 gap-x-3 gap-y-5">

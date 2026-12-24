@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { STATUS_LABEL } from "@/lib/returns/flow"
 import { returnsForOrder } from "@/lib/returns/shop"
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 /** An order's returns on the order's own screen, with what the shop keeps after the approved ones. */
 export async function OrderReturnsBox({ dealerId, orderId, total }: { dealerId: string; orderId: string; total: number }) {
@@ -19,7 +21,7 @@ export async function OrderReturnsBox({ dealerId, orderId, total }: { dealerId: 
             <span className="font-medium">{r.code}</span>
             <Badge variant={r.status === "draft" ? "default" : "secondary"}>{r.status === "draft" ? "Needs help" : STATUS_LABEL[r.status]}</Badge>
             {r.amount !== null ? <span className="tabular-nums">₹{r.amount.toLocaleString("en-IN")}</span> : null}
-            <Link href={`/returns?id=${r.id}`} className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })}>Open chat</Link>
+            <Link href={`/returns?id=${r.id}`} className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })}>Open chat<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Link>
           </li>
         ))}
       </ul>

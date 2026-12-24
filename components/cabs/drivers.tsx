@@ -19,6 +19,8 @@ import { DataTableRowActions, rowActionsColumn } from "@/components/data-table/d
 import { SimpleTable } from "@/components/data-table/simple-table"
 import { addDriverDocument, deleteDriver, deleteDriverDocument, saveDriver, setDriverStatus } from "@/lib/cabs/admin-actions"
 import { DRIVER_DOC_LABEL, DRIVER_DOC_TYPES } from "@/lib/cabs/schemas"
+import { Add01Icon, Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const EMPLOYMENT = [{ value: "employee", label: "Employee" }, { value: "attached", label: "Attached (owner-driver)" }, { value: "freelance", label: "Freelance" }]
 const STATUS = [{ value: "available", label: "Available" }, { value: "on_trip", label: "On a trip" }, { value: "off", label: "Off duty" }, { value: "inactive", label: "Inactive" }]
@@ -59,7 +61,7 @@ export function DriverForm({ initial, id, onDone }: { initial?: DriverRow; id: s
         </div>
       </fieldset>
       <SelectField id="dr-status" label="Status" value={v.status} onChange={(status) => setV({ ...v, status: status as DriverRow["status"] })} options={STATUS} />
-      <Button className="w-fit" disabled={pending} onClick={() => run(() => saveDriver(id, { ...v, licenceNo: v.licenceNo || null }), { success: id ? "Driver saved." : "Driver added.", onOk: (r) => onDone((r as { id?: string }).id) })}>
+      <Button className="w-fit" disabled={pending} onClick={() => run(() => saveDriver(id, { ...v, licenceNo: v.licenceNo || null }), { success: id ? "Driver saved." : "Driver added.", onOk: (r) => onDone((r as { id?: string }).id) })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {id ? "Save driver" : "Add driver"}
       </Button>
     </FieldGroup>
@@ -103,7 +105,7 @@ export function DriversGrid({ header, rows, usage }: { header: { title: string; 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader {...header}>
-        <Button disabled={full} onClick={() => setAdding(true)}>Add driver</Button>
+        <Button disabled={full} onClick={() => setAdding(true)}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add driver</Button>
       </PageHeader>
       {full ? (
         <Alert>
@@ -138,9 +140,9 @@ export function DriverActions({ id, status, name }: { id: string; status: Driver
   const { run } = useAction()
   return (
     <div className="flex flex-wrap gap-2">
-      {status !== "off" ? <Button variant="outline" size="sm" onClick={() => run(() => setDriverStatus(id, "off"), { success: "Marked off duty." })}>Mark off duty</Button> : null}
-      {status !== "available" ? <Button variant="outline" size="sm" onClick={() => run(() => setDriverStatus(id, "available"), { success: "Marked available." })}>Mark available</Button> : null}
-      <Button variant="ghost" size="sm" onClick={() => run(() => deleteDriver(id), { success: "Driver deleted.", confirm: `Delete ${name}? Their documents are deleted too.`, onOk: () => router.push("/cabs/drivers") })}>Delete driver</Button>
+      {status !== "off" ? <Button variant="outline" size="sm" onClick={() => run(() => setDriverStatus(id, "off"), { success: "Marked off duty." })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Mark off duty</Button> : null}
+      {status !== "available" ? <Button variant="outline" size="sm" onClick={() => run(() => setDriverStatus(id, "available"), { success: "Marked available." })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Mark available</Button> : null}
+      <Button variant="ghost" size="sm" onClick={() => run(() => deleteDriver(id), { success: "Driver deleted.", confirm: `Delete ${name}? Their documents are deleted too.`, onOk: () => router.push("/cabs/drivers") })}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Delete driver</Button>
     </div>
   )
 }
@@ -166,7 +168,7 @@ export function DriverDocuments({ driverId, docs, storageReady }: { driverId: st
             <TextField id="dd-number" label="Number (optional)" value={v.number} onChange={(number) => setV({ ...v, number })} error={fieldErrors.number} />
             <TextField id="dd-till" label="Valid till" type="date" value={v.validTill} onChange={(validTill) => setV({ ...v, validTill })} error={fieldErrors.validTill} hint="Leave blank if it does not expire." />
             {storageReady ? <DocumentUpload kind="driver-doc" value={v.fileKey} onChange={(fileKey) => setV({ ...v, fileKey })} error={fieldErrors.fileKey} /> : null}
-            <Button className="w-fit" disabled={pending} onClick={() => run(() => addDriverDocument(driverId, v), { success: "Document added.", onOk: () => { setAdding(false); setV(blank) } })}>Save document</Button>
+            <Button className="w-fit" disabled={pending} onClick={() => run(() => addDriverDocument(driverId, v), { success: "Document added.", onOk: () => { setAdding(false); setV(blank) } })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Save document</Button>
           </FieldGroup>
         </div>
       ) : null}

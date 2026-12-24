@@ -1,7 +1,7 @@
 "use client"
 
 import { DndContext, type DragEndEvent, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core"
-import { Cancel01Icon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, ArrowTurnBackwardIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -70,7 +70,8 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
     })
   const askOrMove = (o: OrderRow, to: OrderStatus) => {
     const question = moveQuestion(o, to)
-    if (question) setAsking({ order: o, to, question })
+    if (question === "ship") setShipping({ id: o.id, own: () => move(o, to, false) })
+    else if (question) setAsking({ order: o, to, question })
     else move(o, to, false)
   }
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -91,9 +92,10 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
     startProgress()
     router.push(`/orders?order=${o.id}`, { scroll: false })
   }
-  const [shipping, setShipping] = useState<string | null>(null)
+  // Out for delivery, for a shop that can book a courier: the courier page opens at once, with Own staff as its second tab.
+  const [shipping, setShipping] = useState<{ id: string; own: () => void } | null>(null)
   const courier = (
-    <BookCourierDialog orderId={shipping ?? ""} open={shipping !== null} onOpenChange={(v) => { if (!v) setShipping(null) }} />
+    <BookCourierDialog orderId={shipping?.id ?? ""} open={shipping !== null} onOpenChange={(v) => { if (!v) setShipping(null) }} onOwnStaff={shipping?.own} />
   )
 
   if (phone) {
@@ -122,8 +124,8 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
             ))}
           </ul>
         )}
-        {list.length > limit ? <Button variant="outline" onClick={() => setLimit((n) => n + CLOSED_SHOWN)}>Show more ({list.length - limit} left)</Button> : null}
-        <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} onCourier={(o) => setShipping(o.id)} />
+        {list.length > limit ? <Button variant="outline" onClick={() => setLimit((n) => n + CLOSED_SHOWN)}>Show more ({list.length - limit} left)<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} data-icon="inline-end" /></Button> : null}
+        <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} />
         {courier}
       </div>
     )
@@ -144,7 +146,7 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
             </SelectContent>
           </Select>
         ) : null}
-        {search || type !== "all" ? <Button variant="ghost" size="sm" className="h-8" onClick={() => { setSearch(""); setType("all") }}>Reset</Button> : null}
+        {search || type !== "all" ? <Button variant="ghost" size="sm" className="h-8" onClick={() => { setSearch(""); setType("all") }}><HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} data-icon="inline-start" />Reset</Button> : null}
       </div>
 
       <DndContext id="orders-board" sensors={sensors} collisionDetection={pointerWithin} onDragStart={({ active: a }) => setDragged(String(a.id))} onDragCancel={() => setDragged(null)} onDragEnd={onDragEnd}>
@@ -168,7 +170,7 @@ export function OrdersBoard({ rows, work, loadedAt }: { rows: OrderRow[]; work: 
         <DragOverlay dropAnimation={null}>{active ? <div className="rotate-2 cursor-grabbing"><OrderCard order={active} work={work} now={now} /></div> : null}</DragOverlay>
       </DndContext>
 
-      <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} onCourier={(o) => setShipping(o.id)} />
+      <MoveQuestion asking={asking} work={work} onClose={() => setAsking(null)} onAnswer={move} />
       {courier}
     </div>
   )
@@ -294,9 +296,9 @@ function OrderCard({ order: o, work, now, onNext, onMove, onOpen, phone = false 
 
 /**
  * Asked before a move that cancels an order, finishes one with cash still to collect, or sends one out without a delivery
- * partner. A shop with Shiprocket is asked how it goes: Book courier opens the order at its delivery options.
+ * partner. A shop with Shiprocket is not asked: the courier page opens instead (Courier and Own staff tabs).
  */
-function MoveQuestion({ asking, work, onClose, onAnswer, onCourier }: { asking: { order: OrderRow; to: OrderStatus; question: MoveQuestionKind } | null; work: WorkKind; onClose: () => void; onAnswer: Move; onCourier: (o: OrderRow) => void }) {
+function MoveQuestion({ asking, work, onClose, onAnswer }: { asking: { order: OrderRow; to: OrderStatus; question: MoveQuestionKind } | null; work: WorkKind; onClose: () => void; onAnswer: Move }) {
   // Kept while the dialog fades out, so its words do not vanish first.
   const [last, setLast] = useState(asking)
   if (asking && asking !== last) setLast(asking)
@@ -313,9 +315,7 @@ function MoveQuestion({ asking, work, onClose, onAnswer, onCourier }: { asking: 
       ? cancelQuestion(o, work)
       : question === "cash"
         ? { title: `Was ${rupees(o.total)} received for ${o.code}?`, description: online ? "Payment for this booking is still marked as due." : "This is a cash payment and is still marked as due." }
-        : question === "ship"
-          ? { title: `How is ${o.code} going out?`, description: "Book a courier from your Shiprocket account, or send it with your own staff. No courier or delivery partner is booked yet." }
-          : { title: `Send ${o.code} with your own staff?`, description: "No delivery partner is assigned. To assign one, open the order first." }
+        : { title: `Send ${o.code} with your own staff?`, description: "No delivery partner is assigned. To assign one, open the order first." }
   return (
     <AlertDialog open={asking !== null} onOpenChange={(open) => { if (!open) onClose() }}>
       <AlertDialogContent>
@@ -326,14 +326,9 @@ function MoveQuestion({ asking, work, onClose, onAnswer, onCourier }: { asking: 
         <AlertDialogFooter>
           <AlertDialogCancel>Go back</AlertDialogCancel>
           {question === "cash" ? <AlertDialogAction variant="outline" onClick={() => answer(false)}>Not paid yet</AlertDialogAction> : null}
-          {question === "ship" ? <AlertDialogAction variant="outline" onClick={() => answer(false)}>Own staff</AlertDialogAction> : null}
-          {question === "ship" ? (
-            <AlertDialogAction onClick={() => { onClose(); onCourier(o) }}>Book courier</AlertDialogAction>
-          ) : (
-            <AlertDialogAction variant={question === "cancel" ? "destructive" : "default"} onClick={() => answer(question === "cash")}>
-              {question === "cancel" ? (deciding(o) ? "Decline booking" : work === "visit" ? "Cancel booking" : "Cancel order") : question === "cash" ? "Yes, complete" : "Send out"}
-            </AlertDialogAction>
-          )}
+          <AlertDialogAction variant={question === "cancel" ? "destructive" : "default"} onClick={() => answer(question === "cash")}>
+            {question === "cancel" ? (deciding(o) ? "Decline booking" : work === "visit" ? "Cancel booking" : "Cancel order") : question === "cash" ? "Yes, complete" : "Send out"}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -21,6 +21,8 @@ import type { StoredRateCard } from "@/lib/cabs/rate-cards"
 import { TRIP_TYPE_LABEL } from "@/lib/cabs/schemas"
 import { STATES } from "@/lib/cabs/states"
 import { useNewParam } from "@/hooks/use-new-param"
+import { Add01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const digits = (v: string) => v.replace(/\D/g, "")
 const RATE_TRIP_TYPES = ["airport", "outstation_one_way", "outstation_round", "local_hourly"] as const
@@ -115,7 +117,7 @@ function RateCardForm({ initial, id, classes, onDone }: { initial: CardForm; id:
             { success: id ? "Rate card saved." : "Rate card added.", onOk: onDone },
           )
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {id ? "Save rate card" : "Add rate card"}
       </Button>
     </FieldGroup>
@@ -147,7 +149,7 @@ export function RateCardsManager({ header, cards, classes, owner }: { header: { 
   if (classes.length === 0) return <div className="flex flex-col gap-6"><PageHeader {...header} /><Alert><AlertTitle>Add a vehicle class first</AlertTitle><AlertDescription>Prices belong to a class such as Sedan or SUV.</AlertDescription></Alert></div>
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader {...header}>{owner ? <Button onClick={() => setOpen("new")}>Add rate card</Button> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}</PageHeader>
+      <PageHeader {...header}>{owner ? <Button onClick={() => setOpen("new")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add rate card</Button> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}</PageHeader>
       <div>
         <SimpleTable
           empty="No rate cards yet. Nothing can be priced until you add one: this app never assumes a price."
@@ -275,7 +277,7 @@ function ChargeFormView({ initial, id, classes, onDone }: { initial: ChargeForm;
             { success: id ? "Charge saved." : "Charge added.", onOk: onDone },
           )
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {id ? "Save charge" : "Add charge"}
       </Button>
     </FieldGroup>
@@ -300,7 +302,7 @@ export function SurchargesManager({ header, rows, classes, owner }: { header: { 
   }
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader {...header}>{owner ? <Button onClick={() => setOpen("new")}>Add charge</Button> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}</PageHeader>
+      <PageHeader {...header}>{owner ? <Button onClick={() => setOpen("new")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add charge</Button> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}</PageHeader>
       <div>
         <SimpleTable
           empty="No extra charges. Night, hill, permit, airport and festival charges you add here are applied to fares automatically."

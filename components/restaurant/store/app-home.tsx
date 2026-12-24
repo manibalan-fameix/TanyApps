@@ -12,7 +12,7 @@ import {
   Scooter01Icon,
   Store01Icon,
   StoreLocation01Icon,
-  UserCircleIcon, Calendar03Icon } from "@hugeicons/core-free-icons"
+  UserCircleIcon, Calendar03Icon, HangerIcon, ShoppingBag01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { ShopBranch } from "@/components/restaurant/store/web-header"
@@ -22,7 +22,7 @@ import { DishTile } from "@/components/restaurant/store/dish-tile"
 import { ServiceSection } from "@/components/restaurant/store/service-card"
 import { PromoBanners } from "@/components/restaurant/store/promo-banners"
 import type { StoreBanner } from "@/lib/restaurant/banners"
-import { type HomeSectionId, type Homepage, rowProducts } from "@/lib/restaurant/homepage"
+import { type HomeSectionId, type Homepage, bannersFirst, rowProducts } from "@/lib/restaurant/homepage"
 import {
   StoreTabs,
   type StoreInfo,
@@ -45,6 +45,7 @@ import { opensText } from "@/lib/i18n/opens"
 import { isOpenAt, nextOpeningLabel } from "@/lib/hours"
 import { etaMinutes } from "@/lib/restaurant/tracking"
 import { cn } from "@/lib/utils"
+import type { ShopMode } from "@/lib/restaurant/rental"
 import { RequestPrompt } from "@/components/restaurant/store/request-prompt"
 import { useStoreTerms } from "@/components/restaurant/store/terms-context"
 import { TablesFree } from "@/components/tables/tables-free"
@@ -71,6 +72,8 @@ type Props = {
   origin?: { lat: number; lng: number } | null
   /** Where the shop is, shown under its name. */
   location?: string | null
+  /** A shop that rents clothes out: which of its two homes this is. Its top tabs are then Buy and Rent instead of Delivery and Pickup. */
+  shopMode?: ShopMode | null
 }
 
 /** Phone home screen: a delivery / pickup switch, search, filter pills, category circles and swipeable rows of cards. */
@@ -86,6 +89,7 @@ export function StoreAppHome({
   layout,
   origin = null,
   location = null,
+  shopMode = null,
 }: Props) {
   const t = useT()
   const terms = useStoreTerms()
@@ -236,7 +240,7 @@ export function StoreAppHome({
   )
 
   const blocks: Record<HomeSectionId, React.ReactNode> = {
-    banners: <PromoBanners banners={banners} />,
+    banners: <PromoBanners banners={banners} size={layout.bannerSize} flush={layout.bannerSize === "large" && bannersFirst(layout, terms.tableBookings, info.creator)} />,
     categories: (
       <>
       {circles.length > 0 ? (
@@ -292,8 +296,9 @@ export function StoreAppHome({
   }
   return (
     <main ref={mainRef} className="relative md:hidden">
-      {/* iOS 26 Safari ignores theme-color and tints its status bar from the fixed element at the top edge, so pin a brand-coloured one there. */}
-      <div aria-hidden className={cn("fixed inset-x-0 top-[var(--demo-top,0px)] z-50 h-[max(env(safe-area-inset-top),0.5rem)] transition-colors", "bg-background")} />
+      {/* iOS 26 Safari ignores theme-color and tints its status bar from the fixed element at the top edge, so pin a brand-coloured one there.
+          While the frosted header sits at the top it goes clear, so no solid band shows above the header. */}
+      <div aria-hidden className={cn("fixed inset-x-0 top-[var(--demo-top,0px)] z-50 h-[max(env(safe-area-inset-top),0.5rem)] transition-colors", stuck && !hidden ? "bg-transparent" : "bg-background")} />
       <div ref={headRef} style={{ top: -(brandH + 4) }} className={cn("sticky z-40 transform-gpu transition-transform duration-300", hidden && "pointer-events-none -translate-y-full", "rounded-b-3xl border-x border-b border-foreground/10 px-4 shadow-sm transition-colors", stuck ? "bg-background/70 backdrop-blur-3xl backdrop-saturate-200" : "bg-background", " pt-[calc(0.75rem+var(--safe-area-inset-top,0px))] pb-0")}>
         <div ref={brandRef} className="flex items-center justify-between gap-3 pb-4">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -351,7 +356,29 @@ export function StoreAppHome({
             className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
         </form>
-      {modes.length > 0 ? (
+      {shopMode ? (
+        <nav aria-label={t("Buy or rent")} className="-mx-4 flex px-4">
+          {(["buy", "rent"] as const).map((m) => (
+            <Link
+              key={m}
+              href={m === "buy" ? "/" : "/rent"}
+              aria-current={shopMode === m ? "page" : undefined}
+              style={{ "--duo": `var(--logo-${m === "rent" ? "tanyeats" : "tanymotos"}-fg)` } as React.CSSProperties}
+              className="group relative isolate flex min-w-0 flex-1 flex-col items-center gap-1 pt-1 pb-4 text-xs font-medium text-muted-foreground transition-colors before:absolute before:-top-2 before:bottom-0 before:left-1/2 before:w-24 before:-translate-x-1/2 before:-z-10 before:rounded-t-2xl before:bg-linear-to-t before:from-transparent before:to-[var(--duo)] before:opacity-0 aria-[current=page]:before:opacity-25 aria-[current=page]:font-semibold aria-[current=page]:text-foreground focus-visible:outline-none"
+            >
+              <HugeiconsIcon
+                icon={m === "buy" ? ShoppingBag01Icon : HangerIcon}
+                strokeWidth={1.75}
+                className="size-6 shrink-0 group-aria-[current=page]:[&_path]:fill-[var(--duo)]"
+                style={{ color: `var(--logo-${m === "rent" ? "tanyeats" : "tanymotos"})`, "--duo": `var(--logo-${m === "rent" ? "tanyeats" : "tanymotos"}-fg)` } as React.CSSProperties}
+              />
+              {m === "buy" ? t("Buy") : t("Rent")}
+              <OpenTag open={statusOf(modes[0] ?? "pickup")} />
+              <span aria-hidden className="absolute bottom-0 z-10 h-[3px] w-24 rounded-full bg-foreground opacity-0 transition-opacity group-aria-[current=page]:opacity-100" />
+            </Link>
+          ))}
+        </nav>
+      ) : modes.length > 0 ? (
         <div role="radiogroup" aria-label={t("Order type")} className="-mx-4 flex px-4">
           {modes.map((m) => (
             <button
@@ -537,8 +564,8 @@ function Row({
   canOrder: boolean
   badge?: boolean
 }) {
-  const { visits } = useStoreTerms()
-  if (visits) return <ServiceSection layout="row" title={title} subtitle={subtitle} dishes={dishes} canOrder={canOrder} />
+  const { cards } = useStoreTerms()
+  if (cards === "service") return <ServiceSection layout="row" title={title} subtitle={subtitle} dishes={dishes} canOrder={canOrder} />
   return (
     <section className={cn(title ? "mt-6" : "mt-3")}>
       {title ? (

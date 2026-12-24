@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
-import { Cancel01Icon, Image01Icon, SendHorizontalIcon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, Delete02Icon, Image01Icon, RefreshIcon, SendHorizontalIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
@@ -126,8 +126,8 @@ export function ChatThread({
                     {item.failed ? (
                       <p role="alert" className="flex flex-wrap items-center justify-end gap-2 text-xs text-destructive">
                         Not sent. {item.failed}
-                        <Button type="button" variant="outline" size="xs" onClick={() => onRetry(item)}>Retry</Button>
-                        <Button type="button" variant="ghost" size="xs" onClick={() => onDiscard(item.clientId)}>Remove</Button>
+                        <Button type="button" variant="outline" size="xs" onClick={() => onRetry(item)}><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />Retry</Button>
+                        <Button type="button" variant="ghost" size="xs" onClick={() => onDiscard(item.clientId)}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Remove</Button>
                       </p>
                     ) : (
                       <p className="text-xs text-muted-foreground">Sending…</p>

@@ -2,8 +2,11 @@
 
 import Link from "next/link"
 import { useId, useRef, useState } from "react"
+
+import { RentDatePicker } from "@/components/restaurant/store/rent-date-picker"
+import { readRental } from "@/lib/restaurant/rental"
 import {
-  ArrowRight01Icon, CashIcon, DeliveryTruck01Icon, FavouriteIcon, RulerIcon, ShoppingBag01Icon, StarIcon, Store01Icon,
+  ArrowRight01Icon, CashIcon, DeliveryTruck01Icon, FavouriteIcon, RulerIcon, ShoppingBag01Icon, StarIcon, Store01Icon, TShirtIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
@@ -14,6 +17,7 @@ import { useFavourites } from "@/components/restaurant/store/favourites"
 import { PhotoCarousel } from "@/components/restaurant/store/photo-carousel"
 import { ServiceReviews } from "@/components/restaurant/store/service-reviews"
 import { SizeChartSheet } from "@/components/restaurant/store/size-chart"
+import { TryOnSheet } from "@/components/restaurant/store/try-on-sheet"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { getSizeChart, readFashion } from "@/lib/restaurant/fashion"
@@ -36,7 +40,7 @@ const SPECS_SHOWN = 6
  * size and fit, material and care, specifications, customer reviews and similar pieces.
  */
 export function FashionDetails({
-  dish, canOrder, category, colours, similar, perks, themeVars,
+  dish, canOrder, category, colours, similar, perks, tryOn, themeVars,
 }: {
   dish: StoreDish
   canOrder: boolean
@@ -45,6 +49,8 @@ export function FashionDetails({
   colours: FashionLink[]
   similar: FashionLink[]
   perks: FashionPerks
+  /** Customers can try this piece on: the owner switched it on and the try-on service is set up. */
+  tryOn: boolean
   themeVars: React.CSSProperties
 }) {
   const t = useT()
@@ -60,11 +66,17 @@ export function FashionDetails({
   const [size, setSize] = useState<string | null>(dish.portions.length === 1 && !isOut(sizes[0]) ? sizes[0] : null)
   const [missing, setMissing] = useState(false)
   const [chartOpen, setChartOpen] = useState(false)
+  const [tryOnOpen, setTryOnOpen] = useState(false)
   const [showAllSpecs, setShowAllSpecs] = useState(false)
+  // A piece the shop rents out: the customer picks the day they collect it.
+  const rental = readRental(dish.details.rental)
+  const [rentFrom, setRentFrom] = useState<string | null>(null)
+  const [missingDate, setMissingDate] = useState(false)
+  const datesId = useId()
   const chosen = dish.portions.find((p) => p.label === size)
   const price = chosen?.price ?? (dish.portions.length ? Math.min(...dish.portions.map((p) => p.price)) : dish.price)
   const off = offerPercent({ price, compareAt: dish.compareAt })
-  const inBag = cart.lines.some((l) => l.itemId === dish.id && (sizes.length === 0 || l.portion === size))
+  const inBag = cart.lines.some((l) => l.itemId === dish.id && (sizes.length === 0 || l.portion === size) && (!rental || l.rentFrom === rentFrom))
   const saved = fav.has(dish.id)
   const allOut = sizes.length > 0 && sizes.every(isOut)
   const available = dish.isAvailable && !allOut
@@ -78,7 +90,20 @@ export function FashionDetails({
       document.getElementById(sizesId)?.scrollIntoView({ behavior: "smooth", block: "center" })
       return
     }
-    cart.add({ itemId: dish.id, name: dish.name, portion: chosen?.label ?? null, price })
+    if (rental && !rentFrom) {
+      setMissingDate(true)
+      document.getElementById(datesId)?.scrollIntoView({ behavior: "smooth", block: "center" })
+      return
+    }
+    if (rental && cart.lines.length > 0 && !cart.renting) {
+      toast.warning(t("Your bag has things to buy. Place that order first, or empty the bag to rent."))
+      return
+    }
+    if (!rental && cart.renting) {
+      toast.warning(t("Your bag has pieces to rent. Place that order first, or empty the bag to buy."))
+      return
+    }
+    cart.add({ itemId: dish.id, name: dish.name, portion: chosen?.label ?? null, price, rentFrom: rental ? rentFrom : null })
     toast.success(t("Added to bag"))
   }
 
@@ -95,7 +120,7 @@ export function FashionDetails({
   ) : (
     <Button type="button" size="lg" className="flex-1 gap-2" disabled={!canOrder || !available} onClick={add}>
       <HugeiconsIcon icon={ShoppingBag01Icon} strokeWidth={2} className="size-4" />
-      {!available ? t("Sold out") : t("Add to bag")}
+      {!available ? t("Sold out") : rental ? t("Rent for these dates") : t("Add to bag")}
     </Button>
   )
   const wishButton = (
@@ -105,7 +130,10 @@ export function FashionDetails({
     </Button>
   )
 
-  const perkRows = [
+  const perkRows = rental ? [
+    { icon: Store01Icon, text: t("Collect it on your pickup day and bring it back by the return day") },
+    rental.deposit > 0 ? { icon: CashIcon, text: t("The deposit comes back when the piece is returned in good condition") } : null,
+  ].filter((r): r is { icon: typeof CashIcon; text: string } => r !== null) : [
     perks.delivery ? { icon: DeliveryTruck01Icon, text: perks.radiusKm ? t("Home delivery up to {km} km from the store", { km: perks.radiusKm }) : t("Home delivery available") } : null,
     perks.delivery && perks.freeDeliveryAbove ? { icon: DeliveryTruck01Icon, text: t("Free delivery on orders above {amount}", { amount: formatRupees(perks.freeDeliveryAbove) }) } : null,
     perks.cod ? { icon: CashIcon, text: t("Pay on delivery available") } : null,
@@ -115,7 +143,7 @@ export function FashionDetails({
   return (
     <div className="pb-24 md:pb-0">
       <nav aria-label={t("Breadcrumb")} className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">{t("Home")}</Link>
+        <Link href={rental ? "/rent" : "/"} className="hover:text-foreground">{rental ? t("Rent") : t("Home")}</Link>
         {category ? (
           <>
             <span aria-hidden>/</span>
@@ -177,6 +205,7 @@ export function FashionDetails({
           <div className="mt-4 border-t border-border pt-4">
             <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <span className="text-2xl font-bold">{formatRupees(price)}</span>
+              {rental ? <span className="text-base text-muted-foreground">{t.n(rental.days, "for {n} day", "for {n} days")}</span> : null}
               {off !== null ? (
                 <>
                   <span className="text-base text-muted-foreground">
@@ -187,7 +216,8 @@ export function FashionDetails({
               ) : null}
             </p>
             <p className="mt-1 text-xs font-medium text-muted-foreground">{t("Inclusive of all taxes")}</p>
-            {dish.fewLeft && available ? <p className="mt-2 text-sm font-semibold text-destructive">{t("Hurry, only {n} left", { n: dish.fewLeft })}</p> : null}
+            {rental && rental.deposit > 0 ? <p className="mt-2 text-sm">{t("Refundable deposit {amount}", { amount: formatRupees(rental.deposit) })}</p> : null}
+            {dish.fewLeft && available && !rental ? <p className="mt-2 text-sm font-semibold text-destructive">{t("Hurry, only {n} left", { n: dish.fewLeft })}</p> : null}
           </div>
 
           {colours.length > 1 || f.colour ? (
@@ -267,6 +297,21 @@ export function FashionDetails({
               {missing ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{t("Please select a size")}</p> : null}
               {new Set(dish.portions.map((p) => p.price)).size > 1 && chosen ? <p className="mt-2 text-sm text-muted-foreground">{t("Size {size}: {price}", { size: chosen.label, price: formatRupees(chosen.price) })}</p> : null}
             </div>
+          ) : null}
+
+          {rental ? (
+            <div id={datesId} className="mt-6 scroll-mt-24">
+              <p className="mb-3 text-sm font-bold tracking-wide uppercase">{t("Pickup date")}</p>
+              <RentDatePicker itemId={dish.id} terms={rental} value={rentFrom} error={missingDate} onChange={(d) => { setRentFrom(d); setMissingDate(false) }} />
+              {missingDate ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{t("Please pick a pickup date")}</p> : null}
+            </div>
+          ) : null}
+
+          {tryOn ? (
+            <Button type="button" size="lg" variant="outline" className="mt-6 w-full gap-2" onClick={() => setTryOnOpen(true)}>
+              <HugeiconsIcon icon={TShirtIcon} strokeWidth={2} className="size-4" />
+              {t("Try it on")}
+            </Button>
           ) : null}
 
           <div className="mt-6 hidden gap-3 md:flex">
@@ -378,6 +423,8 @@ export function FashionDetails({
         {wishButton}
         {bagButton}
       </div>
+
+      {tryOn ? <TryOnSheet open={tryOnOpen} onOpenChange={setTryOnOpen} itemId={dish.id} name={dish.name} photo={photos[0] ?? null} themeVars={themeVars} /> : null}
 
       {chart ? (
         <SizeChartSheet

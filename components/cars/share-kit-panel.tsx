@@ -238,7 +238,7 @@ export function ShareKitPanel({
                   alt=""
                   className="aspect-[4/5] w-full object-cover"
                 />
-                <span className="absolute top-2 right-2 rounded-full bg-background/80 px-2 py-0.5 text-xs font-medium backdrop-blur">
+                <span className="absolute top-2 right-2 rounded-4xl bg-background/80 px-2 py-0.5 text-xs font-medium backdrop-blur">
                   {current + 1} / {kit.photos.length}
                 </span>
               </div>

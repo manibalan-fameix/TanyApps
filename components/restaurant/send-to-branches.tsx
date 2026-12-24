@@ -10,6 +10,8 @@ import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLeg
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { SEND_BATCH, type SendOptions } from "@/lib/dealers/branch-send"
 import { toast } from "@/lib/toast"
+import { SentIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const OPTIONS: { key: keyof SendOptions; label: string; hint: string }[] = [
   { key: "prices", label: "Prices", hint: "Price, original price and sizes." },
@@ -130,7 +132,7 @@ function SendForm({ ids, onClose }: { ids: string[]; onClose: () => void }) {
         <p className="text-sm text-muted-foreground">Products are matched by barcode, or by the same name.</p>
       </FieldGroup>
       <SheetFooter>
-        <Button disabled={sending || chosen.length === 0} onClick={() => void send()}>
+        <Button disabled={sending || chosen.length === 0} onClick={() => void send()}><HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />
           {sending ? "Sending..." : chosen.length > 1 ? `Send to ${chosen.length} branches` : chosen.length === 1 ? `Send to ${chosen[0].name}` : "Send"}
         </Button>
       </SheetFooter>

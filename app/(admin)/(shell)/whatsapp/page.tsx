@@ -24,6 +24,8 @@ import { messageView, metaReason } from "@/lib/whatsapp/status-view"
 import { isUpdateKey, messageKind, previewOf, templateFor, updateLabel, updatesFor } from "@/lib/whatsapp/updates"
 import { LOGIN_CODE_KEY } from "@/lib/whatsapp/templates"
 import { createWorkspaceLink, messagingWorkspace } from "@/lib/whatsapp/workspace"
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "WhatsApp" }
 export const dynamic = "force-dynamic"
@@ -72,7 +74,7 @@ export default async function WhatsAppSettingsPage() {
               <AlertTitle>Automatic messages come with the Growth plan</AlertTitle>
               <AlertDescription>
                 <p>{connected ? "Your number stays connected, but nothing is sent on your current plan." : `Upgrade to tell customers about each step of their ${noun}, from your own WhatsApp number.`} You can still message a customer yourself from any {noun}.</p>
-                <Link href="/settings/billing" className={buttonVariants({ size: "sm", className: "mt-2 no-underline!" })}>See plans</Link>
+                <Link href="/settings/billing" className={buttonVariants({ size: "sm", className: "mt-2 no-underline!" })}>See plans<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Link>
               </AlertDescription>
             </Alert>
           ) : null}

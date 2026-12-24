@@ -24,6 +24,8 @@ import { ago, ErpMark } from "./erp-mark"
 
 export { ago, ErpMark } from "./erp-mark"
 import { EnterCodeForm, SOFTWARE_HINT_KEY } from "./erp-pair"
+import { Add01Icon, Copy01Icon, Download04Icon, Link04Icon, PlayIcon, RefreshIcon, Tick02Icon, Unlink03Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type ConnectionProps = {
   id: string
@@ -150,7 +152,7 @@ function ConnectSheet({ provider, connected, oauthReady, download, onClose, onSw
               ) : profile.availability === "soon" ? (
                 <div className="grid gap-3 rounded-lg border p-3 text-sm">
                   <p className="text-muted-foreground">{profile.label} is coming in a later update. Meanwhile, keep stock in step with a shared sheet.</p>
-                  <Button type="button" variant="outline" className="w-fit" onClick={() => onSwitch("feed")}>Use &ldquo;Paste a link&rdquo;</Button>
+                  <Button type="button" variant="outline" className="w-fit" onClick={() => onSwitch("feed")}><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />Use &ldquo;Paste a link&rdquo;</Button>
                 </div>
               ) : (
                 <>
@@ -165,7 +167,7 @@ function ConnectSheet({ provider, connected, oauthReady, download, onClose, onSw
                     <form onSubmit={submit} className="grid gap-3">
                       <p className="text-sm text-muted-foreground">Turn on the Tany API, then make a key for your vendor under the API keys tab.</p>
                       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-                      <Button type="submit" disabled={pending} className="w-fit">Turn on Tany API</Button>
+                      <Button type="submit" disabled={pending} className="w-fit"><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />Turn on Tany API</Button>
                     </form>
                   ) : (
                     <form onSubmit={submit} className="grid gap-4">
@@ -186,7 +188,7 @@ function ConnectSheet({ provider, connected, oauthReady, download, onClose, onSw
                       ))}
                       <p className="text-xs text-muted-foreground">Tany checks these with {profile.label} before saving. Keys are encrypted under your shop&apos;s own key and never shown again.</p>
                       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-                      <Button type="submit" disabled={pending} className="w-fit">{pending ? "Checking…" : "Test and connect"}</Button>
+                      <Button type="submit" disabled={pending} className="w-fit"><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Checking…" : "Test and connect"}</Button>
                     </form>
                   )}
                 </>
@@ -249,9 +251,9 @@ export function ConnectionPanel({ connection, unmatched, device }: { connection:
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {connection.provider !== "tany_api" ? <Button type="button" onClick={syncNow} disabled={pending || connection.status === "paused"}>{pending ? "Working…" : "Sync now"}</Button> : null}
-          <Button type="button" variant="outline" disabled={pending} onClick={() => option({ status: connection.status === "paused" ? "connected" : "paused" })}>{connection.status === "paused" ? "Resume" : "Pause"}</Button>
-          <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => setConfirming(true)}>Disconnect</Button>
+          {connection.provider !== "tany_api" ? <Button type="button" onClick={syncNow} disabled={pending || connection.status === "paused"}><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />{pending ? "Working…" : "Sync now"}</Button> : null}
+          <Button type="button" variant="outline" disabled={pending} onClick={() => option({ status: connection.status === "paused" ? "connected" : "paused" })}><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />{connection.status === "paused" ? "Resume" : "Pause"}</Button>
+          <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => setConfirming(true)}><HugeiconsIcon icon={Unlink03Icon} strokeWidth={2} data-icon="inline-start" />Disconnect</Button>
         </div>
       </div>
 
@@ -301,13 +303,13 @@ export function ConnectionPanel({ connection, unmatched, device }: { connection:
                 const result = await createWebhookLink()
                 if (!result.ok) return void toast.error(result.error)
                 setWebhook(result.url)
-              })}>{connection.hasWebhook ? "Make a new link" : "Make webhook link"}</Button>
+              })}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />{connection.hasWebhook ? "Make a new link" : "Make webhook link"}</Button>
             </div>
             {webhook ? (
               <div className="grid gap-1.5">
                 <div className="flex gap-2">
                   <Input readOnly value={webhook} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
-                  <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(webhook); toast.success("Link copied.") }}>Copy</Button>
+                  <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(webhook); toast.success("Link copied.") }}><HugeiconsIcon icon={Copy01Icon} strokeWidth={2} data-icon="inline-start" />Copy</Button>
                 </div>
                 <p className="text-xs text-muted-foreground">Copy it now: it is shown only once. Making a new link stops this one working.</p>
               </div>
@@ -345,7 +347,7 @@ function SafetyStock({ value, disabled, onSave }: { value: number; disabled?: bo
       </div>
       <div className="flex items-center gap-2">
         <Input id="erp-safety" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} className="w-20 text-right" />
-        <Button type="button" variant="outline" disabled={disabled || !valid || n === value} onClick={() => onSave(n)}>Save</Button>
+        <Button type="button" variant="outline" disabled={disabled || !valid || n === value} onClick={() => onSave(n)}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Save</Button>
       </div>
     </div>
   )
@@ -356,12 +358,12 @@ function ConnectDownload({ download, software }: { download: ConnectDownloads; s
   const { installer, store, windows } = download
   const storeFirst = !!store && windows !== "old"
   const storeButton = store ? (
-    <Button key="store" variant={storeFirst ? "default" : "outline"} className="w-fit" render={<a href={store} target="_blank" rel="noopener noreferrer" />} nativeButton={false}>
+    <Button key="store" variant={storeFirst ? "default" : "outline"} className="w-fit" render={<a href={store} target="_blank" rel="noopener noreferrer" />} nativeButton={false}><HugeiconsIcon icon={Download04Icon} strokeWidth={2} data-icon="inline-start" />
       Get it from Microsoft Store
     </Button>
   ) : null
   const installerButton = installer ? (
-    <Button key="installer" variant={storeFirst ? "outline" : "default"} className="w-fit" render={<a href={installer} download />} nativeButton={false}>
+    <Button key="installer" variant={storeFirst ? "outline" : "default"} className="w-fit" render={<a href={installer} download />} nativeButton={false}><HugeiconsIcon icon={Download04Icon} strokeWidth={2} data-icon="inline-start" />
       {store ? "Download for Windows 7 or 8" : "Download Tany Connect"}
     </Button>
   ) : null
@@ -376,7 +378,7 @@ function ConnectDownload({ download, software }: { download: ConnectDownloads; s
       {storeButton || installerButton ? (
         <div className="flex flex-wrap gap-2">{storeFirst ? [storeButton, installerButton] : [installerButton, storeButton]}</div>
       ) : (
-        <Button className="w-fit" disabled>Download coming soon</Button>
+        <Button className="w-fit" disabled><HugeiconsIcon icon={Download04Icon} strokeWidth={2} data-icon="inline-start" />Download coming soon</Button>
       )}
     </div>
   )

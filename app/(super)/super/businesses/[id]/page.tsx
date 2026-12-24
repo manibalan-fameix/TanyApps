@@ -1,15 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import {
-  ArrowLeft01Icon,
-  Car01Icon,
-  ChartLineData01Icon,
-  CheckmarkBadge01Icon,
-  ShoppingBag01Icon,
-  StarIcon,
-  UserMultiple02Icon,
-  Wallet01Icon,
-} from "@hugeicons/core-free-icons"
+import { ArrowLeft01Icon, ArrowUpRight01Icon, Car01Icon, ChartLineData01Icon, CheckmarkBadge01Icon, ShoppingBag01Icon, StarIcon, UserMultiple02Icon, Wallet01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { DealerMark } from "@/components/dealer-mark"
@@ -195,7 +186,7 @@ export default async function BusinessPage({
           className={cn(buttonVariants())}
         >
           Open public page
-        </a>
+        <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></a>
       </PageHeader>
 
       <div className="flex flex-wrap items-center gap-2">

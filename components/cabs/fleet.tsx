@@ -21,6 +21,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { addBlockedPeriod, addVehicleDocument, deleteBlockedPeriod, deleteVehicle, deleteVehicleClass, deleteVehicleDocument, requestClassImageUpload, saveVehicle, saveVehicleClass, setVehicleStatus } from "@/lib/cabs/admin-actions"
 import { VEHICLE_DOC_LABEL, VEHICLE_DOC_TYPES } from "@/lib/cabs/schemas"
 import { useNewParam } from "@/hooks/use-new-param"
+import { Add01Icon, Calendar03Icon, Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const digits = (v: string) => v.replace(/\D/g, "")
 
@@ -53,7 +55,7 @@ function ClassForm({ initial, id, onDone }: { initial: typeof emptyClass; id: st
         className="w-fit"
         disabled={pending}
         onClick={() => run(() => saveVehicleClass(id, { ...v, seats: Number(v.seats), bags: Number(v.bags || 0), sortOrder: Number(v.sortOrder || 0) }), { success: id ? "Class saved." : "Class added.", onOk: onDone })}
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {id ? "Save class" : "Add class"}
       </Button>
     </FieldGroup>
@@ -73,7 +75,7 @@ export function ClassesManager({ header, rows }: { header: { title: string; desc
   return (
     <div className="flex flex-col gap-6">
       <PageHeader {...header}>
-        <Button onClick={() => setOpen("new")}>Add vehicle class</Button>
+        <Button onClick={() => setOpen("new")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add vehicle class</Button>
       </PageHeader>
       <div>
         <SimpleTable
@@ -159,7 +161,7 @@ export function VehicleForm({ initial, id, classes, onDone }: { initial?: Vehicl
             onOk: (r) => onDone((r as { id?: string }).id),
           })
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {id ? "Save vehicle" : "Add vehicle"}
       </Button>
     </FieldGroup>
@@ -206,7 +208,7 @@ export function VehiclesGrid({ header, rows, classes, usage }: { header: { title
   return (
     <div className="flex flex-col gap-6">
       <PageHeader {...header}>
-        <Button disabled={full || classes.length === 0} onClick={() => setAdding(true)}>Add vehicle</Button>
+        <Button disabled={full || classes.length === 0} onClick={() => setAdding(true)}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add vehicle</Button>
       </PageHeader>
       {classes.length === 0 ? (
         <Alert>
@@ -249,9 +251,9 @@ export function VehicleActions({ id, status, name }: { id: string; status: Vehic
   const { run } = useAction()
   return (
     <div className="flex flex-wrap gap-2">
-      {status !== "maintenance" ? <Button variant="outline" size="sm" onClick={() => run(() => setVehicleStatus(id, "maintenance"), { success: "Marked as in maintenance." })}>Mark in maintenance</Button> : null}
-      {status !== "active" ? <Button variant="outline" size="sm" onClick={() => run(() => setVehicleStatus(id, "active"), { success: "Marked active." })}>Mark active</Button> : null}
-      <Button variant="ghost" size="sm" onClick={() => run(() => deleteVehicle(id), { success: "Vehicle deleted.", confirm: `Delete ${name}? Its documents are deleted too.`, onOk: () => router.push("/cabs/vehicles") })}>Delete vehicle</Button>
+      {status !== "maintenance" ? <Button variant="outline" size="sm" onClick={() => run(() => setVehicleStatus(id, "maintenance"), { success: "Marked as in maintenance." })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Mark in maintenance</Button> : null}
+      {status !== "active" ? <Button variant="outline" size="sm" onClick={() => run(() => setVehicleStatus(id, "active"), { success: "Marked active." })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Mark active</Button> : null}
+      <Button variant="ghost" size="sm" onClick={() => run(() => deleteVehicle(id), { success: "Vehicle deleted.", confirm: `Delete ${name}? Its documents are deleted too.`, onOk: () => router.push("/cabs/vehicles") })}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Delete vehicle</Button>
     </div>
   )
 }
@@ -281,7 +283,7 @@ export function VehicleDocuments({ vehicleId, docs, storageReady }: { vehicleId:
               <TextField id="vd-till" label="Valid till" type="date" value={v.validTill} onChange={(validTill) => setV({ ...v, validTill })} error={fieldErrors.validTill} hint="Leave blank if it does not expire." />
             </div>
             {storageReady ? <DocumentUpload kind="vehicle-doc" value={v.fileKey} onChange={(fileKey) => setV({ ...v, fileKey })} error={fieldErrors.fileKey} /> : null}
-            <Button className="w-fit" disabled={pending} onClick={() => run(() => addVehicleDocument(vehicleId, v), { success: "Document added.", onOk: () => { setAdding(false); setV({ type: "insurance", number: "", validFrom: "", validTill: "", fileKey: "" }) } })}>Save document</Button>
+            <Button className="w-fit" disabled={pending} onClick={() => run(() => addVehicleDocument(vehicleId, v), { success: "Document added.", onOk: () => { setAdding(false); setV({ type: "insurance", number: "", validFrom: "", validTill: "", fileKey: "" }) } })}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Save document</Button>
           </FieldGroup>
         </div>
       ) : null}
@@ -327,7 +329,7 @@ export function BlockedPeriods({ resourceType, resourceId, rows }: { resourceTyp
               <TextField id="bp-to" label="Until (India time)" type="datetime-local" value={v.endsAt} onChange={(endsAt) => setV({ ...v, endsAt })} error={fieldErrors.endsAt} />
             </div>
             <TextField id="bp-reason" label="Reason (optional)" value={v.reason} onChange={(reason) => setV({ ...v, reason })} placeholder={resourceType === "vehicle" ? "Service, accident repair" : "Leave"} />
-            <Button className="w-fit" disabled={pending} onClick={() => run(() => addBlockedPeriod({ resourceType, resourceId, startsAt: localToIst(v.startsAt), endsAt: localToIst(v.endsAt), reason: v.reason }), { success: "Time blocked.", onOk: () => { setAdding(false); setV({ startsAt: "", endsAt: "", reason: "" }) } })}>Block this time</Button>
+            <Button className="w-fit" disabled={pending} onClick={() => run(() => addBlockedPeriod({ resourceType, resourceId, startsAt: localToIst(v.startsAt), endsAt: localToIst(v.endsAt), reason: v.reason }), { success: "Time blocked.", onOk: () => { setAdding(false); setV({ startsAt: "", endsAt: "", reason: "" }) } })}><HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} data-icon="inline-start" />Block this time</Button>
           </FieldGroup>
         </div>
       ) : null}

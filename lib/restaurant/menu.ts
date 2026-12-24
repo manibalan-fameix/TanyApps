@@ -1,6 +1,9 @@
+import { rentalSchema } from "./rental"
+import { advanceSchema } from "../experts/advance"
 import { z } from "zod"
 
 import { fashionSchema } from "./fashion"
+import { isInstagramLink } from "./service-media"
 
 import { MAX_SERVICE_MINUTES } from "../experts/settings"
 import { catalogueLimit, type PlanKey } from "../plans"
@@ -15,7 +18,7 @@ export const portionSchema = z.object({
 })
 
 /** How much a service's details page can hold (TanyExpert). */
-export const GUIDE_LIMITS = { covered: 10, notCovered: 10, needs: 6, equipment: 9, results: 6 } as const
+export const GUIDE_LIMITS = { covered: 10, notCovered: 10, needs: 6, equipment: 9, results: 6, work: 12, reels: 4 } as const
 
 const guideLine = z.string().trim().min(1).max(80, "Keep each line under 80 letters.")
 const guidePhoto = z.string().trim().max(500)
@@ -32,6 +35,18 @@ export const serviceGuideSchema = z.object({
   results: z
     .array(z.object({ before: guidePhoto.min(1, "Add both the before and the after photo."), after: guidePhoto.min(1, "Add both the before and the after photo.") }))
     .max(GUIDE_LIMITS.results, `Add at most ${GUIDE_LIMITS.results} before and after pairs.`)
+    .default([]),
+  work: z.array(guidePhoto.min(1)).max(GUIDE_LIMITS.work, `Add at most ${GUIDE_LIMITS.work} photos of past work.`).default([]),
+  /** Each video and still is checked on the server; the link must be on instagram.com. */
+  reels: z
+    .array(
+      z.object({
+        video: z.string().trim().min(1, "Upload the reel again.").max(500),
+        poster: guidePhoto.default(""),
+        link: z.string().trim().max(300).refine(isInstagramLink, "Paste a link from instagram.com, or leave it empty.").default(""),
+      }),
+    )
+    .max(GUIDE_LIMITS.reels, `Add at most ${GUIDE_LIMITS.reels} reels.`)
     .default([]),
 })
 
@@ -58,6 +73,10 @@ export const menuItemSchema = z.object({
   guide: serviceGuideSchema.optional(),
   /** Clothing shops: colour, style code, size chart, fit, material and specifications. Left out: unchanged. */
   fashion: fashionSchema.optional(),
+  /** Clothing shops: rented out for this many days, with this refundable deposit. Null: for sale. Left out: unchanged. */
+  rental: rentalSchema.nullable().optional(),
+  /** TanyExpert: part of the price paid online to hold the booking. Null: none. Left out: unchanged. */
+  advance: advanceSchema.nullable().optional(),
 })
 export type MenuItemInput = z.infer<typeof menuItemSchema>
 export type MenuItemDraft = z.input<typeof menuItemSchema>

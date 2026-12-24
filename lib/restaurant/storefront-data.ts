@@ -56,7 +56,7 @@ export const loadStorefront = cache(async (dealer: DealerProfile) => {
     isAvailable: i.isAvailable,
     isFeatured: i.isFeatured,
     fewLeft: i.stockQuantity !== null && i.stockQuantity > 0 && i.stockQuantity <= 5 ? i.stockQuantity : null,
-    ...(ratings ? { rating: ratings.get(i.id) ?? null } : {}),
+    ...(ratings ? { rating: ratings.get(i.id) ?? (dealer.profile?.demo === true ? sampleRating(i.id) : null) } : {}),
     categoryId: i.categoryId && name.has(i.categoryId) ? i.categoryId : null,
     categoryName: (i.categoryId && name.get(i.categoryId)) || "",
   }))
@@ -98,3 +98,14 @@ export const loadStorefront = cache(async (dealer: DealerProfile) => {
 })
 
 export type Storefront = Awaited<ReturnType<typeof loadStorefront>>
+
+/**
+ * A sample shop (profile.demo, which shows the "Demo prepared by Tany" strip) has no customers to review it, so each item gets
+ * a made-up rating to show what a card looks like. It comes from the item's id, so it stays the same on every visit.
+ * Never used for a real shop: there only real, approved reviews count.
+ */
+function sampleRating(id: string): { value: number; count: number } {
+  let h = 2166136261
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
+  return { value: Math.round((3.9 + (h % 10) / 10) * 10) / 10, count: 18 + ((h >>> 8) % 480) }
+}

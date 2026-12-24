@@ -21,7 +21,7 @@ export function LinkTabs({
             href={`${base}${base.includes("?") ? "&" : "?"}tab=${t.key}`}
             aria-current={t.key === active ? "page" : undefined}
             className={cn(
-              "inline-flex h-7 items-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap transition-all hover:text-foreground",
+              "inline-flex h-7 items-center gap-2 rounded-4xl px-3 text-sm font-medium whitespace-nowrap transition-all hover:text-foreground",
               t.key === active
                 ? "bg-background text-foreground shadow-sm"
                 : "text-foreground/60"

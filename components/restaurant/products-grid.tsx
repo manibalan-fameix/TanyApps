@@ -1,6 +1,6 @@
 "use client"
 
-import { Clock01Icon, Copy01Icon, Delete02Icon, Image01Icon, PencilEdit02Icon, Share08Icon, Store01Icon } from "@hugeicons/core-free-icons"
+import { ArrowTurnBackwardIcon, Clock01Icon, Copy01Icon, Delete02Icon, Image01Icon, PencilEdit02Icon, SentIcon, Share08Icon, Store01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { type ColumnDef, Subscribe } from "@tanstack/react-table-v9"
 import { useRouter } from "next/navigation"
@@ -395,7 +395,7 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd,
             <Subscribe source={grid.table.atoms.rowSelection}>
               {(ticked) => {
                 const ids = rows.filter((r) => ticked[r.id]).map((r) => r.id)
-                return ids.length ? <Button data-grid-popover="" size="sm" onClick={() => setSending(ids)}>Send {ids.length} to branches</Button> : null
+                return ids.length ? <Button data-grid-popover="" size="sm" onClick={() => setSending(ids)}><HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />Send {ids.length} to branches</Button> : null
               }}
             </Subscribe>
           ) : null}
@@ -412,10 +412,10 @@ export function ProductsGrid({ rows, categories, industry, businessType, canAdd,
             {unsaved.length} new {unsaved.length === 1 ? "line is" : "lines are"} not saved. Each needs a name and a price.
           </span>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={pending} onClick={() => setData((current) => current.filter((l) => !isNew(l.id)))}>
+            <Button variant="outline" size="sm" disabled={pending} onClick={() => setData((current) => current.filter((l) => !isNew(l.id)))}><HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} data-icon="inline-start" />
               Discard
             </Button>
-            <Button size="sm" disabled={pending || ready.length === 0} onClick={saveNew}>
+            <Button size="sm" disabled={pending || ready.length === 0} onClick={saveNew}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
               {pending ? "Saving..." : `Save ${ready.length} new`}
             </Button>
           </div>

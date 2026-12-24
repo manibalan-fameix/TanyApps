@@ -11,7 +11,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table"
-import { DragDropVerticalIcon } from "@hugeicons/core-free-icons"
+import { Add01Icon, DragDropVerticalIcon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useMemo, useState, useTransition } from "react"
 
@@ -174,7 +174,7 @@ export function CategoriesManager({ categories, industry, businessType, dialogs 
                 }}
               >
                 <DataTableSearch value={name} onChange={setName} placeholder="Search or add a category" className="sm:w-72" />
-                <Button type="submit" size="sm" disabled={pending || !name.trim() || exact}>
+                <Button type="submit" size="sm" disabled={pending || !name.trim() || exact}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
                   Add
                 </Button>
               </form>
@@ -242,7 +242,7 @@ export function CategoryDialogs({ state, industry, businessType }: { state: Cate
               <Button type="button" variant="outline" onClick={() => setRenaming(null)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={pending || !renaming?.name.trim()}>
+              <Button type="submit" disabled={pending || !renaming?.name.trim()}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
                 {pending ? "Saving..." : "Save"}
               </Button>
             </SheetFooter>

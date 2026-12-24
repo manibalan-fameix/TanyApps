@@ -1,4 +1,5 @@
 import { and, asc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm"
+import { paidOnline } from "../experts/advance"
 
 import { audit } from "../core/audit"
 import { customerPaymentsEnabled } from "../core/payments/customer-payments"
@@ -95,7 +96,7 @@ async function refundExtraOrderPayment(order: typeof orders.$inferSelect, paymen
   const [dealer] = await unscopedDb.query.dealers.findMany({ where: (d, { eq: e }) => e(d.id, order.dealerId), limit: 1 })
   countMetric("order_payment_mismatch")
   try {
-    const r = await refundPaymentFor(order.dealerId, paymentId, order.total, Boolean(dealer && payoutAccountFor(dealer)))
+    const r = await refundPaymentFor(order.dealerId, paymentId, paidOnline(order), Boolean(dealer && payoutAccountFor(dealer)))
     const seen = await db.auditLog.select(and(eq(auditLog.entity, "order"), eq(auditLog.entityId, order.id), eq(auditLog.action, "payment.duplicate_refunded"), sql`${auditLog.diff}->>'paymentId' = ${paymentId}`), { limit: 1 })
     if (seen.length === 0) {
       await audit(db, { actorType: "webhook", actorId: "razorpay", action: "payment.duplicate_refunded", entity: "order", entityId: order.id, diff: { paymentId, keptPaymentId: order.razorpayPaymentId, refundId: r.refundId, refundStatus: r.status } })
@@ -125,7 +126,7 @@ export const MAX_AUTOMATIC_REFUND_ATTEMPTS = 8
  */
 export async function refundOrder(
   dealerId: string,
-  order: { id: string; total: number; razorpayPaymentId: string | null; paymentStatus: string },
+  order: { id: string; total: number; advance?: number | null; razorpayPaymentId: string | null; paymentStatus: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (order.paymentStatus === "refunded") return { ok: true }
   if (!order.razorpayPaymentId) return { ok: false, error: "This order has no online payment to refund." }
@@ -133,7 +134,7 @@ export async function refundOrder(
   const db = scopedDb(dealerId)
   try {
     // A payment made without a linked account (test keys) has no transfer to reverse.
-    const r = await refundPaymentFor(dealerId, order.razorpayPaymentId, order.total, Boolean(dealer && payoutAccountFor(dealer)))
+    const r = await refundPaymentFor(dealerId, order.razorpayPaymentId, paidOnline(order), Boolean(dealer && payoutAccountFor(dealer)))
     await db.orders.update(
       { paymentStatus: "refunded", refundedAt: new Date(), refundId: r.refundId, refundStatus: r.status === "processed" ? "processed" : "pending", refundError: null },
       eq(orders.id, order.id),

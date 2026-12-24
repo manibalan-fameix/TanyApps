@@ -50,6 +50,8 @@ export default async function EditDishPage({ params }: { params: Promise<{ id: s
           photos: item.details?.photos ?? [],
           guide: item.details?.guide,
           fashion: item.details?.fashion,
+          rental: item.details?.rental ?? null,
+          advance: item.details?.advance ?? null,
         }}
       />
       {owner && dealer.seoEnrolled && <form action={changePublication.bind(null,id,!item.published)}>

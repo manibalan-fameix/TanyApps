@@ -10,6 +10,8 @@ import { publicRootDomain } from "@/lib/env"
 import { listBranches } from "@/lib/tenant/branches"
 import { siteUrl } from "@/lib/tenant/domains"
 import { storeTerms } from "@/lib/verticals"
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Branches" }
 export const dynamic = "force-dynamic"
@@ -34,7 +36,7 @@ export default async function BranchesPage() {
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
       <PageHeader title="Branches" description="Run all your branches from one account. Each has its own page, orders, stock, staff and plan.">
-        {!note && branches && branches.length > 1 ? <Link href="/analytics/branches" className={buttonVariants({ variant: "outline" })}>See sales</Link> : null}
+        {!note && branches && branches.length > 1 ? <Link href="/analytics/branches" className={buttonVariants({ variant: "outline" })}>See sales<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Link> : null}
         {!note && branches ? (
           <AddBranchButton
             branches={branches.map(({ id, name, items, linked }) => ({ id, name, items, linked }))}

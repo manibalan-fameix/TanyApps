@@ -11,6 +11,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { dateLabel, timeLabel } from "@/lib/experts/slots"
 import { FULFILMENT_LABEL, type Fulfilment } from "@/lib/restaurant/settings"
+import { VolumeHighIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" })
 
@@ -26,7 +28,7 @@ export function NotificationsPanel({ visits = false }: { /** A professional take
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={a.connected ? "live" : "secondary"} className="max-md:mr-auto">{a.connected ? `Watching for ${noun}s` : "Offline. Retrying…"}</Badge>
-        {!a.soundOn ? <Button size="sm" variant="outline" onClick={a.enableSound}>Enable sound</Button> : <Badge variant="live">Sound on</Badge>}
+        {!a.soundOn ? <Button size="sm" variant="outline" onClick={a.enableSound}><HugeiconsIcon icon={VolumeHighIcon} strokeWidth={2} data-icon="inline-start" />Enable sound</Button> : <Badge variant="live">Sound on</Badge>}
         <Button size="sm" variant="outline" onClick={a.toggleMuted}>{a.muted ? "Unmute" : "Mute"}</Button>
       </div>
       {visits ? null : (
@@ -40,7 +42,7 @@ export function NotificationsPanel({ visits = false }: { /** A professional take
               <SelectTrigger aria-labelledby="order-sound-title" className="w-52"><SelectValue /></SelectTrigger>
               <SelectContent>{ORDER_SOUNDS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
             </Select>
-            <Button variant="outline" onClick={() => a.chooseSound(a.orderSound)}>Play</Button>
+            <Button variant="outline" onClick={() => a.chooseSound(a.orderSound)}><HugeiconsIcon icon={VolumeHighIcon} strokeWidth={2} data-icon="inline-start" />Play</Button>
           </CardContent>
         </Card>
       )}
@@ -60,7 +62,7 @@ export function NotificationsPanel({ visits = false }: { /** A professional take
                   <p className="mt-0.5 text-sm text-muted-foreground">{o.customerName} · {o.visitAt ? `Visit on ${dateLabel(new Date(o.visitAt))}, ${timeLabel(new Date(o.visitAt))}` : `${o.itemCount} ${o.itemCount === 1 ? "item" : "items"} · ${FULFILMENT_LABEL[o.fulfilment as Fulfilment] ?? o.fulfilment}`}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{dateFmt.format(new Date(o.createdAt))}</p>
                 </div>
-                <span className="text-lg font-semibold text-primary">₹{o.total.toLocaleString("en-IN")}</span>
+                <span className="text-base font-semibold text-primary">₹{o.total.toLocaleString("en-IN")}</span>
               </Link>
             ))
           )}

@@ -3,7 +3,7 @@
 // One template on its own page, laid out like the team's template editor: name, category and language, then Header, Body,
 // Variable examples, Footer and Buttons, with the WhatsApp preview beside them. Save draft, Submit for approval and Check status
 // work as they do there.
-import { ArrowLeft01Icon, Cancel01Icon, PlusSignIcon } from "@hugeicons/core-free-icons"
+import { ArrowLeft01Icon, Cancel01Icon, Delete02Icon, PlusSignIcon, RefreshIcon, SentIcon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -139,15 +139,15 @@ export function TemplateEditor({ template, connected, disabled, shopUrl }: { tem
       <PageHeader title={template.id ? template.name || "Untitled template" : "New template"} detail={description}>
         <TemplateStatusBadge status={template.status} />
         {template.id && template.status === "draft" && !template.atMeta && !disabled ? (
-          <Button size="sm" variant="destructive" disabled={pending} onClick={() => run("delete")}>{busy === "delete" ? "Deleting..." : "Delete"}</Button>
+          <Button size="sm" variant="destructive" disabled={pending} onClick={() => run("delete")}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />{busy === "delete" ? "Deleting..." : "Delete"}</Button>
         ) : null}
         {template.status === "pending" && connected && !disabled ? (
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => run("refresh")}>{busy === "refresh" ? "Checking..." : "Check status"}</Button>
+          <Button size="sm" variant="outline" disabled={pending} onClick={() => run("refresh")}><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />{busy === "refresh" ? "Checking..." : "Check status"}</Button>
         ) : null}
         {editable ? (
           <>
-            <Button size="sm" variant="outline" disabled={pending || !dirty} onClick={() => run("save")}>{busy === "save" ? "Saving..." : "Save draft"}</Button>
-            <Button size="sm" disabled={pending || !connected || issues.length > 0} onClick={() => run("submit")}>{busy === "submit" ? "Submitting..." : "Submit for approval"}</Button>
+            <Button size="sm" variant="outline" disabled={pending || !dirty} onClick={() => run("save")}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{busy === "save" ? "Saving..." : "Save draft"}</Button>
+            <Button size="sm" disabled={pending || !connected || issues.length > 0} onClick={() => run("submit")}><HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />{busy === "submit" ? "Submitting..." : "Submit for approval"}</Button>
           </>
         ) : null}
       </PageHeader>

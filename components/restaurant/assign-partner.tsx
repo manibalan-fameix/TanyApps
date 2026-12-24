@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ShareDelivery } from "@/components/restaurant/share-delivery"
 import { Button } from "@/components/ui/button"
 import { assignPartner } from "@/lib/restaurant/admin-actions"
+import { Share08Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const NONE = "none"
 
@@ -44,7 +46,7 @@ export function AssignPartner({ orderId, current, partners, disabled }: { orderI
         ))}
       </SelectContent>
     </Select>
-    {current ? <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => setSharing(true)}>Share links</Button> : null}
+    {current ? <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => setSharing(true)}><HugeiconsIcon icon={Share08Icon} strokeWidth={2} data-icon="inline-start" />Share links</Button> : null}
     <ShareDelivery orderId={orderId} open={sharing} onOpenChange={setSharing} />
     </div>
   )

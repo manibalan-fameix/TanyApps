@@ -3,7 +3,7 @@
 // One automation on its own page, built like the admin side's automation builder: numbered steps (Name, Trigger, Reply, Review,
 // Publish) on the left and the WhatsApp Preview on the right. The shop's own automations are keyword replies; Tany's built-in
 // answers keep their trigger, and the owner changes their words or switches them off.
-import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { ArrowLeft01Icon, ArrowRight01Icon, PlayIcon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -210,16 +210,16 @@ export function BotBuilder(props: Props) {
                   <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-8 text-primary" />
                   <p className="font-semibold">Ready to publish?</p>
                   <p className="text-sm text-muted-foreground">Publishing turns this automation on. It answers customers once your WhatsApp number is connected and the main auto-reply switch is on.</p>
-                  <Button disabled={props.disabled || pending} onClick={() => save(true)}>{pending ? "Publishing..." : "Publish automation"}</Button>
+                  <Button disabled={props.disabled || pending} onClick={() => save(true)}><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />{pending ? "Publishing..." : "Publish automation"}</Button>
                 </div>
               ) : null}
 
               <div className="form-wide flex flex-wrap justify-between gap-3 border-t pt-5">
                 <Link href={ROOT} className={buttonVariants({ variant: "ghost" })}>Cancel editing</Link>
                 <div className="flex flex-wrap gap-2">
-                  {!props.disabled ? <Button variant="outline" disabled={pending} onClick={() => save(false)}>{custom ? "Save draft" : "Save"}</Button> : null}
-                  {step > 0 ? <Button variant="outline" onClick={() => setStep((s) => s - 1)}>Back</Button> : null}
-                  {step < STEPS.length - 1 ? <Button onClick={next}>Continue</Button> : null}
+                  {!props.disabled ? <Button variant="outline" disabled={pending} onClick={() => save(false)}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{custom ? "Save draft" : "Save"}</Button> : null}
+                  {step > 0 ? <Button variant="outline" onClick={() => setStep((s) => s - 1)}><HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />Back</Button> : null}
+                  {step < STEPS.length - 1 ? <Button onClick={next}>Continue<HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button> : null}
                 </div>
               </div>
             </FieldGroup>

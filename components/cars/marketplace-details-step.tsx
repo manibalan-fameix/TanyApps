@@ -38,6 +38,7 @@ import {
 } from "@/lib/cars/marketplace"
 import type { CarState } from "@/lib/cars/state"
 import { copy } from "@/lib/copy"
+import { Add01Icon } from "@hugeicons/core-free-icons"
 
 const t = copy.admin.addCar.marketplace
 // Dealers type prices the way they write them: "1,25,000", "₹ 4.5 lakh" is not supported, but commas and spaces are.
@@ -594,7 +595,7 @@ export function MarketplaceDetailsStep({
                 setPanel("")
                 setIssue("")
               }}
-            >
+            ><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
               Add
             </Button>
           </div>

@@ -23,6 +23,8 @@ import { compareValues, matchesSearch } from "@/components/data-table/data-grid-
 import { sortValueOf, textOf } from "@/components/data-table/cell-text"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { ArrowTurnBackwardIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type SimpleColumn = {
   /** Empty for a column of controls: it gets no sorting and cannot be hidden. */
@@ -138,7 +140,7 @@ export function SimpleTable({
             />
           ) : null}
           {search ? (
-            <Button variant="ghost" size="sm" onClick={() => setSearch("")}>
+            <Button variant="ghost" size="sm" onClick={() => setSearch("")}><HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} data-icon="inline-start" />
               Reset
             </Button>
           ) : null}

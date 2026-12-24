@@ -17,6 +17,8 @@ import { istClock, istDate, istMoment } from "@/lib/experts/slots"
 import { fetchBoard, saveTableBooking } from "@/lib/tables/actions"
 import { type Board, type TableState, seatsIn, sittingEnd, tableNames, takenBetween, tapTable } from "@/lib/tables/plan"
 import { toast } from "@/lib/toast"
+import { Add01Icon, RefreshIcon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type EditableBooking = { id: string; name: string; phone: string; guests: number; note: string; date: string; time: string; /** Null for a request that has no table yet. */ start: number | null; tables: { id: string; name: string; area: string; seats: number }[] }
 
@@ -59,7 +61,7 @@ function BookingForm({ booking, onClose }: { booking: EditableBooking | null; on
     return (
       <div className="grid justify-items-start gap-3 px-6">
         <p role="alert" className="text-sm text-destructive">{board.error}</p>
-        <Button variant="outline" onClick={() => void load()}>Try again</Button>
+        <Button variant="outline" onClick={() => void load()}><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />Try again</Button>
       </div>
     )
   if (board.tables.length === 0)
@@ -130,7 +132,7 @@ function BookingForm({ booking, onClose }: { booking: EditableBooking | null; on
         </Field>
       </FieldGroup>
       <SheetFooter>
-        <Button disabled={pending || at === null || picked.length === 0 || clash.length > 0} onClick={save}>{pending ? "Saving..." : booking ? "Save booking" : "Add booking"}</Button>
+        <Button disabled={pending || at === null || picked.length === 0 || clash.length > 0} onClick={save}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Saving..." : booking ? "Save booking" : "Add booking"}</Button>
       </SheetFooter>
     </>
   )
@@ -141,7 +143,7 @@ export function AddBookingButton() {
   useNewParam(() => setOpen(true))
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Add booking</Button>
+      <Button onClick={() => setOpen(true)}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add booking</Button>
       <BookingSheet booking={open ? "new" : null} onClose={() => setOpen(false)} />
     </>
   )

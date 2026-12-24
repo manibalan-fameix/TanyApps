@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Add01Icon, Album02Icon, Clock01Icon, Globe02Icon, MinusSignIcon, StarIcon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Album02Icon, Calendar03Icon, Clock01Icon, Globe02Icon, MinusSignIcon, Package01Icon, StarIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { useT } from "@/components/i18n/i18n-provider"
@@ -15,26 +15,38 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { durationLabel } from "@/lib/experts/settings"
 import { formatRupees } from "@/lib/restaurant/menu"
-import { type StoreDish, dishPhotos, offerPercent } from "@/lib/restaurant/storefront"
+import { type StoreDish, dishPhotos, offerPercent, struckPrice } from "@/lib/restaurant/storefront"
 import { cn } from "@/lib/utils"
+import { readRental } from "@/lib/restaurant/rental"
 
-/** One service per line on a phone, side by side where there is room. */
+/** One card per line on a phone, side by side where there is room. Professionals and clothing shops use these cards (StoreTerms.cards). */
 export const SERVICE_GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
 
 // Small to look at, but the area that takes a tap reaches a little past the edge.
 const PILL = "relative h-8 min-w-17 shrink-0 rounded-full px-4 text-[13px] font-medium tracking-normal after:absolute after:-inset-1.5 after:content-['']"
 
-/** The red (shop colour) pill: books the service, opens it when there are options to choose from, and counts once it is booked. */
+/** The red (shop colour) pill: books the service (adds the item, in a shop), opens it when there are options to choose from, and counts once it is in the cart. */
 function BookButton({ dish, price }: { dish: StoreDish; price: number }) {
   const t = useT()
   const cart = useCart()
+  const { visits } = useStoreTerms()
+  const label = visits ? t("Book") : t("Add")
+  const named = visits ? t("Book {name}", { name: dish.name }) : t("Add {name}", { name: dish.name })
   const portion = dish.portions[0]?.label ?? null
   const qty = cart.lines.find((l) => l.itemId === dish.id && l.portion === portion)?.qty ?? 0
 
+  // A rented piece needs a pickup date first, chosen on its page.
+  if (readRental(dish.details.rental)) {
+    return (
+      <DishTrigger id={dish.id} aria-label={t("Rent {name}", { name: dish.name })} className={cn(buttonVariants(), PILL)}>
+        {t("Rent")}
+      </DishTrigger>
+    )
+  }
   if (dish.portions.length > 1) {
     return (
-      <DishTrigger id={dish.id} aria-label={t("Book {name}", { name: dish.name })} className={cn(buttonVariants(), PILL)}>
-        {t("Book")}
+      <DishTrigger id={dish.id} aria-label={named} className={cn(buttonVariants(), PILL)}>
+        {label}
       </DishTrigger>
     )
   }
@@ -52,8 +64,8 @@ function BookButton({ dish, price }: { dish: StoreDish; price: number }) {
     )
   }
   return (
-    <Button className={PILL} aria-label={t("Book {name}", { name: dish.name })} onClick={() => cart.add({ itemId: dish.id, name: dish.name, portion, price })}>
-      {t("Book")}
+    <Button className={PILL} aria-label={named} onClick={() => cart.add({ itemId: dish.id, name: dish.name, portion, price })}>
+      {label}
     </Button>
   )
 }
@@ -67,11 +79,42 @@ const compactCount = (n: number) => new Intl.NumberFormat("en", { notation: "com
  */
 function ServiceFacts({ dish }: { dish: StoreDish }) {
   const t = useT()
-  const { online } = useStoreTerms()
+  const { online, visits } = useStoreTerms()
   const minutes = dish.details.durationMinutes
   const rating = dish.rating
   const time = minutes ? durationLabel(minutes) : null
-  if (!dish.isAvailable) return <p className={FACTS}>{t("Not available right now")}</p>
+  if (!dish.isAvailable) return <p className={FACTS}>{t(visits ? msg("Not available right now") : msg("Sold out"))}</p>
+  const rental = readRental(dish.details.rental)
+  if (rental) {
+    return (
+      <p className={FACTS}>
+        <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} aria-hidden className="size-3.5 shrink-0" />
+        <span className="shrink-0">{t.n(rental.days, "{n} day", "{n} days")}</span>
+        {rental.deposit > 0 ? (
+          <>
+            <span aria-hidden>·</span>
+            <span className="truncate">{t("{amount} deposit", { amount: formatRupees(rental.deposit) })}</span>
+          </>
+        ) : null}
+      </p>
+    )
+  }
+  // A shop's item: its rating once it has one, then that it is in stock.
+  if (!visits) {
+    return (
+      <p className={FACTS}>
+        <HugeiconsIcon icon={rating ? StarIcon : Package01Icon} strokeWidth={2} aria-hidden className={cn("size-3.5 shrink-0", rating && "fill-current")} />
+        {rating ? (
+          <span className="shrink-0">
+            <span className="sr-only">{t("Rated {value} out of 5", { value: rating.value.toFixed(1) })} </span>
+            <span aria-hidden>{rating.value.toFixed(1)} </span>({compactCount(rating.count)})
+          </span>
+        ) : null}
+        {rating ? <span aria-hidden>·</span> : null}
+        <span className="truncate">{t("In stock")}</span>
+      </p>
+    )
+  }
   return (
     <p className={FACTS}>
       <HugeiconsIcon icon={rating ? StarIcon : online ? Globe02Icon : Clock01Icon} strokeWidth={2} aria-hidden className={cn("size-3.5 shrink-0", rating && "fill-current")} />
@@ -98,18 +141,20 @@ const FACTS = "mt-1 flex min-w-0 items-center gap-1 text-[13px] leading-[1.4] fo
 /** The bottom of every card: price over time and options on the left, Book on the right. */
 function PriceAndBook({ dish, canOrder, className }: { dish: StoreDish; canOrder: boolean; className?: string }) {
   const t = useT()
-  const off = offerPercent(dish)
+  const { visits } = useStoreTerms()
+  const struck = struckPrice(dish)
   const options = dish.portions.length
   const from = options ? Math.min(...dish.portions.map((p) => p.price)) : dish.price
   return (
     <div className={cn("mt-auto flex items-center justify-between gap-3", className)}>
       <div className="min-w-0 text-[13px] leading-[1.35] tracking-[-0.01em] text-muted-foreground">
         <p>
-          {dish.portions.length > 1 ? <>{t("Starts at")} </> : null}
-          <span className="text-[15px] font-semibold text-foreground">{formatRupees(from)}</span>
-          {off !== null && dish.portions.length === 0 ? <span className="ml-1.5 line-through">{formatRupees(dish.compareAt!)}</span> : null}
+          {dish.portions.length > 1 && dish.portions.some((p) => p.price !== from) ? <>{t("Starts at")} </> : null}
+          <span className={cn("font-semibold text-foreground", visits ? "text-[15px]" : "text-lg")}>{formatRupees(from)}</span>
+          {struck !== null ? <span className="ml-1.5 line-through">{formatRupees(struck)}</span> : null}
         </p>
-        {options > 1 ? <p className="truncate">{t.n(options, "{n} option", "{n} options")}</p> : null}
+        {/* A shop lists its sizes (S · M · L); a service counts its options. */}
+        {options > 1 ? <p className={cn("truncate", !visits && "mt-1")}>{visits ? t.n(options, "{n} option", "{n} options") : dish.portions.map((p) => p.label).join(" · ")}</p> : null}
       </div>
       {canOrder && dish.isAvailable ? <BookButton dish={dish} price={from} /> : null}
     </div>
@@ -131,6 +176,8 @@ function Photo({ src, iconClassName }: { src: string | undefined; iconClassName:
 /** A professional's service: name and a quiet line on top, a large photo in its own rounded panel, then the price and a Book pill. */
 export function ServiceCard({ dish, canOrder, inRow = false }: { dish: StoreDish; canOrder: boolean; /** In a row that itself swipes sideways: the photo stays still (a swipe moves the row) and says how many there are. */ inRow?: boolean }) {
   const t = useT()
+  // Clothes are photographed standing up, so a clothing shop's photo is taller than wide.
+  const shape = useStoreTerms().fashion ? "aspect-4/5" : "aspect-5/4"
   const off = offerPercent(dish)
   const photos = dishPhotos(dish)
 
@@ -145,7 +192,7 @@ export function ServiceCard({ dish, canOrder, inRow = false }: { dish: StoreDish
           <PhotoCarousel
             photos={photos}
             name={dish.name}
-            imageClassName="aspect-5/4"
+            imageClassName={shape}
             wrap={(image, i) => (
               <DishTrigger id={dish.id} tabIndex={i === 0 ? undefined : -1} aria-label={t("View {name}", { name: dish.name })} className="block focus-visible:opacity-90 focus-visible:outline-none">
                 {image}
@@ -153,7 +200,7 @@ export function ServiceCard({ dish, canOrder, inRow = false }: { dish: StoreDish
             )}
           />
         ) : (
-          <DishTrigger id={dish.id} aria-label={t("View {name}", { name: dish.name })} className="relative block aspect-5/4 focus-visible:opacity-90 focus-visible:outline-none">
+          <DishTrigger id={dish.id} aria-label={t("View {name}", { name: dish.name })} className={cn("relative block focus-visible:opacity-90 focus-visible:outline-none", shape)}>
             <Photo src={photos[0]} iconClassName="size-12" />
           </DishTrigger>
         )}

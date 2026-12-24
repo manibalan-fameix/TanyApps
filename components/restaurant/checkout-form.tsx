@@ -28,6 +28,9 @@ import { Textarea } from "@/components/ui/textarea"
 import type { StoreDish } from "@/lib/restaurant/storefront"
 import { MAX_TIP, lineGstRate, orderGst } from "@/lib/restaurant/orders"
 import { rememberOrder } from "@/lib/restaurant/recent-orders"
+import { bagDeposit, readRental } from "@/lib/restaurant/rental"
+import { advanceDue, readAdvance } from "@/lib/experts/advance"
+import { RentalNote } from "@/components/restaurant/store/rental-note"
 import type { SavedAddress } from "@/lib/restaurant/saved-address"
 import { recallCampaign } from "@/lib/share/attribution"
 import { readFulfilmentPref, writeFulfilmentPref } from "@/components/restaurant/store/fulfilment-pref"
@@ -42,13 +45,17 @@ const TIP_CHOICES = [10, 20, 30] as const
 const POPULAR_TIP = 20
 const LABEL = "text-[13px] md:text-[15px] font-semibold tracking-[0.16em] text-muted-foreground uppercase"
 
-export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false, shop = false, visits = false, online = false, noteHint, customer = null }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean; /** A shop (retail) rather than a restaurant: picks the wording. */ shop?: boolean; /** A professional who comes to the customer: they pick a time, and nothing is delivered. */ visits?: boolean; /** The booking is done online: a brief instead of a time and an address. */ online?: boolean; /** What the note should mention. */ noteHint?: string; /** The signed-in customer's own name and 10-digit mobile number, filled in so they need not type them again. */ customer?: { name: string; phone: string } | null }) {
+export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zonesEnabled, paymentMethods, testPayments, brandColor, dishes, canOrder, origin, whatsappUpdatesFrom = null, gstIncluded = false, shop = false, visits = false, online = false, noteHint, customer = null, ships = false }: { signedIn: boolean; savedAddresses: SavedAddress[]; themeVars: React.CSSProperties; settings: OrderSettings; zonesEnabled: boolean; paymentMethods: PaymentMethod[]; testPayments: boolean; brandColor: string; dishes: StoreDish[]; canOrder: boolean; origin: { lat: number; lng: number } | null; /** The business name when it sends WhatsApp order updates, else null (no consent box). */ whatsappUpdatesFrom?: string | null; /** A shop's prices include GST, each product at its own rate. */ gstIncluded?: boolean; /** A shop (retail) rather than a restaurant: picks the wording. */ shop?: boolean; /** A professional who comes to the customer: they pick a time, and nothing is delivered. */ visits?: boolean; /** The booking is done online: a brief instead of a time and an address. */ online?: boolean; /** What the note should mention. */ noteHint?: string; /** The signed-in customer's own name and 10-digit mobile number, filled in so they need not type them again. */ customer?: { name: string; phone: string } | null; /** The shop ships parcels through Shiprocket: a same-day rider takes only paid orders, a courier also collects cash. */ ships?: boolean }) {
   const router = useRouter()
   const cart = useCart()
   const itemIcon = useItemIcon()
   const options = enabledFulfilments(settings)
   const [pending, start] = useTransition()
   const [fulfilment, setFulfilment] = useState<Fulfilment>(options[0] ?? "pickup")
+  // A parcel the shop sends through Shiprocket, to a place outside any area its own staff deliver to (a shop with a
+  // distance limit or zones takes orders only inside it, and delivers those itself). There, paying online can get a
+  // same-day rider; cash on delivery always goes by courier, as riders do not collect cash.
+  const carried = ships && fulfilment === "delivery" && !zonesEnabled
   // Start on the Delivery / Pickup choice made on the home screen, when this restaurant still offers it.
   useEffect(() => {
     const saved = readFulfilmentPref()
@@ -129,6 +136,9 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
   const spot = !chosen && geo.location && geo.location.lat !== null && geo.location.lng !== null && (!pincode || !geo.location.pincode || pincode === geo.location.pincode) ? { lat: geo.location.lat, lng: geo.location.lng } : null
   const destination = chosen ? { address: chosen.line, pincode: chosen.pincode, lat: chosen.lat as number | null, lng: chosen.lng as number | null } : { address, pincode, lat: spot?.lat ?? null, lng: spot?.lng ?? null }
 
+  const pieces = cart.lines.reduce((n, l) => n + l.qty, 0)
+  // To the nearest ₹100: the courier's cash-on-delivery fee barely moves with it, so typing a coupon does not re-price.
+  const cartValue = Math.round(cart.subtotal / 100) * 100
   // The delivery charge for wherever the order is going now.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -136,7 +146,8 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
     setErrors((e) => ({ ...e, pincode: "" }))
     if (!zonesEnabled || destination.pincode.length !== 6) return
     let stale = false
-    void previewDelivery(destination.pincode, destination.lat, destination.lng).then((res) => {
+    // A courier price depends on the cart and on cash on delivery, so it is asked again when those change.
+    void previewDelivery(destination.pincode, destination.lat, destination.lng, { items: pieces, value: cartValue, cod: payment === "cod" }).then((res) => {
       if (stale) return
       if (res.ok) setQuote(res.quote)
       else setErrors((e) => ({ ...e, pincode: res.error }))
@@ -144,7 +155,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
     return () => {
       stale = true
     }
-  }, [zonesEnabled, destination.pincode, destination.lat, destination.lng])
+  }, [zonesEnabled, destination.pincode, destination.lat, destination.lng, pieces, cartValue, payment])
 
   const selected = useSelectedProducts(dishes, cart.lines.map((line) => line.itemId))
 
@@ -170,24 +181,32 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
 
   const discount = coupon && cart.subtotal >= 0 ? coupon.discount : 0
   const free = settings.freeDeliveryAbove !== null && cart.subtotal - discount >= settings.freeDeliveryAbove
-  const fee = toCustomer && !free ? (quote ? quote.fee : settings.deliveryFee) : 0
+  // A courier parcel beyond the shop's own area pays the courier's price; the free-delivery offer is for the shop's own area.
+  const fee = toCustomer && quote?.courier ? quote.fee : toCustomer && !free ? (quote ? quote.fee : settings.deliveryFee) : 0
   const tipRaw = tipChoice === "other" ? Math.floor(Number(tipOther) || 0) : tipChoice
   const tip = fulfilment === "delivery" ? Math.max(0, Math.min(MAX_TIP, tipRaw)) : 0
+  const dishById = new Map(selected.map((d) => [d.id, d]))
   const gstOf = new Map(selected.map((d) => [d.id, d.details.gst]))
   const { gst } = orderGst(cart.lines.map((l) => ({ amount: l.price * l.qty, rate: lineGstRate(gstOf.get(l.itemId), settings.gstPercent, gstIncluded) })), discount, gstIncluded)
-  const total = cart.subtotal - discount + fee + (gstIncluded ? 0 : gst) + tip
+  // A rental adds the refundable deposit; a booking with an advance pays only that online now.
+  const deposit = bagDeposit(cart.lines, (id) => dishById.get(id)?.details.rental)
+  const total = cart.subtotal - discount + fee + (gstIncluded ? 0 : gst) + tip + deposit
+  const advance = visits && payment === "online" ? advanceDue(cart.lines.map((l) => ({ advance: readAdvance(dishById.get(l.itemId)?.details.advance), price: l.price, qty: l.qty })), total) : 0
+  const payNow = advance > 0 ? advance : total
   // What the guest is saving on this order: the coupon, plus the delivery fee when it is waived.
   const feeWaived = toCustomer && free && settings.deliveryFee > 0
   // What the items were marked down from: for every cart line on offer (a "compare at" price above the selling price), the
   // difference times the quantity. Lines with portions have no single compare-at price, so they add nothing here.
-  const dishById = new Map(selected.map((d) => [d.id, d]))
   const offerSaved = cart.lines.reduce((sum, l) => {
     const d = dishById.get(l.itemId)
     return d && d.portions.length === 0 && d.compareAt !== null && d.compareAt > l.price ? sum + (d.compareAt - l.price) * l.qty : sum
   }, 0)
+  // Whether any chosen service asks for an advance, for the payment choice's wording.
+  const hasAdvance = visits && cart.lines.some((l) => readAdvance(dishById.get(l.itemId)?.details.advance) !== null)
   const saved = offerSaved + discount + (feeWaived ? settings.deliveryFee : 0)
   const inCart = new Set(cart.lines.map((l) => l.itemId))
-  const suggestions = dishes.filter((d) => d.isAvailable && !inCart.has(d.id)).sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured)).slice(0, 8)
+  // A rented piece needs its own pickup date, so rentals are never suggested here, and a rental bag gets no suggestions.
+  const suggestions = cart.renting ? [] : dishes.filter((d) => d.isAvailable && !inCart.has(d.id) && !readRental(d.details.rental)).sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured)).slice(0, 8)
 
   const showTimes = () => document.getElementById("co-when")?.scrollIntoView({ behavior: "smooth", block: "center" })
 
@@ -233,7 +252,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         couponCode: coupon?.code ?? "",
         campaign: recallCampaign() ?? undefined,
         tip,
-        lines: cart.lines.map((l) => ({ itemId: l.itemId, portion: l.portion, qty: l.qty })),
+        lines: cart.lines.map((l) => ({ itemId: l.itemId, portion: l.portion, qty: l.qty, rentFrom: l.rentFrom ?? null })),
       })
       if (!res.ok) {
         setErrors({ [res.field || "form"]: res.error })
@@ -273,6 +292,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
         }}
         origin={origin}
         zoneEta={quote?.etaMinutes ?? null}
+        courierBy={quote?.courier?.days ?? null}
         error={errors.fulfilment}
       />}
 
@@ -300,7 +320,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
               <div className="grid gap-2">
                 <SavedAddressPicker signedIn={signedIn} addresses={addresses} selectedId={addressId} onSelect={(id) => { setAddressId(id); setErrors((e) => ({ ...e, address: "", pincode: "" })) }} onAdd={() => setAddingAddress(true)} />
                 {chosen && (errors.address || errors.pincode) ? <p role="alert" className="text-sm md:text-base text-destructive">{errors.address || errors.pincode}</p> : null}
-                {chosen && quote ? <p className="text-sm text-muted-foreground">{visits ? "Visiting" : "Delivering to"} {quote.zoneName}{quote.etaMinutes ? ` · about ${quote.etaMinutes} min` : ""}{quote.minOrder ? ` · minimum order ₹${quote.minOrder}` : ""}</p> : null}
+                {chosen && quote ? <p className="text-sm text-muted-foreground">{quoteLine(quote, visits)}</p> : null}
               </div>
             ) : null}
             {toCustomer && !chosen ? (
@@ -351,7 +371,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                   <FieldLabel htmlFor="co-pincode">Pincode</FieldLabel>
                   <Input id="co-pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))} />
                   {errors.pincode ? <FieldError>{errors.pincode}</FieldError> : null}
-                  {quote ? <FieldDescription>{visits ? "Visiting" : "Delivering to"} {quote.zoneName}{quote.etaMinutes ? ` · about ${quote.etaMinutes} min` : ""}{quote.minOrder ? ` · minimum order ₹${quote.minOrder}` : ""}</FieldDescription> : null}
+                  {quote ? <FieldDescription>{quoteLine(quote, visits)}</FieldDescription> : null}
                 </Field>
               </>
             ) : null}
@@ -369,7 +389,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
           <h2 id="co-summary" className={LABEL}>{visits ? "Your services" : "Your order"}</h2>
           <ul className="divide-y">
             {cart.lines.map((l) => (
-              <li key={`${l.itemId}:${l.portion}`} className="flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">
+              <li key={`${l.itemId}:${l.portion}:${l.rentFrom ?? ""}`} className="flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">
                 <span className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted">
                   {dishById.get(l.itemId)?.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -383,13 +403,14 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm md:text-base leading-snug font-bold">{l.name}</p>
                   {l.portion ? <p className="text-sm md:text-base text-muted-foreground">{l.portion}</p> : null}
+                  <RentalNote from={l.rentFrom} rental={dishById.get(l.itemId)?.details.rental} />
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
                   {/* Quantity pill, the same look as the ADD control on the menu. */}
                   <div className="flex h-8 shrink-0 items-center rounded-lg border border-info bg-info/5 text-info">
-                    <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.portion, l.qty - 1)} className="grid size-8 place-items-center text-lg md:text-xl font-semibold">−</button>
+                    <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.portion, l.qty - 1, l.rentFrom)} className="grid size-8 place-items-center text-lg md:text-xl font-semibold">−</button>
                     <span className="w-5 text-center text-sm md:text-base font-semibold">{l.qty}</span>
-                    <button type="button" aria-label={`Add one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.portion, l.qty + 1)} className="grid size-8 place-items-center text-lg md:text-xl font-semibold">+</button>
+                    <button type="button" aria-label={`Add one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.portion, l.qty + 1, l.rentFrom)} className="grid size-8 place-items-center text-lg md:text-xl font-semibold">+</button>
                   </div>
                   <p className="flex shrink-0 items-baseline justify-end gap-1.5 text-base md:text-lg font-semibold">
                     {(() => {
@@ -478,14 +499,22 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
                 value={tip > 0 ? rupees(tip) : <button type="button" onClick={() => document.getElementById("co-tip")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="font-semibold text-info">Add a tip</button>}
               />
             ) : null}
+            {deposit > 0 ? <BillRow label="Refundable deposit" value={rupees(deposit)} /> : null}
             {toCustomer ? (
               <BillRow
                 label={visits ? "Visit charge" : "Delivery fee"}
                 value={fee === 0 ? <>{settings.deliveryFee > 0 ? <span className="mr-1.5 text-muted-foreground line-through">{rupees(settings.deliveryFee)}</span> : null}<span className="font-semibold text-success">FREE</span></> : rupees(fee)}
               />
             ) : null}
-            <BillTotal>{saved > 0 ? <span className="mr-2 text-[13px] md:text-[15px] font-normal text-muted-foreground line-through">{rupees(total + saved)}</span> : null}{rupees(total)}</BillTotal>
+            <BillTotal {...(advance > 0 ? { label: "Total" } : {})}>{saved > 0 ? <span className="mr-2 text-[13px] md:text-[15px] font-normal text-muted-foreground line-through">{rupees(total + saved)}</span> : null}{rupees(total)}</BillTotal>
+            {advance > 0 ? (
+              <>
+                <BillRow label="Advance, paid now" value={rupees(advance)} />
+                <BillRow label="Balance, paid on the day" value={rupees(total - advance)} />
+              </>
+            ) : null}
         </BillDetails>
+        {deposit > 0 ? <p className={cn(CARD, "order-6 text-sm md:text-base text-muted-foreground")}>The deposit of {rupees(deposit)} comes back to you once the pieces are returned in good condition.</p> : null}
 
         {paymentMethods.length > 1 ? (
           <section id="co-payment" className={cn(CARD, "grid gap-2 scroll-mt-20 order-7")} role="radiogroup" aria-label="How would you like to pay?">
@@ -501,14 +530,18 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
               >
                 <span className="grid gap-0.5">
                   <span className="flex items-center gap-2 font-bold">
-                    {m === "online" ? (visits ? "Pay now" : "Pay online") : online ? "Pay directly later" : visits ? "Pay after the service" : fulfilment === "delivery" ? "Cash on delivery" : shop ? "Pay at the shop" : "Pay at the restaurant"}
+                    {m === "online" ? (visits ? (hasAdvance ? "Pay the advance now" : "Pay now") : "Pay online") : online ? "Pay directly later" : visits ? "Pay after the service" : fulfilment === "delivery" ? "Cash on delivery" : shop ? "Pay at the shop" : "Pay at the restaurant"}
                     {m === "online" ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] md:text-xs font-semibold text-primary">Recommended</span> : null}
                   </span>
-                  <span className="text-xs md:text-sm text-muted-foreground">{m === "online" ? `UPI, cards and netbanking, securely through Razorpay.${online ? " You get a full refund if we decline." : ""}` : online ? "Settle by UPI or bank transfer once we have agreed." : visits ? "Pay with cash or UPI once the work is done." : "Pay with cash or UPI when you receive your order."}</span>
+                  <span className="text-xs md:text-sm text-muted-foreground">{m === "online" ? `${hasAdvance ? "Holds your date. The rest is paid on the day. " : ""}UPI, cards and netbanking, securely through Razorpay.${online ? " You get a full refund if we decline." : ""}` : online ? "Settle by UPI or bank transfer once we have agreed." : visits ? "Pay with cash or UPI once the work is done." : "Pay with cash or UPI when you receive your order."}{carried ? (m === "online" ? " Can reach you the same day." : " Comes by courier. Same-day delivery is only for orders paid online.") : ""}</span>
                 </span>
               </button>
             ))}
           </section>
+        ) : carried && payment === "cod" ? (
+          <p id="co-payment" className={cn(CARD, "order-7 scroll-mt-20 text-sm md:text-base")}>
+            <span className="font-bold">Cash on delivery.</span> <span className="text-muted-foreground">Pay with cash or UPI when your parcel arrives. It comes by courier.</span>
+          </p>
         ) : visits && payment === "cod" ? (
           <p id="co-payment" className={cn(CARD, "order-7 scroll-mt-20 text-sm md:text-base")}>
             <span className="font-bold">{online ? "Pay directly later." : "Pay after the service."}</span> <span className="text-muted-foreground">{online ? "By UPI or bank transfer, once we have agreed." : "Cash or UPI, once the work is done."}</span>
@@ -547,7 +580,7 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
             )}
           </div>
           <Button type="button" size="lg" disabled={pending} onClick={submit} className="h-14 rounded-full bg-info text-lg md:text-xl font-semibold text-background hover:bg-info/90">
-            {pending ? (payment === "online" ? "Opening payment..." : visits ? "Booking..." : "Placing order...") : `${payment === "online" ? (visits ? "Pay and book" : "Pay") : visits ? "Book now" : "Place order"} | ${rupees(total)}`}
+            {pending ? (payment === "online" ? "Opening payment..." : visits ? "Booking..." : "Placing order...") : `${payment === "online" ? (visits ? (advance > 0 ? "Pay advance and book" : "Pay and book") : "Pay") : visits ? "Book now" : cart.renting ? "Book rental" : "Place order"} | ${rupees(payNow)}`}
           </Button>
         </div>
       </div>
@@ -565,4 +598,10 @@ export function CheckoutForm({ signedIn, savedAddresses, themeVars, settings, zo
       />
     </div>
   )
+}
+
+/** What the guest reads under the address about the delivery there. */
+function quoteLine(quote: DeliveryQuote, visits: boolean): string {
+  if (quote.courier) return `Sent by courier${quote.courier.days ? `, arrives by ${quote.courier.days}` : ""} · ₹${quote.fee} delivery`
+  return `${visits ? "Visiting" : "Delivering to"} ${quote.zoneName}${quote.etaMinutes ? ` · about ${quote.etaMinutes} min` : ""}${quote.minOrder ? ` · minimum order ₹${quote.minOrder}` : ""}`
 }

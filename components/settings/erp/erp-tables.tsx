@@ -15,6 +15,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { toast } from "@/lib/toast"
 
 import { ago } from "./erp-connect"
+import { Copy01Icon, Key01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type LinkRow = { id: string; externalCode: string; externalName: string; itemId: string | null; itemName: string | null; matchedBy: string | null; ignored: boolean; lastPrice: number | null; lastStock: number | null }
 export type ExportRow = { orderId: string; orderCode: string; status: string; externalNumber: string | null; lastError: string | null; updatedAt: Date }
@@ -186,13 +188,13 @@ export function ApiKeysPanel({ rows, baseUrl }: { rows: KeyRow[]; baseUrl: strin
           <Label htmlFor="erp-key-name">New key for</Label>
           <Input id="erp-key-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Tally partner" className="w-64" />
         </div>
-        <Button type="submit" disabled={creating || pending}>Make API key</Button>
+        <Button type="submit" disabled={creating || pending}><HugeiconsIcon icon={Key01Icon} strokeWidth={2} data-icon="inline-start" />Make API key</Button>
       </form>
       {made ? (
         <div className="grid gap-1.5 rounded-lg border p-3">
           <div className="flex gap-2">
             <Input readOnly value={made} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
-            <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(made); toast.success("Key copied.") }}>Copy</Button>
+            <Button type="button" variant="outline" onClick={async () => { await navigator.clipboard.writeText(made); toast.success("Key copied.") }}><HugeiconsIcon icon={Copy01Icon} strokeWidth={2} data-icon="inline-start" />Copy</Button>
           </div>
           <p className="text-xs text-muted-foreground">Copy it now and give it to your vendor privately. Tany shows it only once.</p>
         </div>

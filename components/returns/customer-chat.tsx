@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react"
-import { Add01Icon, BubbleChatIcon, Call02Icon, MinusSignIcon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Alert02Icon, ArrowRight01Icon, BubbleChatIcon, Call02Icon, MinusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { openReturnChat, pressReturnButton, readReturnChat, sendReturnMessage } from "@/app/(tenant)/sites/[dealer]/return-actions"
@@ -189,7 +189,7 @@ function Actions({ view, busy, press, startNew }: { view: CustomerView; busy: bo
               )
             })}
           </ul>
-          <Button type="button" disabled={busy || picked.length === 0} onClick={() => press({ kind: "items", lines: picked })}>Continue</Button>
+          <Button type="button" disabled={busy || picked.length === 0} onClick={() => press({ kind: "items", lines: picked })}>Continue<HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
@@ -198,9 +198,9 @@ function Actions({ view, busy, press, startNew }: { view: CustomerView; busy: bo
         {view.canTalk ? chip("Talk to the shop", { kind: "talk" }) : null}
         {view.canAskRefund ? chip("Where is my refund?", { kind: "refund" }) : null}
         {view.canWithdraw ? chip("Cancel this return", { kind: "withdraw" }) : null}
-        {view.overdue && view.shopPhone ? <a href={`tel:${view.shopPhone}`} className={buttonVariants({ size: "sm" })}>Call the shop</a> : null}
+        {view.overdue && view.shopPhone ? <a href={`tel:${view.shopPhone}`} className={buttonVariants({ size: "sm" })}><HugeiconsIcon icon={Call02Icon} strokeWidth={2} data-icon="inline-start" />Call the shop</a> : null}
         {view.canStartNew ? (
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={startNew}>Report another problem</Button>
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={startNew}><HugeiconsIcon icon={Alert02Icon} strokeWidth={2} data-icon="inline-start" />Report another problem</Button>
         ) : null}
       </div>
       {draft && view.policy ? <p className="text-xs whitespace-pre-wrap text-muted-foreground">Return policy: {view.policy}</p> : null}

@@ -1,16 +1,19 @@
 "use client"
 
 import type { Dispatch, SetStateAction } from "react"
-import { Copy01Icon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Copy01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { ImageUpload } from "@/components/restaurant/image-upload"
+import { ReelUploads } from "@/components/restaurant/reel-uploads"
+import { ServicePhotos } from "@/components/restaurant/service-photos"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { GUIDE_LIMITS } from "@/lib/restaurant/menu"
+import { MAX_REEL_BYTES } from "@/lib/restaurant/service-media"
 import { type GuideDraft, type GuideSource, copyGuide, newRowId } from "@/lib/restaurant/service-guide"
 import { toast } from "@/lib/toast"
 
@@ -57,7 +60,7 @@ export function ServiceGuideFields({ online = false, value, onChange, error, sou
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <FieldDescription>{online ? "Fills the lists that are still empty." : "Fills the lists and equipment that are still empty. Before and after photos are not copied."}</FieldDescription>
+          <FieldDescription>{online ? "Fills the lists that are still empty." : "Fills the lists and equipment that are still empty. Photos and reels are not copied."}</FieldDescription>
         </div>
       ) : null}
       <FieldGroup>
@@ -76,7 +79,7 @@ export function ServiceGuideFields({ online = false, value, onChange, error, sou
             <div key={e.id} className="grid gap-3 rounded-lg border p-3">
               <div className="flex items-center gap-2">
                 <Input aria-label={`Equipment ${i + 1} name`} value={e.name} placeholder="Quiet clippers" onChange={(ev) => setEquipment(e.id, { name: ev.target.value })} />
-                <Button type="button" variant="ghost" size="sm" aria-label={`Remove equipment ${i + 1}`} onClick={() => onChange((g) => ({ ...g, equipment: g.equipment.filter((x) => x.id !== e.id) }))}>
+                <Button type="button" variant="ghost" size="sm" aria-label={`Remove equipment ${i + 1}`} onClick={() => onChange((g) => ({ ...g, equipment: g.equipment.filter((x) => x.id !== e.id) }))}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
                   Remove
                 </Button>
               </div>
@@ -84,7 +87,7 @@ export function ServiceGuideFields({ online = false, value, onChange, error, sou
             </div>
           ))}
           {value.equipment.length < GUIDE_LIMITS.equipment ? (
-            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => onChange((g) => ({ ...g, equipment: [...g.equipment, { id: newRowId(), name: "", photo: "" }] }))}>
+            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => onChange((g) => ({ ...g, equipment: [...g.equipment, { id: newRowId(), name: "", photo: "" }] }))}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
               Add equipment
             </Button>
           ) : null}
@@ -97,7 +100,7 @@ export function ServiceGuideFields({ online = false, value, onChange, error, sou
             <div key={r.id} className="grid gap-3 rounded-lg border p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">Pair {i + 1}</span>
-                <Button type="button" variant="ghost" size="sm" aria-label={`Remove pair ${i + 1}`} onClick={() => onChange((g) => ({ ...g, results: g.results.filter((x) => x.id !== r.id) }))}>
+                <Button type="button" variant="ghost" size="sm" aria-label={`Remove pair ${i + 1}`} onClick={() => onChange((g) => ({ ...g, results: g.results.filter((x) => x.id !== r.id) }))}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
                   Remove pair
                 </Button>
               </div>
@@ -106,11 +109,22 @@ export function ServiceGuideFields({ online = false, value, onChange, error, sou
             </div>
           ))}
           {value.results.length < GUIDE_LIMITS.results ? (
-            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => onChange((g) => ({ ...g, results: [...g.results, { id: newRowId(), before: "", after: "" }] }))}>
+            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => onChange((g) => ({ ...g, results: [...g.results, { id: newRowId(), before: "", after: "" }] }))}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
               Add a before and after pair
             </Button>
           ) : null}
         </Field>}
+        <Field>
+          <FieldLabel>Past work</FieldLabel>
+          <FieldDescription>Photos of jobs you have done for this service. Customers see them as a gallery.</FieldDescription>
+          <ServicePhotos value={value.work} onChange={(next) => onChange((g) => ({ ...g, work: typeof next === "function" ? next(g.work) : next }))} max={GUIDE_LIMITS.work} cover={false} label="photos of past work" />
+        </Field>
+
+        <Field>
+          <FieldLabel>Reels</FieldLabel>
+          <FieldDescription>Short upright videos of your work, up to {MAX_REEL_BYTES / 1024 / 1024} MB each. Add the Instagram link of the same reel if you like.</FieldDescription>
+          <ReelUploads value={value.reels} onChange={(next) => onChange((g) => ({ ...g, reels: typeof next === "function" ? next(g.reels) : next }))} />
+        </Field>
         {error ? <FieldError>{error}</FieldError> : null}
       </FieldGroup>
     </FieldSet>

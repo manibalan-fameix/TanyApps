@@ -1,6 +1,6 @@
 "use client"
 
-import { Copy01Icon } from "@hugeicons/core-free-icons"
+import { Copy01Icon, Key01Icon, PencilEdit02Icon, Tick02Icon, Unlink03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
@@ -132,8 +132,8 @@ export function ShiprocketPanel({
               )}
             </Field>
             <div className="form-wide flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>Change API user</Button>
-              <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={pending} onClick={() => setAsk({ title: "Disconnect Shiprocket? Parcels already booked stay in your Shiprocket account.", label: "Disconnect", destructive: true, go: () => run(disconnectShiprocket, "Shiprocket disconnected") })}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} data-icon="inline-start" />Change API user</Button>
+              <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={pending} onClick={() => setAsk({ title: "Disconnect Shiprocket? Parcels already booked stay in your Shiprocket account.", label: "Disconnect", destructive: true, go: () => run(disconnectShiprocket, "Shiprocket disconnected") })}><HugeiconsIcon icon={Unlink03Icon} strokeWidth={2} data-icon="inline-start" />
                 Disconnect
               </Button>
             </div>
@@ -165,7 +165,7 @@ export function ShiprocketPanel({
               {account ? (
                 <Button type="button" variant="ghost" className="w-fit" onClick={() => setEditing(false)}>Cancel</Button>
               ) : null}
-              <Button type="submit" className="w-fit" disabled={pending}>{account ? "Save API user" : "Connect Shiprocket"}</Button>
+              <Button type="submit" className="w-fit" disabled={pending}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />{account ? "Save API user" : "Connect Shiprocket"}</Button>
             </FieldGroup>
           </form>
           {!account && referralUrl ? (
@@ -192,7 +192,7 @@ export function ShiprocketPanel({
           <FieldGroup className="grid form-grid">
             <Copyable label="Webhook address" value={webhookUrl} />
             <Copyable label="Token" value={account.webhookToken} />
-            <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={pending} onClick={() => setAsk({ title: "Make a new token? Paste it into Shiprocket again, or tracking updates stop.", label: "Make new token", go: () => run(resetWebhookToken, "New token made. Paste it into Shiprocket.") })}>
+            <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={pending} onClick={() => setAsk({ title: "Make a new token? Paste it into Shiprocket again, or tracking updates stop.", label: "Make new token", go: () => run(resetWebhookToken, "New token made. Paste it into Shiprocket.") })}><HugeiconsIcon icon={Key01Icon} strokeWidth={2} data-icon="inline-start" />
               New token
             </Button>
           </FieldGroup>

@@ -33,6 +33,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Add01Icon, Copy01Icon, Delete02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const ROLES = [{ value: "staff", label: "Staff" }, { value: "manager", label: "Manager" }]
 
@@ -46,6 +48,7 @@ export function InviteTeammate({ managers = false }: { /** Also offer the manage
   const [role, setRole] = useState<"staff" | "manager">("staff")
   const [error, setError] = useState("")
   const [link, setLink] = useState("")
+  const [emailed, setEmailed] = useState(false)
   const [pending, start] = useTransition()
 
   const reset = (next: boolean) => {
@@ -55,6 +58,7 @@ export function InviteTeammate({ managers = false }: { /** Also offer the manage
       setRole("staff")
       setError("")
       setLink("")
+      setEmailed(false)
     }
   }
 
@@ -65,6 +69,7 @@ export function InviteTeammate({ managers = false }: { /** Also offer the manage
       if (res.ok) {
         setError("")
         setLink(res.link)
+        setEmailed(res.emailed)
       } else setError(res.error)
     })
   }
@@ -87,16 +92,17 @@ export function InviteTeammate({ managers = false }: { /** Also offer the manage
             <DialogHeader>
               <DialogTitle>Invitation ready</DialogTitle>
               <DialogDescription>
-                Send this link to {contact}. It works once, only for that email or number, and expires in 7 days. They sign in with their
-                own account and accept. This link is shown only now.
+                {emailed ? `We've emailed this link to ${contact}. You can also send it yourself.` : `Send this link to ${contact}.`} It works
+                once, only for that email or number, and expires in 7 days. They sign in with their own account and accept. This link is
+                shown only now.
               </DialogDescription>
             </DialogHeader>
             <Input readOnly value={link} aria-label="Invitation link" onFocus={(e) => e.currentTarget.select()} />
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => reset(false)}>
+              <Button type="button" variant="outline" onClick={() => reset(false)}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
                 Done
               </Button>
-              <Button type="button" onClick={copy}>
+              <Button type="button" onClick={copy}><HugeiconsIcon icon={Copy01Icon} strokeWidth={2} data-icon="inline-start" />
                 Copy link
               </Button>
             </DialogFooter>
@@ -143,7 +149,7 @@ export function InviteTeammate({ managers = false }: { /** Also offer the manage
               </p>
             ) : null}
             <DialogFooter>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" disabled={pending}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
                 {pending ? "Creating..." : "Create invitation"}
               </Button>
             </DialogFooter>
@@ -170,7 +176,7 @@ export function RevokeInvite({ inviteId, label }: { inviteId: string; label: str
           else toast.error(res.error)
         })
       }
-    >
+    ><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
       Revoke
     </Button>
   )

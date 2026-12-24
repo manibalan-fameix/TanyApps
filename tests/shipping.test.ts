@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { labelAmounts } from "../lib/shipping/amounts"
-import { orderOptions, pickOptions, pinOf, preferencesFrom, suggestParcel, type ShipOption } from "../lib/shipping/parcel"
+import { chargeableKg, embedView, localityQueries, orderOptions, pickOptions, pinOf, preferencesFrom, suggestParcel, volumetricKg, type ShipOption } from "../lib/shipping/parcel"
 import { couriersFor, stageOf } from "../lib/shipping/shiprocket-api"
 
 describe("Shiprocket status words become Tany's few stages", () => {
@@ -130,5 +130,53 @@ describe("the customer's pincode for a courier", () => {
     expect(pinOf({ pincode: "6032", address: "Near the bus stand" })).toBeNull()
     expect(pinOf({ pincode: null, address: null })).toBeNull()
     expect(pinOf({ pincode: null, address: "Phone 9443411709" })).toBeNull()
+  })
+})
+
+describe("the area of an address, for a rider's map pin", () => {
+  it("gives locality names, most specific first, and never the name, house, landmark or numbers", () => {
+    expect(localityQueries("Landscare Apsara - 27B, near ration shop, Revathipuram, Narmada Nagar, Urapakkam, Chennai, Ayyancheri, Tamil Nadu 603210")).toEqual(["Revathipuram", "Narmada Nagar", "Urapakkam"])
+  })
+  it("gives nothing for an address that is only a house and a pincode", () => {
+    expect(localityQueries("12/4, 603210")).toEqual([])
+    expect(localityQueries(null)).toEqual([])
+  })
+})
+
+describe("riders for cash on delivery", () => {
+  it("are never picked as cheapest or fastest when they cannot be chosen", () => {
+    const options: ShipOption[] = [
+      { key: "c1", courierId: 1, name: "Amazon Surface", rate: 196, days: "Dec 27", etaDays: 3, quick: false },
+      { key: "q0", courierId: null, name: "Shiprocket Quick", rate: 65, days: "about 1 h", etaDays: 1 / 24, quick: true, unavailable: "Riders don't collect cash." },
+    ]
+    expect(pickOptions(options)).toEqual({ cheapest: "c1", fastest: "c1", usual: null })
+  })
+})
+
+describe("embedView", () => {
+  const urapakkam = { lat: 12.8639, lng: 80.083 }
+  const chitlapakkam = { lat: 12.93307, lng: 80.14049 }
+  it("zooms so a 13 km trip fits and centres it below the cropped strip", () => {
+    const v = embedView(urapakkam, chitlapakkam)
+    expect(v.zoom).toBe(11)
+    expect(v.lng).toBeCloseTo((urapakkam.lng + chitlapakkam.lng) / 2, 4)
+    expect(v.lat).toBeGreaterThan((urapakkam.lat + chitlapakkam.lat) / 2)
+  })
+  it("zooms in for a short trip and out for a long one, within 3 to 16", () => {
+    expect(embedView(urapakkam, { lat: 12.865, lng: 80.084 }).zoom).toBe(16)
+    expect(embedView(urapakkam, { lat: 28.61, lng: 77.2 }).zoom).toBeGreaterThanOrEqual(3)
+    expect(embedView(urapakkam, { lat: 28.61, lng: 77.2 }).zoom).toBeLessThan(6)
+  })
+})
+
+describe("volumetricKg and chargeableKg", () => {
+  it("weighs a box by its size and charges the heavier, rounded up to half a kilo", () => {
+    const small = { weightKg: 1.6, lengthCm: 20, breadthCm: 15, heightCm: 10 }
+    expect(volumetricKg(small)).toBe(0.6)
+    expect(chargeableKg(small)).toBe(2)
+    const bulky = { weightKg: 0.4, lengthCm: 40, breadthCm: 30, heightCm: 20 }
+    expect(volumetricKg(bulky)).toBe(4.8)
+    expect(chargeableKg(bulky)).toBe(5)
+    expect(chargeableKg({ weightKg: 1.5, lengthCm: 10, breadthCm: 10, heightCm: 10 })).toBe(1.5)
   })
 })

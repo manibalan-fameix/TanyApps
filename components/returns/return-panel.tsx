@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { approveReturn, closeReturnConversation, recordReturnPayback, rejectReturn } from "@/lib/returns/admin-actions"
 import type { ShopResult, ShopThread } from "@/lib/returns/shop"
 import { toast } from "@/lib/toast"
+import { ArrowLeft01Icon, Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
 const METHOD_LABEL: Record<string, string> = { cash: "Cash", upi: "UPI", razorpay_dashboard: "Razorpay dashboard" }
@@ -117,8 +119,8 @@ function Decide({ thread, owner, pending, run }: { thread: ShopThread; owner: bo
           <FieldDescription>The customer sees this. It can&apos;t be undone.</FieldDescription>
         </Field>
         <div className="flex gap-2">
-          <Button type="submit" variant="destructive" disabled={pending || reason.trim().length < 3}>Reject return</Button>
-          <Button type="button" variant="ghost" onClick={() => setRejecting(false)}>Back</Button>
+          <Button type="submit" variant="destructive" disabled={pending || reason.trim().length < 3}><HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} data-icon="inline-start" />Reject return</Button>
+          <Button type="button" variant="ghost" onClick={() => setRejecting(false)}><HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />Back</Button>
         </div>
       </form>
     )
@@ -147,8 +149,8 @@ function Decide({ thread, owner, pending, run }: { thread: ShopThread; owner: bo
       <p className="text-muted-foreground">The customer keeps or throws away the items: nothing needs to come back.</p>
       {owner ? null : <p className="text-muted-foreground">Only the owner can approve a refund.</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending || !owner}>Approve refund</Button>
-        <Button type="button" variant="outline" disabled={pending} onClick={() => setRejecting(true)}>Reject…</Button>
+        <Button type="submit" disabled={pending || !owner}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Approve refund</Button>
+        <Button type="button" variant="outline" disabled={pending} onClick={() => setRejecting(true)}><HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} data-icon="inline-start" />Reject…</Button>
       </div>
     </form>
   )
@@ -198,7 +200,7 @@ function Payback({ thread, owner, pending, run }: { thread: ShopThread; owner: b
         </Field>
       </FieldGroup>
       {owner ? null : <p className="text-muted-foreground">Only the owner can record a refund.</p>}
-      <Button type="submit" disabled={pending || !owner}>Record {amount} as paid back</Button>
+      <Button type="submit" disabled={pending || !owner}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Record {amount} as paid back</Button>
     </form>
   )
 }

@@ -60,7 +60,7 @@ export async function login(email: string, password: string): Promise<string> {
   return body.token
 }
 
-export type PickupLocation = { name: string; address: string; city: string; pincode: string; phone: string; active: boolean }
+export type PickupLocation = { name: string; address: string; city: string; pincode: string; phone: string; active: boolean; /** Where Shiprocket has the address on the map; null when not set. */ pin: Pin | null }
 
 /** The pickup addresses saved in the shop's Shiprocket panel (Settings → Pickup Addresses). */
 export async function pickupLocations(token: string): Promise<PickupLocation[]> {
@@ -73,7 +73,15 @@ export async function pickupLocations(token: string): Promise<PickupLocation[]> 
     phone: String(p.phone ?? ""),
     // 2 = verified and in use, 1 = added; anything Shiprocket lists can be tried.
     active: Number(p.status ?? 1) !== 0,
+    pin: pinFrom(p.lat, p.long),
   }))
+}
+
+function pinFrom(lat: unknown, lng: unknown): Pin | null {
+  const a = Number(lat)
+  const b = Number(lng)
+  // India only, and never 0,0 (Shiprocket's empty value).
+  return Number.isFinite(a) && Number.isFinite(b) && a > 6 && a < 38 && b > 68 && b < 98 ? { lat: a, lng: b } : null
 }
 
 export type Courier = { id: number; name: string; rate: number; days: string; /** Days to deliver, a fraction for a rider; null when not given. */ etaDays: number | null; /** Cash-on-delivery fee inside `rate`. */ codFee?: number }
@@ -113,6 +121,17 @@ export async function couriersFor(token: string, q: { from: string; to: string; 
     .filter((c) => Number.isFinite(c.id) && c.id > 0)
     .sort((a, b) => a.rate - b.rate)
   return { couriers, recommended: body.data?.recommended_courier_company_id ?? null }
+}
+
+/** What is left in the shop's Shiprocket wallet, in rupees. Null when Shiprocket does not say. */
+export async function walletBalance(token: string): Promise<number | null> {
+  try {
+    const body = await call<{ data?: { balance_amount?: string | number } }>("/account/details/wallet-balance", { token })
+    const n = Number(body.data?.balance_amount)
+    return Number.isFinite(n) ? n : null
+  } catch {
+    return null
+  }
 }
 
 /** City and state for an Indian pincode, from Shiprocket's own list. Null when it does not know the pincode. */

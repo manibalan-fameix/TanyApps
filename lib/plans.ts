@@ -13,6 +13,8 @@ export type PlanConfig = {
   voiceEntry: boolean
   /** Automatic WhatsApp order or booking updates to customers, from the business's own number. Growth and above. */
   whatsappUpdates: boolean
+  /** The AI assistant in the backend that answers questions about the business and makes changes after a tap, by chat or voice. Pro and above. */
+  assistant: boolean
   /** Monthly price in rupees. Null for plans that are not sold in the self-serve flow. */
   monthlyPrice: number | null
 }
@@ -59,11 +61,11 @@ export function planPrice(key: SellablePlanKey, cycle: BillingCycle): number {
 
 // Live-car cap, feature flags and the price shown at onboarding.
 export const PLANS: Record<PlanKey, PlanConfig> = {
-  free: { label: "Free", maxLiveCars: 5, whiteLabel: false, customDomain: false, voiceEntry: false, whatsappUpdates: false, monthlyPrice: 0 },
-  starter: { label: "Starter", maxLiveCars: 25, whiteLabel: false, customDomain: false, voiceEntry: false, whatsappUpdates: false, monthlyPrice: 2999 },
-  growth: { label: "Growth", maxLiveCars: 50, whiteLabel: false, customDomain: false, voiceEntry: true, whatsappUpdates: true, monthlyPrice: 4999 },
-  pro: { label: "Pro", maxLiveCars: 100, whiteLabel: true, customDomain: true, voiceEntry: true, whatsappUpdates: true, monthlyPrice: 8999 },
-  scale: { label: "100+ cars", maxLiveCars: 1000, whiteLabel: true, customDomain: true, voiceEntry: true, whatsappUpdates: true, monthlyPrice: null },
+  free: { label: "Free", maxLiveCars: 5, whiteLabel: false, customDomain: false, voiceEntry: false, whatsappUpdates: false, assistant: false, monthlyPrice: 0 },
+  starter: { label: "Starter", maxLiveCars: 25, whiteLabel: false, customDomain: false, voiceEntry: false, whatsappUpdates: false, assistant: false, monthlyPrice: 2999 },
+  growth: { label: "Growth", maxLiveCars: 50, whiteLabel: false, customDomain: false, voiceEntry: true, whatsappUpdates: true, assistant: false, monthlyPrice: 4999 },
+  pro: { label: "Pro", maxLiveCars: 100, whiteLabel: true, customDomain: true, voiceEntry: true, whatsappUpdates: true, assistant: true, monthlyPrice: 8999 },
+  scale: { label: "100+ cars", maxLiveCars: 1000, whiteLabel: true, customDomain: true, voiceEntry: true, whatsappUpdates: true, assistant: true, monthlyPrice: null },
 }
 
 /** Menu items a restaurant can list, per plan. Null means unlimited. Scale is not sold to restaurants, so it is unlimited too. */

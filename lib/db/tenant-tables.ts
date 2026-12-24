@@ -63,12 +63,14 @@ import {
   rcTransfers,
   returnMedia,
   returnMessages,
+  rentals,
   shipments,
   shippingAccounts,
   reviews,
   routeDistances,
   securityAuditEvents,
   vendorOtpBlocks,
+  emailSuppressions,
   phoneVerifications,
   stockAdjustments,
   tableBookings,
@@ -106,7 +108,7 @@ const PLATFORM_DIRECT = { dealerUsers, teamManagers, brandBranches, dealerDomain
 const MOTORS_DIRECT = { cars, leads, bookings } as const
 
 /** TanyEats. */
-const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, diningTables, tableHolds, menuCategories, menuItems, orders, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia, whatsappAccounts, whatsappTemplates, whatsappMessageTemplates, whatsappBots, whatsappConversations, whatsappChatMessages } as const
+const EATS_DIRECT = { monthlyPlans, monthlyPlanItems, tableBookings, diningTables, tableHolds, menuCategories, menuItems, orders, rentals, deliveryPartners, deliveryZones, stockAdjustments, orderLocations, orderReturns, orderReturnLines, returnMessages, returnMedia, whatsappAccounts, whatsappTemplates, whatsappMessageTemplates, whatsappBots, whatsappConversations, whatsappChatMessages } as const
 
 /** TanyExpert. It also uses the TanyEats group: a service is a menu item and a booking is an order. */
 const EXPERTS_DIRECT = { expertSettings, appointments } as const
@@ -130,4 +132,4 @@ export const CHILD_TENANT_TABLES = { carMedia, rcLookups, carViews, rcTransfers,
  * Tables that are deliberately not tenant-scoped: the tenant root itself, authentication, and shared reference data. Code
  * reads them only through lib/tenant, lib/auth and lib/variants (the raw client is blocked everywhere else by ESLint).
  */
-export const GLOBAL_TABLES = { dealers, brands, users, accounts, userProductPhones, variants, cronRuns, routeDistances, paymentExceptions, securityAuditEvents, usageEvents, usageCounters, usageLimits, erpDevicePairings, vendorOtpBlocks } as const
+export const GLOBAL_TABLES = { dealers, brands, users, accounts, userProductPhones, variants, cronRuns, routeDistances, paymentExceptions, securityAuditEvents, usageEvents, usageCounters, usageLimits, erpDevicePairings, vendorOtpBlocks, emailSuppressions } as const

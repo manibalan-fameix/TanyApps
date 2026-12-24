@@ -41,7 +41,7 @@ export default async function CentralLogin({ searchParams }: { searchParams: Pro
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex flex-col items-center gap-2 self-center">
           <DealerMark name={dealer.displayName} logoUrl={dealer.logoUrl} className="size-14 rounded-xl text-xl" />
-          <span className="text-lg font-semibold">{dealer.displayName}</span>
+          <span className="text-base font-semibold">{dealer.displayName}</span>
           {dealer.city ? <span className="-mt-1 text-sm text-muted-foreground">{dealer.city}</span> : null}
         </div>
         <Card>

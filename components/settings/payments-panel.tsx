@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Link04Icon, RefreshIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const STATUS_LABEL: Record<string, string> = {
   created: "Pending KYC",
@@ -105,7 +107,7 @@ export function PaymentsPanel({
           />
         </div>
         {error ? <p className="form-wide text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" disabled={pending} className="w-fit">
+        <Button type="submit" disabled={pending} className="w-fit"><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />
           Connect
         </Button>
       </form>
@@ -123,7 +125,7 @@ export function PaymentsPanel({
           size="sm"
           disabled={pending}
           onClick={refresh}
-        >
+        ><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />
           Refresh status
         </Button>
       </div>

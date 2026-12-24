@@ -5,7 +5,7 @@
 // templates as WhatsApp messages on the right. On a phone the filters open from a "Filters" button. "Use" adds one to the
 // business's account as it is (Meta approves it straight away); "Customise" opens it as a draft in Tany's editor, which then
 // goes to Meta for review like any other.
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons"
+import { Add01Icon, ArrowDown01Icon, Delete02Icon, FilterIcon, PencilEdit02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -177,8 +177,8 @@ export function MetaLibrary({
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="mr-auto text-sm text-muted-foreground">Showing {Math.min(shown, results.length)} of {results.length} results</p>
-            {active ? <Button size="sm" variant="ghost" onClick={clear}>Clear filters</Button> : null}
-            <Button size="sm" variant="outline" className="lg:hidden" onClick={() => setFiltersOpen(true)}>{active ? `Filters (${active})` : "Filters"}</Button>
+            {active ? <Button size="sm" variant="ghost" onClick={clear}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Clear filters</Button> : null}
+            <Button size="sm" variant="outline" className="lg:hidden" onClick={() => setFiltersOpen(true)}><HugeiconsIcon icon={FilterIcon} strokeWidth={2} data-icon="inline-start" />{active ? `Filters (${active})` : "Filters"}</Button>
           </div>
           {results.length ? (
             <>
@@ -190,7 +190,7 @@ export function MetaLibrary({
                 ))}
               </ul>
               {shown < results.length ? (
-                <Button variant="outline" size="sm" className="w-fit self-center" onClick={() => setShown((n) => n + PAGE)}>Show more</Button>
+                <Button variant="outline" size="sm" className="w-fit self-center" onClick={() => setShown((n) => n + PAGE)}>Show more<HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
               ) : null}
             </>
           ) : (
@@ -310,9 +310,9 @@ function LibraryCard({ template: t, shop, isAdded, disabled, onUse }: { template
       </CardContent>
       {disabled ? null : (
         <CardFooter className="gap-2">
-          <Button size="sm" disabled={addBlocked !== null} onClick={onUse}>Use template</Button>
+          <Button size="sm" disabled={addBlocked !== null} onClick={onUse}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Use template</Button>
           {customBlocked ? null : (
-            <Link href={`${ROOT}/new?library=${encodeURIComponent(t.name)}&lang=${encodeURIComponent(t.language)}`} className={buttonVariants({ size: "sm", variant: "outline" })} aria-label={`Customise ${t.name}`}>
+            <Link href={`${ROOT}/new?library=${encodeURIComponent(t.name)}&lang=${encodeURIComponent(t.language)}`} className={buttonVariants({ size: "sm", variant: "outline" })} aria-label={`Customise ${t.name}`}><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} data-icon="inline-start" />
               Customise
             </Link>
           )}
@@ -384,7 +384,7 @@ function UseSheet({ template, shop, connected, onClose }: { template: MetaLibrar
             ) : null}
             <TemplatePreview header={template.header} body={template.body} footer={template.footer} buttons={libraryButtons(template, { url, phone })} examples={template.bodyParams} />
             {connected ? null : <p className="text-sm text-muted-foreground">Connect your WhatsApp number on the Setup tab first. Meta adds the template to your number&apos;s account.</p>}
-            <Button className="w-fit" disabled={!connected || !ready || pending} onClick={add}>{pending ? "Adding..." : "Add to my templates"}</Button>
+            <Button className="w-fit" disabled={!connected || !ready || pending} onClick={add}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />{pending ? "Adding..." : "Add to my templates"}</Button>
           </FieldGroup>
         ) : null}
       </SheetContent>

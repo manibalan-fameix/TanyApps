@@ -1,10 +1,10 @@
 "use server"
 
-import { and, asc, eq, inArray, isNull } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm"
 import { z } from "zod"
 
 import { billingState } from "@/lib/billing/state"
-import { coupons, deliveryZones, menuItems, orders, reviews } from "@/lib/db/schema"
+import { coupons, deliveryZones, menuItems, orders, rentals, reviews } from "@/lib/db/schema"
 import { scopedDb } from "@/lib/db/scoped"
 import { rateLimit } from "@/lib/core/rate-limit"
 import { checkoutKeyFor, verifyPaymentFor } from "@/lib/route/brand-razorpay"
@@ -13,6 +13,8 @@ import { rememberConsent as rememberWhatsAppConsent } from "@/lib/whatsapp/queue
 import { runStockBot } from "@/lib/restaurant/auto-confirm"
 import { applyOrderPayment, expireUnpaidOrders, onlinePaymentsAvailable, payoutAccountFor } from "@/lib/restaurant/payments"
 import { checkoutSchema, coordsToStore, couponDiscount, priceOrder } from "@/lib/restaurant/orders"
+import { indiaToday, planRental, readRental, rentalPieces, takenPickupDays } from "@/lib/restaurant/rental"
+import { advanceDue, paidOnline, readAdvance } from "@/lib/experts/advance"
 import { atCustomerPlace, dealerOrderSettings, paymentOptions } from "@/lib/restaurant/settings"
 import { findZone } from "@/lib/restaurant/delivery"
 import { pinAgreement } from "@/lib/core/geo/pin-check"
@@ -33,6 +35,7 @@ import { MAX_SERVICE_MINUTES, visitMinutes } from "@/lib/experts/settings"
 import type { DaySlots } from "@/lib/experts/slots"
 import { TIME_TAKEN, type Visit, checkVisit, freeDays } from "@/lib/experts/store"
 import { ORDER_INDUSTRIES, pricesIncludeGst, takesVisits, worksOnline } from "@/lib/verticals"
+import { type CourierQuote, canShip, courierQuote } from "@/lib/shipping/courier-quote"
 
 type Fail = { ok: false; error: string; field?: string }
 
@@ -52,15 +55,35 @@ export async function previewCoupon(code: string, subtotal: number): Promise<{ o
   return "error" in result ? { ok: false, error: result.error } : { ok: true, discount: result.discount }
 }
 
-export type DeliveryQuote = { zoneName: string; fee: number; minOrder: number | null; etaMinutes: number | null }
+export type DeliveryQuote = {
+  zoneName: string
+  fee: number
+  minOrder: number | null
+  etaMinutes: number | null
+  /** Beyond the shop's own area: sent by Shiprocket courier, at its live price, arriving by `days`. */
+  courier?: { days: string }
+}
 
 /** What delivering to a pincode would cost, so the checkout can show it before the order is placed. */
-export async function previewDelivery(pincode: string, lat: number | null = null, lng: number | null = null): Promise<{ ok: true; quote: DeliveryQuote | null } | Fail> {
+export async function previewDelivery(
+  pincode: string,
+  lat: number | null = null,
+  lng: number | null = null,
+  /** The cart, for a courier price: how many pieces, its value, and whether it is cash on delivery. */
+  cart: { items?: number; value?: number; cod?: boolean } = {},
+): Promise<{ ok: true; quote: DeliveryQuote | null } | Fail> {
   const ctx = await context()
   if (!ctx) return unavailable
   if (!(await rateLimit(`quote:${ctx.dealer.id}:${ctx.ip}`, 60, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
   const check = await areaCheck(ctx.dealer, pincode.trim(), lat !== null && lng !== null && validCoords(lat, lng) ? { lat, lng } : null)
   if (!check.deliverable) return { ok: false, error: notDeliverable(check, takesVisits(ctx.dealer.industry)), field: "pincode" }
+  if (check.courier) {
+    const items = Math.min(200, Math.max(1, Math.floor(Number(cart.items) || 1)))
+    const value = Math.min(10_000_000, Math.max(0, Number(cart.value) || 0))
+    const q = await courierQuote(ctx.dealer.id, { toPincode: pincode.trim(), items, cod: cart.cod === true, value })
+    if (!q) return { ok: false, error: NO_COURIER, field: "pincode" }
+    return { ok: true, quote: { zoneName: "Courier", fee: q.fee, minOrder: null, etaMinutes: null, courier: { days: q.days } } }
+  }
   if (!check.zonesEnabled || check.zone === null || check.fee === null) return { ok: true, quote: null }
   return { ok: true, quote: { zoneName: check.zone, fee: check.fee, minOrder: check.minOrder, etaMinutes: check.etaMinutes } }
 }
@@ -85,6 +108,23 @@ export async function getFreeTimes(lines: unknown): Promise<{ ok: true; minutes:
   const minutes = visitMinutes(parsed.data, new Map(items.map((i) => [i.id, i.details?.durationMinutes])))
   if (minutes > MAX_SERVICE_MINUTES) return { ok: false, error: TOO_LONG }
   return { ok: true, minutes, days: await freeDays(ctx.dealer, minutes) }
+}
+
+/** The pickup days a rented piece cannot go out on in the coming months, because every piece is booked then. Only days leave the server. */
+export async function getRentalDays(itemId: unknown): Promise<{ ok: true; taken: string[]; today: string } | Fail> {
+  const ctx = await context()
+  if (!ctx) return unavailable
+  if (!(await rateLimit(`rent-days:${ctx.dealer.id}:${ctx.ip}`, 60, 10 * 60_000))) return { ok: false, error: "Too many tries. Please wait a moment." }
+  const id = z.string().uuid().safeParse(itemId)
+  if (!id.success) return { ok: false, error: "This piece is not for rent." }
+  await expireUnpaidOrders(ctx.dealer.id)
+  const db = scopedDb(ctx.dealer.id)
+  const [item] = await db.menuItems.select(and(eq(menuItems.id, id.data), eq(menuItems.published, true))!, { limit: 1 })
+  const terms = readRental(item?.details?.rental)
+  if (!item || !terms) return { ok: false, error: "This piece is not for rent." }
+  const today = indiaToday()
+  const booked = await db.rentals.select(and(eq(rentals.itemId, item.id), eq(rentals.isActive, true), gt(rentals.freeFrom, today))!)
+  return { ok: true, today, taken: takenPickupDays(rentalPieces(item.stockQuantity), booked.map((b) => ({ from: b.startsOn, until: b.freeFrom, qty: b.qty })), terms) }
 }
 
 export type PaymentCheckout = { orderId: string; keyId: string; amount: number; name: string; description: string }
@@ -120,6 +160,13 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
   // Unpaid online orders from earlier visitors give their stock back before this one looks for it.
   await expireUnpaidOrders(dealer.id)
 
+  // The delivery destination is the address the guest typed. Their live location only counts when it is that same
+  // place (it falls in the pincode they entered), otherwise someone far away could borrow a nearby phone location.
+  const here = await trustedPoint(data)
+  // The service radius is checked here too, so it cannot be skipped by calling this action directly.
+  const where = atCustomerPlace(data.fulfilment) ? await areaCheck(dealer, data.pincode.trim(), here) : null
+  if (where?.reason === "radius") return { ok: false, error: notDeliverable(where, visits), field: "pincode" }
+
   const ids = [...new Set(data.lines.map((l) => l.itemId))]
   const [items, couponRows, zoneRows] = await Promise.all([
     db.menuItems.select(and(eq(menuItems.published, true), inArray(menuItems.id, ids))),
@@ -134,18 +181,29 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
     Boolean(data.couponCode),
     new Date(),
     zoneRows.map((z) => ({ id: z.id, name: z.name, pincodes: z.pincodes, fee: z.fee, minOrder: z.minOrder, etaMinutes: z.etaMinutes, isActive: z.isActive })),
-    readServiceArea(dealer.serviceArea)?.radiusKm == null,
+    // A courier parcel beyond the shop's own area needs no delivery zone.
+    readServiceArea(dealer.serviceArea)?.radiusKm == null && !where?.courier,
     pricesIncludeGst(dealer.industry),
   )
   if (!priced.ok) return { ok: false, error: priced.error, field: priced.field }
-  // The delivery destination is the address the guest typed. Their live location only counts when it is that same
-  // place (it falls in the pincode they entered), otherwise someone far away could borrow a nearby phone location.
-  const here = await trustedPoint(data)
-  // The service radius is checked here too, so it cannot be skipped by calling this action directly.
-  if (atCustomerPlace(data.fulfilment)) {
-    const where = await areaCheck(dealer, priced.pincode ?? data.pincode, here)
-    if (where.reason === "radius") return { ok: false, error: notDeliverable(where, visits), field: "pincode" }
+  // Beyond the shop's own area the shopper pays Shiprocket's live courier price, priced again here so it cannot be changed
+  // in the browser. The shop's free-delivery offer is for its own area, so it does not apply.
+  let courier: CourierQuote | null = null
+  if (where?.courier) {
+    courier = await courierQuote(dealer.id, {
+      toPincode: data.pincode.trim(),
+      items: priced.lines.reduce((n, l) => n + l.qty, 0),
+      cod: data.paymentMethod === "cod",
+      value: priced.total - priced.deliveryFee,
+    })
+    if (!courier) return { ok: false, error: NO_COURIER, field: "pincode" }
   }
+  const deliveryFee = courier ? courier.fee : priced.deliveryFee
+  // A rental order holds days instead of taking stock, and adds the refundable deposit to what is paid.
+  const rented = planRental(data.lines, items)
+  if (!rented.ok) return { ok: false, error: rented.error, field: rented.field }
+  const rental = rented.rental
+  const total = priced.total - priced.deliveryFee + deliveryFee + (rental?.deposit ?? 0)
   let visit: Visit | undefined
   if (visits && data.startsAt !== null) {
     const minutes = visitMinutes(data.lines, new Map(items.map((i) => [i.id, i.details?.durationMinutes])))
@@ -155,15 +213,21 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
     visit = free
   }
   // A fully discounted order has nothing to charge, so it is settled at the counter like any other.
-  const online = data.paymentMethod === "online" && priced.total >= 1
+  const online = data.paymentMethod === "online" && total >= 1
+  // A booking whose services ask for an advance pays only that online now; the rest is paid on the day.
+  const byItem = new Map(items.map((i) => [i.id, i]))
+  const advance = online && visits ? advanceDue(priced.lines.map((l) => ({ advance: readAdvance(byItem.get(l.itemId)?.details?.advance), price: l.price, qty: l.qty })), total) : 0
+  const payNow = advance > 0 ? advance : total
 
   // Stock, order and stock log are written in ONE transaction (see placeOrderAtomically): a shortage, a failed insert or a crash
   // leaves the stock exactly as it was. Razorpay is called only after that has committed.
   let placed: Awaited<ReturnType<typeof placeOrderAtomically>>
   try {
     placed = await placeOrderAtomically(dealer.id, {
-      lines: priced.lines,
+      // Rented pieces come back, so they never leave the stock count.
+      lines: rental ? [] : priced.lines,
       visit,
+      rentals: rental?.rows,
       couponCode: priced.discount > 0 ? data.couponCode : null,
       order: {
         customerName: data.name,
@@ -174,13 +238,15 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
         lines: priced.lines,
         subtotal: priced.subtotal,
         discount: priced.discount,
-        deliveryFee: priced.deliveryFee,
+        deliveryFee,
         gst: priced.gst,
         tip: priced.tip,
-        total: priced.total,
+        total,
+        advance,
+        rental: rental ? { from: rental.from, to: rental.to, deposit: rental.deposit } : null,
         couponCode: priced.discount > 0 ? data.couponCode : null,
         pincode: priced.pincode,
-        zoneName: priced.zoneName,
+        zoneName: courier ? "Courier" : priced.zoneName,
         ...coordsToStore(data.fulfilment, here?.lat ?? null, here?.lng ?? null),
         paymentMethod: online ? "online" : "cod",
         // An online order is not on the kitchen's list until the payment is confirmed.
@@ -202,8 +268,8 @@ export async function placeOrder(input: unknown): Promise<{ ok: true; code: stri
 
   try {
     const brand = await getBrandRazorpay(dealer.id)
-    const rz = await createFoodOrder({ brand, amount: priced.total, receipt: code, linkedAccountId: payoutAccountFor(dealer), notes: { dealer_id: dealer.id, order_code: code } })
-    const checkout = rz ? checkoutFor((brand ?? razorpayCredentials())?.keyId, dealer.displayName, code, rz.orderId, priced.total) : null
+    const rz = await createFoodOrder({ brand, amount: payNow, receipt: code, linkedAccountId: payoutAccountFor(dealer), notes: { dealer_id: dealer.id, order_code: code } })
+    const checkout = rz ? checkoutFor((brand ?? razorpayCredentials())?.keyId, dealer.displayName, code, rz.orderId, payNow) : null
     if (!rz || !checkout) throw new Error("payments unavailable")
     await db.orders.update({ razorpayOrderId: rz.orderId }, eq(orders.code, code))
     return { ok: true, code, checkout }
@@ -243,7 +309,7 @@ export async function getPaymentCheckout(code: string): Promise<{ ok: true; chec
   if (!order || order.status !== "pending_payment" || !order.razorpayOrderId) return { ok: false, error: "This order is not waiting for payment." }
   let checkout: PaymentCheckout | null = null
   try {
-    checkout = checkoutFor(await checkoutKeyFor(ctx.dealer.id, order.razorpayOrderId), ctx.dealer.displayName, order.code, order.razorpayOrderId, order.total)
+    checkout = checkoutFor(await checkoutKeyFor(ctx.dealer.id, order.razorpayOrderId), ctx.dealer.displayName, order.code, order.razorpayOrderId, paidOnline(order))
   } catch (error) {
     console.error(`reopen payment failed: ${error instanceof Error ? error.name : "unknown"}`)
   }
@@ -467,7 +533,11 @@ export type AreaCheck = {
   radius: { km: number; distanceKm: number | null; within: boolean } | null
   /** Why delivery is not possible here, if it is not. */
   reason: "zone" | "radius" | null
+  /** Outside the shop's own area, but it ships all over India: the parcel goes by Shiprocket courier. */
+  courier: boolean
 }
+
+const NO_COURIER = "Sorry, no courier reaches this pincode right now. Try pickup or call us."
 
 type Point = { lat: number; lng: number }
 
@@ -490,7 +560,12 @@ async function areaCheck(dealer: DealerProfile, pincode: string, point: Point | 
     radius = { km: area.radiusKm, distanceKm: rc?.distanceKm ?? null, within: rc ? rc.within : true }
   }
   const radiusOk = radius ? radius.within : true
+  // Beyond the shop's own area, a shop that ships all over India sends it by courier instead of turning the order away.
+  const courier = !(zoneOk && radiusOk) && area?.reach === "india" && !takesVisits(dealer.industry) && /^[1-9]\d{5}$/.test(pincode) && (await canShip(dealer.id))
+  if (courier)
+    return { zonesEnabled: zones.length > 0, deliverable: true, zone: null, fee: null, etaMinutes: null, minOrder: null, radius, reason: null, courier: true }
   return {
+    courier: false,
     zonesEnabled: zones.length > 0,
     deliverable: zoneOk && radiusOk,
     zone: zone?.name ?? null,

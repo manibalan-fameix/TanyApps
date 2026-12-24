@@ -1,25 +1,27 @@
 "use client"
 
-import { SwitchRow } from "@/components/admin/switch-row"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
-import { Location01Icon, Search01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
 import { toast } from "@/lib/toast"
 
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import { describeSpot, findPlaces, saveServiceArea } from "@/lib/restaurant/admin-actions"
 import type { Place } from "@/lib/restaurant/geocode"
-import { mapsUrl, validCoords } from "@/lib/restaurant/location"
-import { MAX_RADIUS_KM, MIN_RADIUS_KM, type ServiceArea, formatKm, osmEmbedUrl } from "@/lib/restaurant/service-area"
+import { validCoords } from "@/lib/restaurant/location"
+import { MAX_RADIUS_KM, MIN_RADIUS_KM, type Reach, type ServiceArea, formatKm, googleEmbed, osmEmbedUrl } from "@/lib/restaurant/service-area"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const DEFAULT_RADIUS = 5
+// Its own key, allowed only the free Maps Embed API (see .env.example). Without it the map is OpenStreetMap.
+const EMBED_KEY = process.env.NEXT_PUBLIC_GOOGLE_EMBED_KEY ?? ""
 
-/** Where the restaurant is and how far it delivers. The owner can use this device's location, search an address, or type coordinates. */
-export function ServiceAreaForm({ initial, disabled, visits = false, people = "Guests" }: { people?: "Guests" | "Customers"; initial: ServiceArea | null; disabled: boolean; /** A professional who travels to the customer. */ visits?: boolean }) {
+/** Where the restaurant is and how far it delivers. The owner can search an address or use this device's location. */
+export function ServiceAreaForm({ initial, disabled, visits = false, people = "Guests", ships = false }: { people?: "Guests" | "Customers"; initial: ServiceArea | null; disabled: boolean; /** A professional who travels to the customer. */ visits?: boolean; /** The shop's Shiprocket account is connected with a pickup address, so it can send parcels by courier. */ ships?: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [lat, setLat] = useState<number | null>(initial?.lat ?? null)
@@ -27,10 +29,10 @@ export function ServiceAreaForm({ initial, disabled, visits = false, people = "G
   const [address, setAddress] = useState(initial?.address ?? "")
   const [limit, setLimit] = useState(initial ? initial.radiusKm !== null : true)
   const [radius, setRadius] = useState(initial?.radiusKm ?? DEFAULT_RADIUS)
+  const [reach, setReach] = useState<Reach>(initial?.reach ?? "local")
   const [query, setQuery] = useState("")
   const [places, setPlaces] = useState<Place[] | null>(null)
   const [busy, setBusy] = useState<"gps" | "search" | null>(null)
-  const [manual, setManual] = useState({ lat: initial ? String(initial.lat) : "", lng: initial ? String(initial.lng) : "" })
 
   const has = lat !== null && lng !== null && validCoords(lat, lng)
 
@@ -38,7 +40,6 @@ export function ServiceAreaForm({ initial, disabled, visits = false, people = "G
     setLat(la)
     setLng(ln)
     setAddress(label)
-    setManual({ lat: la.toFixed(6), lng: ln.toFixed(6) })
     setPlaces(null)
   }
 
@@ -70,17 +71,13 @@ export function ServiceAreaForm({ initial, disabled, visits = false, people = "G
     if (res.places.length === 0) toast.error("No places found. Try the area and city, or use your current location.")
   }
 
-  function applyManual() {
-    const la = Number(manual.lat)
-    const ln = Number(manual.lng)
-    if (!validCoords(la, ln)) return void toast.error("Enter latitude and longitude for a place in India, like 13.0418 and 80.2341.")
-    choose(la, ln, address)
-  }
+  // Google's map for the spot, with the range circle's size on screen.
+  const map = EMBED_KEY && lat !== null && lng !== null ? googleEmbed(EMBED_KEY, lat, lng, limit ? radius : null, { fitPx: 320 }) : null
 
   function save() {
     if (!has) return void toast.error(visits ? "Choose where you start from first." : "Choose the restaurant's location first.")
     start(async () => {
-      const res = await saveServiceArea({ lat, lng, address, radiusKm: limit ? radius : null })
+      const res = await saveServiceArea({ lat, lng, address, radiusKm: limit ? radius : null, reach: visits ? "local" : reach })
       if (res.ok) {
         toast.success("Location and range saved.")
         router.refresh()
@@ -88,93 +85,138 @@ export function ServiceAreaForm({ initial, disabled, visits = false, people = "G
     })
   }
 
+  // Cancel puts back what was saved.
+  function reset() {
+    setLat(initial?.lat ?? null)
+    setLng(initial?.lng ?? null)
+    setAddress(initial?.address ?? "")
+    setLimit(initial ? initial.radiusKm !== null : true)
+    setRadius(initial?.radiusKm ?? DEFAULT_RADIUS)
+    setReach(initial?.reach ?? "local")
+    setQuery("")
+    setPlaces(null)
+  }
+
   return (
-    <FieldGroup className="grid form-grid">
-      <div className="grid gap-4">
-      <Field>
-        <FieldLabel>{visits ? "Where you start from" : people === "Guests" ? "Restaurant location" : "Shop location"}</FieldLabel>
-        <FieldDescription>{visits ? "Travel distance is measured from here. Customers never see this address or the exact spot." : `Delivery distance is measured from here. ${people} also get a Get directions link.`}</FieldDescription>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={disabled || busy !== null} onClick={() => void pinThisDevice()}>
-            <HugeiconsIcon icon={Location01Icon} strokeWidth={2} className="size-4" />
-            {busy === "gps" ? "Finding this device…" : "Use my current location"}
-          </Button>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      {/* The form on the left, the map of the spot and its range on the right; on a phone the map follows the form. */}
+      <div className="grid gap-8 lg:grid-cols-2">
+        <FieldGroup>
+          <FieldSet>
+            <FieldLegend>{visits ? "Where you start from" : people === "Guests" ? "Restaurant location" : "Shop location"}</FieldLegend>
+            <FieldDescription>{visits ? "Travel distance is measured from here" : "Delivery distance is measured from here"}</FieldDescription>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="sa-search">Address</FieldLabel>
+                <Input
+                  id="sa-search"
+                  placeholder="Search the address, then press Enter"
+                  value={query}
+                  disabled={disabled}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return
+                    e.preventDefault()
+                    void search()
+                  }}
+                />
+                {places && places.length > 0 ? (
+                  <ul className="divide-y overflow-hidden rounded-xl border text-sm" aria-label="Search results">
+                    {places.map((p, i) => (
+                      <li key={`${p.lat},${p.lng},${i}`}>
+                        <button type="button" className="w-full p-3 text-left transition-colors hover:bg-muted" onClick={() => choose(p.lat, p.lng, p.label)}>
+                          {p.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <FieldDescription>
+                  {busy === "gps" ? (
+                    "Finding this device…"
+                  ) : (
+                    <>
+                      {address ? `${address}. ` : ""}
+                      <button type="button" className="underline underline-offset-4" disabled={disabled || busy !== null} onClick={() => void pinThisDevice()}>
+                        Use my current location
+                      </button>
+                    </>
+                  )}
+                </FieldDescription>
+              </Field>
+            </FieldGroup>
+          </FieldSet>
+          <FieldSeparator />
+          <FieldSet>
+            <FieldLegend>{visits ? "Travel range" : "Delivery range"}</FieldLegend>
+            <FieldDescription>{visits ? "How far you travel to customers" : "Where you take delivery orders from"}</FieldDescription>
+            <FieldGroup className="gap-3">
+              <ChoiceCard id="sa-limit" title="Limit within a distance" description={visits ? "Only take bookings near where you start." : ships ? "Same-day delivery up to a set distance, by your own staff or a Shiprocket rider." : "Same-day delivery up to a set distance."} checked={limit} disabled={disabled} onChange={setLimit}>
+                <Field>
+                  <div className="flex items-center justify-between gap-3">
+                    <FieldLabel id="sa-radius-label">Distance</FieldLabel>
+                    <span className="text-sm font-medium tabular-nums">{formatKm(radius)} km</span>
+                  </div>
+                  <Slider aria-labelledby="sa-radius-label" min={1} max={MAX_RADIUS_KM} step={0.5} value={[Math.min(MAX_RADIUS_KM, Math.max(1, radius))]} disabled={disabled} onValueChange={(v) => setRadius(Math.max(MIN_RADIUS_KM, Array.isArray(v) ? v[0] : v))} />
+                </Field>
+              </ChoiceCard>
+              {visits ? null : (
+                <>
+                  <ChoiceCard id="sa-india" title="All over India" description={ships ? "Farther orders go by courier through Shiprocket." : "Connect Shiprocket in Settings → Shipping first."} checked={reach === "india"} disabled={disabled || !ships} onChange={(on) => setReach(on ? "india" : "local")}>
+                    <FieldDescription>Shiprocket picks the cheapest courier. {people} see the live delivery charge and date at checkout, and can pay cash on delivery.</FieldDescription>
+                  </ChoiceCard>
+                  <ChoiceCard id="sa-world" title="International" description="Coming soon." checked={false} disabled onChange={() => {}} />
+                </>
+              )}
+            </FieldGroup>
+          </FieldSet>
+          <Field orientation="horizontal">
+            <Button type="submit" disabled={pending || disabled}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
+              {pending ? "Saving…" : "Save"}
+            </Button>
+            <Button variant="outline" type="button" disabled={pending || disabled} onClick={reset}>
+              Cancel
+            </Button>
+          </Field>
+        </FieldGroup>
+        <div className="lg:sticky lg:top-4 lg:self-start">
+          {has ? (
+            map ? (
+              // Google's free embed, its address card cropped off the top (see googleEmbed). View only, so the range circle
+              // drawn over it stays on the right spot. The key needs the page as referrer.
+              <div className="relative h-80 overflow-hidden rounded-xl border [contain:paint]">
+                <iframe title={address || "Map of the location"} src={map.url} tabIndex={-1} className="pointer-events-none absolute inset-x-0 -top-24 h-[calc(100%+6rem)] w-full" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+                {map.radiusPx ? (
+                  <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary bg-primary/10" style={{ width: map.radiusPx * 2, height: map.radiusPx * 2 }} />
+                ) : null}
+              </div>
+            ) : (
+              <iframe title={address || "Map of the location"} src={osmEmbedUrl(lat, lng, limit ? radius : null)} className="h-80 w-full rounded-xl border" loading="lazy" referrerPolicy="no-referrer" />
+            )
+          ) : null}
         </div>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void search()
-          }}
-        >
-          <Input aria-label={visits ? "Search for your starting address" : "Search for the restaurant's address"} placeholder="Or search an address" value={query} disabled={disabled} onChange={(e) => setQuery(e.target.value)} />
-          <Button type="submit" variant="outline" size="icon" aria-label="Search" disabled={disabled || busy !== null}>
-            <HugeiconsIcon icon={Search01Icon} strokeWidth={2} />
-          </Button>
-        </form>
-        {places && places.length > 0 ? (
-          <ul className="divide-y overflow-hidden rounded-xl border text-sm" aria-label="Search results">
-            {places.map((p, i) => (
-              <li key={`${p.lat},${p.lng},${i}`}>
-                <button type="button" className="w-full p-3 text-left transition-colors hover:bg-muted" onClick={() => choose(p.lat, p.lng, p.label)}>
-                  {p.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </Field>
-      <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground">Type coordinates instead</summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-          <Input aria-label="Latitude" inputMode="decimal" placeholder="Latitude, 13.0418" value={manual.lat} disabled={disabled} onChange={(e) => setManual({ ...manual, lat: e.target.value })} />
-          <Input aria-label="Longitude" inputMode="decimal" placeholder="Longitude, 80.2341" value={manual.lng} disabled={disabled} onChange={(e) => setManual({ ...manual, lng: e.target.value })} />
-          <Button type="button" variant="outline" disabled={disabled} onClick={applyManual}>Set</Button>
-        </div>
-      </details>
       </div>
+    </form>
+  )
+}
 
-      {has ? (
-        <div className="grid gap-2">
-          <div className="overflow-hidden rounded-xl border">
-            <iframe title={visits ? "Map of where you start from" : "Map of the restaurant's location"} src={osmEmbedUrl(lat, lng, limit ? radius : null)} className="h-56 w-full" loading="lazy" referrerPolicy="no-referrer" />
-          </div>
-          <p className="text-sm">
-            <span className="font-medium">{address || "Your pinned location"}</span>
-            <span className="text-muted-foreground"> · {lat.toFixed(5)}, {lng.toFixed(5)} · </span>
-            <a className="underline" target="_blank" rel="noreferrer" href={mapsUrl(lat, lng)}>Open in Maps</a>
-          </p>
-        </div>
-      ) : (
-        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No location set yet. Use your current location or search for the address above.</p>
-      )}
-
-
-      <SwitchRow id="sa-limit" label={visits ? "Only take bookings within a distance" : "Limit delivery to a distance"} hint={visits ? "On: customers further away cannot book. Off: anyone can book, wherever they are." : "On: anyone inside the distance can order delivery, and your delivery zones only set the charge and time. Off: only pincodes inside your delivery zones can order. Pickup and dine in are never limited."} checked={limit} disabled={disabled} onChange={setLimit} />
-
-      {limit ? (
-        <Field>
-          <div className="flex items-center justify-between gap-3">
-            <FieldLabel htmlFor="sa-radius">{visits ? "Farthest you travel" : "Maximum delivery distance"}</FieldLabel>
-            <div className="flex items-center gap-2">
-              <Input id="sa-radius" className="w-24" inputMode="decimal" value={String(radius)} disabled={disabled} onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) setRadius(Math.min(MAX_RADIUS_KM, Math.max(0, n))) }} onBlur={() => setRadius((r) => Math.min(MAX_RADIUS_KM, Math.max(MIN_RADIUS_KM, r)))} />
-              <span className="text-sm text-muted-foreground">km</span>
-            </div>
-          </div>
-          <Slider aria-label={visits ? "Farthest you travel in kilometres" : "Maximum delivery distance in kilometres"} min={1} max={50} step={0.5} value={[Math.min(50, Math.max(1, radius))]} disabled={disabled} onValueChange={(v) => setRadius(Array.isArray(v) ? v[0] : v)} />
-          <FieldDescription>
-            {has
-              ? visits
-                ? `Customers more than ${formatKm(radius)} km away in a straight line cannot book. Roads are longer than the straight line, so keep some margin.`
-                : `${people} more than ${formatKm(radius)} km in a straight line from ${address ? "this address" : "your location"} cannot order delivery. Roads are longer than the straight line, so keep some margin.`
-              : "Set the location first. The distance is measured from it."}
-          </FieldDescription>
-        </Field>
-      ) : null}
-
-      <Button type="button" className="w-fit" disabled={pending || disabled} onClick={save}>
-        {pending ? "Saving…" : "Save location and range"}
-      </Button>
-    </FieldGroup>
+/** A tick-box card (shadcn's choice card, as a checkbox). Its settings open inside the card, under a line, once it is ticked. */
+function ChoiceCard({ id, title, description, checked, disabled, onChange, children }: { id: string; title: string; description: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void; children?: React.ReactNode }) {
+  return (
+    <div data-disabled={disabled || undefined} className="rounded-2xl border transition-colors has-data-checked:bg-input/30 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-disabled:opacity-50">
+      <label htmlFor={id} className={disabled ? "flex items-start gap-3 p-4" : "flex cursor-pointer items-start gap-3 p-4"}>
+        <FieldContent>
+          <FieldTitle>{title}</FieldTitle>
+          <FieldDescription>{description}</FieldDescription>
+        </FieldContent>
+        <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(on) => onChange(Boolean(on))} className="mt-px" />
+      </label>
+      {checked && children ? <div className="border-t p-4">{children}</div> : null}
+    </div>
   )
 }

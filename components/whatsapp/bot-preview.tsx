@@ -2,7 +2,7 @@
 
 // The admin side's "WhatsApp Preview" panel (the team's automations builder), answering with the shop's real bot as it stands on
 // screen, unsaved changes included. It shows what the customer sees, so it keeps WhatsApp's own look. Nothing is sent or stored.
-import { Message01Icon, Menu01Icon, RotateClockwiseIcon } from "@hugeicons/core-free-icons"
+import { Menu01Icon, Message01Icon, RotateClockwiseIcon, SentIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useRef, useState, useTransition } from "react"
 
@@ -142,7 +142,7 @@ export function BotPreview({
         }}
       >
         <Input aria-label="Message" placeholder="Type a message..." value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" size="sm" disabled={pending || !text.trim()}>Send</Button>
+        <Button type="submit" size="sm" disabled={pending || !text.trim()}><HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />Send</Button>
       </form>
       <p className="border-t px-4 py-3 text-xs text-muted-foreground">Preview only — nothing is sent</p>
     </section>

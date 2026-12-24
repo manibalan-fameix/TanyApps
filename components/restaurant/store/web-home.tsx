@@ -15,7 +15,7 @@ import { PromoBanner } from "@/components/restaurant/store/promo-banners"
 import { PRODUCT_SLOT, ScrollRow } from "@/components/restaurant/store/scroll-row"
 import { StoreTabs } from "@/components/restaurant/store/store-tabs"
 import type { StoreBanner } from "@/lib/restaurant/banners"
-import { type HomeSectionId, type Homepage, rowProducts } from "@/lib/restaurant/homepage"
+import { type HomeSectionId, type Homepage, bannersFirst, rowProducts } from "@/lib/restaurant/homepage"
 import { type StoreCategory, type StoreDish, offerPercent } from "@/lib/restaurant/storefront"
 import { cn } from "@/lib/utils"
 import { RequestPrompt } from "@/components/restaurant/store/request-prompt"
@@ -51,10 +51,12 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
   const gems = rowProducts(layout.picks.productIds, dishes, shown, (picks.length ? picks : shown).slice(0, 12))
   const onOffer = rowProducts(layout.offers.productIds, dishes, shown, shown.filter((d) => offerPercent(d) !== null).slice(0, 12))
   const circles = categories.filter((c) => !layout.hiddenCategoryIds.includes(c.id))
+  // A full-width banner that opens the page sits right under the delivery strip, with no gap above it.
+  const flush = layout.bannerSize === "large" && bannersFirst(layout, terms.tableBookings, creator)
   const blocks: Record<HomeSectionId, React.ReactNode> = {
     banners: (
       <>
-        {banners.length > 0 ? (
+        {banners.length === 0 ? null : layout.bannerSize === "small" ? (
           <ScrollRow className="mt-4" dots={banners.length}>
             {banners.map((b, i) => (
               <li key={b.id} className={cn("shrink-0 snap-start", banners.length === 1 ? "w-full" : "w-[26rem]")}>
@@ -62,7 +64,16 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
               </li>
             ))}
           </ScrollRow>
-        ) : null}
+        ) : (
+          // One banner at a time: as wide as the content (medium), or across the whole screen (large), kept short either way.
+          <ScrollRow className={cn(flush ? "-mt-2" : "mt-4", layout.bannerSize === "large" && "relative left-1/2 w-screen -translate-x-1/2")} listClassName={cn("snap-x snap-mandatory", layout.bannerSize === "large" && "gap-0 px-0 scroll-px-0")} dots={banners.length}>
+            {banners.map((b, i) => (
+              <li key={b.id} className="w-full shrink-0 snap-start">
+                <PromoBanner banner={b} look={i} size={layout.bannerSize} className={layout.bannerSize === "large" ? cn("h-[clamp(20rem,32vw,30rem)] rounded-none border-x-0", flush && "border-t-0") : "h-64"} />
+              </li>
+            ))}
+          </ScrollRow>
+        )}
       </>
     ),
     categories: (
@@ -84,7 +95,7 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
       </>
     ),
     picks:
-      shown.length > 0 && gems.length > 0 ? terms.visits ? (
+      shown.length > 0 && gems.length > 0 ? terms.cards === "service" ? (
         <ServiceSection className="mt-10" title={layout.picks.title || t(picks.length ? terms.picksTitle : msg("Popular Now"))} dishes={gems} canOrder={canOrder} />
       ) : (
         <ScrollRow className="mt-10" title={layout.picks.title || t(picks.length ? terms.picksTitle : msg("Popular Now"))}>
@@ -96,7 +107,7 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
         </ScrollRow>
       ) : null,
     offers:
-      onOffer.length > 0 ? terms.visits ? (
+      onOffer.length > 0 ? terms.cards === "service" ? (
         <ServiceSection className="mt-10" title={layout.offers.title || t("Offers for You")} subtitle={layout.offers.subtitle || (couponHint ?? t("Fresh deals on {items} you will love", { items: t(terms.items) }))} dishes={onOffer} canOrder={canOrder} />
       ) : (
         <ScrollRow className="mt-10" title={layout.offers.title || t("Offers for You")} subtitle={layout.offers.subtitle || (couponHint ?? t("Fresh deals on {items} you will love", { items: t(terms.items) }))}>
@@ -128,7 +139,8 @@ export function StoreWebHome({ dishes, categories, couponHint, canOrder, banners
 
   return (
     <main className={cn("hidden md:block", strip ? "[--head-h:7.5rem]" : "[--head-h:5rem]")}>
-      <div className="relative z-10 bg-store pt-2 pb-24">
+      {/* Clips sideways only, so a full-width banner never adds a sideways scroll; sticky bars still work. */}
+      <div className="relative z-10 overflow-x-clip bg-store pt-2 pb-24">
       <div className="mx-auto max-w-7xl">
         {dishes.length === 0 ? (
           <p className="mx-4 mt-10 rounded-2xl border bg-card p-10 text-center text-muted-foreground">{t("Our {catalogue} is coming soon. Please check back shortly.", { catalogue: t(terms.catalogue).toLowerCase() })}</p>

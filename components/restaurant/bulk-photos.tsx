@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { resizeToJpeg } from "@/lib/image/resize"
 import { matchPhotos } from "@/lib/restaurant/photo-match"
 import { toast } from "@/lib/toast"
+import { Tick02Icon, Upload04Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type PhotoProduct = { id: string; name: string; hasPhoto: boolean }
 
@@ -82,7 +84,7 @@ export function BulkPhotos({ products, itemNoun, onDone }: { products: PhotoProd
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant={picks.length ? "outline" : "default"} disabled={saving} onClick={() => input.current?.click()}>
+        <Button type="button" variant={picks.length ? "outline" : "default"} disabled={saving} onClick={() => input.current?.click()}><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />
           {picks.length ? "Add more" : "Choose photos"}
         </Button>
         <input
@@ -152,7 +154,7 @@ export function BulkPhotos({ products, itemNoun, onDone }: { products: PhotoProd
           <Button type="button" variant="outline" disabled={saving} onClick={onDone}>
             Cancel
           </Button>
-          <Button type="button" disabled={saving || toSave.length === 0} onClick={save}>
+          <Button type="button" disabled={saving || toSave.length === 0} onClick={save}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
             {saving ? "Saving..." : `Save ${toSave.length} ${toSave.length === 1 ? "photo" : "photos"}`}
           </Button>
         </div>

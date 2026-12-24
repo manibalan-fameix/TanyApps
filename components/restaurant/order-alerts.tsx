@@ -54,7 +54,7 @@ export function ReturnsWaitingBadge() {
   const waiting = useContext(Ctx)?.returnsWaiting ?? 0
   if (!waiting) return null
   return (
-    <span aria-label={`${waiting} waiting`} className="ml-auto flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] leading-5 font-semibold text-primary-foreground group-data-[collapsible=icon]:hidden">
+    <span aria-label={`${waiting} waiting`} className="ml-auto flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-2xs leading-5 font-semibold text-primary-foreground group-data-[collapsible=icon]:hidden">
       {waiting > 99 ? "99+" : waiting}
     </span>
   )
@@ -147,8 +147,33 @@ export function OrderAlertsProvider({ visits = false, children }: { /** A profes
     }
   }, [])
 
+  // Browsers keep sound off until the person has tapped the page. Rather than waiting for "Enable sound" in Notifications,
+  // the first tap, click or key anywhere in the backend turns it on (and Chrome may allow it at once on a shop it knows).
+  useEffect(() => {
+    const unlock = () => {
+      try {
+        audio.current ??= new AudioContext()
+        const ctx = audio.current
+        void ctx.resume().then(() => {
+          if (ctx.state !== "running") return
+          setSoundOn(true)
+          for (const ev of EVENTS) window.removeEventListener(ev, unlock, true)
+        })
+      } catch {
+        // No Web Audio here: the pop-up still shows.
+      }
+    }
+    const EVENTS = ["pointerdown", "keydown", "touchend"] as const
+    for (const ev of EVENTS) window.addEventListener(ev, unlock, true)
+    unlock()
+    return () => {
+      for (const ev of EVENTS) window.removeEventListener(ev, unlock, true)
+    }
+  }, [])
+
+  // Orders are checked while this tab is in the background too (the browser slows the timer, not stops it), so the
+  // sound still plays when the shop is looking at another tab.
   const poll = useCallback(async () => {
-    if (document.visibilityState !== "visible") return
     try {
       const res = await fetchOrderAlerts(cursor.current)
       if (!res.ok) return setConnected(false)
@@ -164,7 +189,10 @@ export function OrderAlertsProvider({ visits = false, children }: { /** A profes
       setWaiting(add)
       setRecent((r) => add(r).slice(0, MAX))
       setUnseen((n) => n + res.alerts.length)
-      if (!mutedRef.current && audio.current) void playOrderSound(audio.current, visits ? "chime" : orderSoundRef.current)
+      if (!mutedRef.current && audio.current) {
+        const ctx = audio.current
+        void ctx.resume().then(() => playOrderSound(ctx, visits ? "chime" : orderSoundRef.current))
+      }
     } catch {
       setConnected(false)
     }
@@ -259,9 +287,9 @@ export function OrderAlertsProvider({ visits = false, children }: { /** A profes
 export function OrderAlertsBell() {
   const { unseen } = useOrderAlerts()
   return (
-    <Link href="/notifications" aria-label={unseen ? `Notifications (${unseen} new)` : "Notifications"} className="relative inline-flex size-9 items-center justify-center rounded-full hover:bg-muted">
-      <HugeiconsIcon icon={Notification01Icon} strokeWidth={2} className="size-5" />
-      {unseen > 0 ? <span className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">{unseen > 99 ? "99+" : unseen}</span> : null}
+    <Link href="/notifications" aria-label={unseen ? `Notifications (${unseen} new)` : "Notifications"} className="relative inline-flex size-9 items-center justify-center rounded-4xl hover:bg-muted md:size-8">
+      <HugeiconsIcon icon={Notification01Icon} strokeWidth={2} className="size-5 md:size-[17px]" />
+      {unseen > 0 ? <span className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-2xs leading-4 font-semibold text-primary-foreground">{unseen > 99 ? "99+" : unseen}</span> : null}
     </Link>
   )
 }

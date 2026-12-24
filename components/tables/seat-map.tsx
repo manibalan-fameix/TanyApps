@@ -64,7 +64,7 @@ export function SeatMap({ tables, states, chosen, best, onTap }: { tables: PlanT
                     ) : (
                       <>
                         <span className="text-sm leading-tight font-semibold whitespace-nowrap">{t.name}</span>
-                        <span className="text-[11px] leading-tight whitespace-nowrap">{t.seats} {t.seats === 1 ? "seat" : "seats"}</span>
+                        <span className="text-2xs leading-tight whitespace-nowrap">{t.seats} {t.seats === 1 ? "seat" : "seats"}</span>
                       </>
                     )}
                   </span>

@@ -1,3 +1,5 @@
+import { dayLabel, readOrderRental } from "@/lib/restaurant/rental"
+import { paidOnline } from "@/lib/experts/advance"
 import Link from "next/link"
 import { eq } from "drizzle-orm"
 import { notFound } from "next/navigation"
@@ -77,6 +79,7 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
   const visits = isBooking(fulfilment)
   const work = workKind(dealer.industry)
   const visit = visits && !online ? await appointmentOf(dealer.id, order.id) : null
+  const rental = readOrderRental(order.rental)
   const bookedEvent = visit && !["pending_payment", "completed", "cancelled"].includes(status) ? customerEvent(visit, order, { name: dealer.displayName, phone: dealer.phone }, tenantUrl(dealer.slug, `/o/${order.code}`)) : null
   const headline = online ? ONLINE_HEADLINE[status] : visits ? VISIT_HEADLINE[status] :
     status === "completed" && fulfilment !== "delivery"
@@ -117,14 +120,14 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
     <StorePage className="flex max-w-xl flex-col gap-0 sm:gap-6">
       <p className="pb-4 text-sm text-muted-foreground sm:pb-0">{dealer.displayName} · {visits ? "Booking" : "Order"} {order.code}</p>
 
-      {status === "pending_payment" ? <PayNow code={order.code} total={order.total} name={order.customerName} phone={order.customerPhone} color={dealer.theme.primary} /> : null}
+      {status === "pending_payment" ? <PayNow code={order.code} total={paidOnline(order)} name={order.customerName} phone={order.customerPhone} color={dealer.theme.primary} /> : null}
       {order.paymentStatus === "refunded" ? (
         <p className="rounded-xl border p-4 text-sm">
           {order.refundStatus === "failed"
-            ? `We could not complete the refund of your payment of ₹${order.total.toLocaleString("en-IN")} automatically. The ${terms.business} and Tany have been told and will sort it out; you do not need to pay again.`
+            ? `We could not complete the refund of your payment of ₹${paidOnline(order).toLocaleString("en-IN")} automatically. The ${terms.business} and Tany have been told and will sort it out; you do not need to pay again.`
             : order.refundStatus === "processed"
-              ? `Your payment of ₹${order.total.toLocaleString("en-IN")} has been refunded. It can take 5 to 7 working days to show in your account.`
-              : `Your payment of ₹${order.total.toLocaleString("en-IN")} is being refunded. It reaches your account in 5 to 7 working days.`}
+              ? `Your payment of ₹${paidOnline(order).toLocaleString("en-IN")} has been refunded. It can take 5 to 7 working days to show in your account.`
+              : `Your payment of ₹${paidOnline(order).toLocaleString("en-IN")} is being refunded. It reaches your account in 5 to 7 working days.`}
         </p>
       ) : null}
 
@@ -156,6 +159,20 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
         </section>
       ) : null}
 
+      {rental ? (
+        <section className="-mx-4 grid gap-1 border-b bg-card p-4 sm:mx-0 sm:rounded-3xl sm:border" aria-label="Rental dates">
+          <div className="flex items-center gap-3">
+            <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} className="size-6 shrink-0 text-primary" />
+            <div>
+              <p className="font-semibold">Pickup {dayLabel(rental.from)} · return {dayLabel(rental.to)}</p>
+              <p className="text-sm text-muted-foreground">
+                {rental.depositRefundedAt ? "Returned. Your deposit has been given back." : rental.returnedAt ? `Returned. Your deposit of ${rupees(rental.deposit)} is on its way back.` : rental.deposit > 0 ? `Your deposit of ${rupees(rental.deposit)} comes back once the pieces are returned.` : "Please bring the pieces back by the return day."}
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="-mx-4 border-b bg-card sm:mx-0 sm:rounded-3xl sm:border">
         <ul className="divide-y">
           {order.lines.map((l, i) => (
@@ -170,7 +187,14 @@ export default async function OrderPage({ params }: { params: Promise<{ dealer: 
           {order.gst > 0 ? <div className="flex justify-between"><dt>{gstIncluded(order) ? "Includes GST" : "GST"}</dt><dd>{rupees(order.gst)}</dd></div> : null}
           {order.deliveryFee > 0 ? <div className="flex justify-between"><dt>{visits ? "Visit charge" : "Delivery"}</dt><dd>{rupees(order.deliveryFee)}</dd></div> : null}
           {order.tip > 0 ? <div className="flex justify-between"><dt>Delivery partner tip</dt><dd>{rupees(order.tip)}</dd></div> : null}
-          <div className="flex justify-between font-semibold"><dt>Total{order.paymentMethod === "online" ? (order.paymentStatus === "paid" ? " (paid online)" : order.paymentStatus === "refunded" ? " (refunded)" : " (to pay online)") : visits ? (order.paymentStatus === "paid" ? " (paid)" : online ? ", pay directly" : ", pay after the service") : `, pay on ${fulfilment === "delivery" ? "delivery" : "pickup"}`}</dt><dd>{rupees(order.total)}</dd></div>
+          {rental && rental.deposit > 0 ? <div className="flex justify-between"><dt>Refundable deposit</dt><dd>{rupees(rental.deposit)}</dd></div> : null}
+          <div className="flex justify-between font-semibold"><dt>Total{order.advance > 0 ? "" : order.paymentMethod === "online" ? (order.paymentStatus === "paid" ? " (paid online)" : order.paymentStatus === "refunded" ? " (refunded)" : " (to pay online)") : visits ? (order.paymentStatus === "paid" ? " (paid)" : online ? ", pay directly" : ", pay after the service") : `, pay on ${fulfilment === "delivery" ? "delivery" : "pickup"}`}</dt><dd>{rupees(order.total)}</dd></div>
+          {order.advance > 0 ? (
+            <>
+              <div className="flex justify-between"><dt>Advance{order.paymentStatus === "paid" ? " (paid online)" : order.paymentStatus === "refunded" ? " (refunded)" : " (to pay online)"}</dt><dd>{rupees(order.advance)}</dd></div>
+              <div className="flex justify-between"><dt>Balance{order.balancePaidAt ? " (paid)" : ", paid on the day"}</dt><dd>{rupees(order.total - order.advance)}</dd></div>
+            </>
+          ) : null}
         </dl>
         <p className="border-t p-3 text-xs text-muted-foreground">
           {FULFILMENT_LABEL[fulfilment]}{order.address ? ` · ${order.address}` : ""}{order.pincode ? ` · ${order.pincode}` : ""}

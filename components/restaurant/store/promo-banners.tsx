@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRef, useState } from "react"
 
 import { BANNER_TONE_CLASS, type StoreBanner, isExternalLink } from "@/lib/restaurant/banners"
+import type { BannerSize } from "@/lib/restaurant/homepage"
 import { cn } from "@/lib/utils"
 
 /** The Tany product colours the home banners cycle through, one per banner: a light ground, the deep colour on it, and the button's text. */
@@ -31,11 +32,11 @@ function offerLines(text: string): string[] {
 }
 
 /** The offer text: three bold lines, sized so the longest line fills the panel's width. */
-function OfferText({ text }: { text: string }) {
+function OfferText({ text, max = "calc(1.35rem + 10px)" }: { text: string; /** The largest the text may get; bigger banners allow more. */ max?: string }) {
   const lines = offerLines(text)
   const longest = Math.max(...lines.map((l) => l.length), 1)
   // Black-weight capitals are about 0.68em wide; 88cqw leaves a margin inside the panel.
-  const size = `min(calc(1.35rem + 10px), ${(96 / (longest * 0.68)).toFixed(1)}cqw)`
+  const size = `min(${max}, ${(96 / (longest * 0.68)).toFixed(1)}cqw)`
   return (
     <p style={{ fontSize: size }} className="w-full font-black leading-[1.15] tracking-tight uppercase [-webkit-text-stroke:1.2px_currentColor] [paint-order:stroke_fill]">
       {lines.map((l, i) => <span key={i} className="block whitespace-nowrap">{l}</span>)}
@@ -43,30 +44,39 @@ function OfferText({ text }: { text: string }) {
   )
 }
 
+/** The text, button and offer panel for each banner size. The banner's height is set by whoever places it. */
+const SIZE: Record<BannerSize, { text: string; title: string; subtitle: string; button: string; panel: string; offer: string }> = {
+  small: { text: "gap-1 py-4 pr-2 pl-4", title: "text-[19px]", subtitle: "text-xs", button: "mt-2 h-8 px-4 text-xs", panel: "w-[40%] p-3", offer: "calc(1.35rem + 10px)" },
+  medium: { text: "gap-1 py-4 pr-3 pl-4 md:gap-2 md:py-5 md:pr-4 md:pl-10", title: "text-xl md:text-4xl", subtitle: "text-xs md:text-base", button: "mt-2 h-8 px-4 text-xs md:mt-3 md:h-10 md:px-5 md:text-sm", panel: "w-[42%] p-4", offer: "3rem" },
+  // Full screen width: on a wide screen the words start where the page's content starts.
+  large: { text: "gap-1 py-4 pr-3 pl-5 md:gap-3 md:py-5 md:pr-4 md:pl-[max(2.5rem,calc((100vw-80rem)/2+1.5rem))]", title: "text-[22px] md:text-5xl", subtitle: "text-sm md:text-lg", button: "mt-2 h-9 px-5 text-sm md:mt-4 md:h-11 md:px-7 md:text-base", panel: "w-[45%] p-4 md:w-1/2", offer: "5.5rem" },
+}
+
 /**
  * One promo banner: a short title, a line of text and a button on the left, a picture on the right.
  * With a link the whole banner is tappable; the button is the visible cue for it.
  */
-export function PromoBanner({ banner, className, look }: { banner: Omit<StoreBanner, "id">; className?: string; look?: number }) {
+export function PromoBanner({ banner, className, look, size = "small" }: { banner: Omit<StoreBanner, "id">; className?: string; look?: number; size?: BannerSize }) {
   const product = look === undefined ? null : productStyle(look)
   const tone = BANNER_TONE_CLASS[banner.tone]
+  const k = SIZE[size]
   const body = (
     <>
-      <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-1 py-4 pr-2 pl-4">
-        <p className="line-clamp-2 text-[19px] leading-[1.1] font-extrabold tracking-tight">{banner.title}</p>
-        {banner.subtitle ? <p className="line-clamp-2 text-xs leading-snug opacity-90">{banner.subtitle}</p> : null}
+      <div className={cn("flex min-w-0 flex-1 flex-col items-start justify-center", k.text)}>
+        <p className={cn("line-clamp-2 leading-[1.1] font-extrabold tracking-tight", k.title)}>{banner.title}</p>
+        {banner.subtitle ? <p className={cn("line-clamp-2 leading-snug opacity-90", k.subtitle)}>{banner.subtitle}</p> : null}
         {banner.buttonLabel && banner.linkUrl ? (
-          <span style={product?.button} className={cn("mt-2 inline-flex h-8 items-center rounded-full px-4 text-xs font-bold", !product && tone.button)}>{banner.buttonLabel}</span>
+          <span style={product?.button} className={cn("inline-flex items-center rounded-full font-bold", k.button, !product && tone.button)}>{banner.buttonLabel}</span>
         ) : null}
       </div>
       {banner.promoText || banner.imageUrl ? (
         // The offer side: a solid dark panel carrying the big offer text, with the picture (if any) faded behind it.
-        <div style={product?.panel} className={cn("relative isolate flex w-[40%] shrink-0 items-center justify-center overflow-hidden p-3 text-center [container-type:inline-size]", !product && "bg-foreground text-background")}>
+        <div style={product?.panel} className={cn("relative isolate flex shrink-0 items-center justify-center overflow-hidden text-center [container-type:inline-size]", k.panel, !product && "bg-foreground text-background")}>
           {banner.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={banner.imageUrl} alt="" loading="lazy" className={cn("absolute inset-0 -z-10 size-full object-cover", banner.promoText ? "opacity-30" : "opacity-100")} />
           ) : null}
-          {banner.promoText ? <OfferText text={banner.promoText} /> : null}
+          {banner.promoText ? <OfferText text={banner.promoText} max={k.offer} /> : null}
         </div>
       ) : (
         <div className="w-4 shrink-0" />
@@ -110,8 +120,11 @@ export function BannerDots({ count, active, onSelect }: { count: number; active:
   )
 }
 
-/** Swipeable row of the restaurant's banners, shown under the search bar on the phone home screen, with a dot for each banner below it. */
-export function PromoBanners({ banners }: { banners: StoreBanner[] }) {
+/**
+ * Swipeable row of the restaurant's banners, shown under the search bar on the phone home screen, with a dot for each banner below it.
+ * small: cards with the next one peeking in. medium: one banner at a time inside the page margins. large: one at a time, edge to edge.
+ */
+export function PromoBanners({ banners, size = "small", flush = false }: { banners: StoreBanner[]; size?: BannerSize; /** Large banners first on the page sit right under the strip, with the page card's rounded top. */ flush?: boolean }) {
   const list = useRef<HTMLUListElement>(null)
   const [active, setActive] = useState(0)
   if (banners.length === 0) return null
@@ -132,11 +145,11 @@ export function PromoBanners({ banners }: { banners: StoreBanner[] }) {
   }
 
   return (
-    <section aria-label="Offers" className="mt-4">
-      <ul ref={list} onScroll={onScroll} className="flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <section aria-label="Offers" className={flush ? "-mt-2" : "mt-4"}>
+      <ul ref={list} onScroll={onScroll} className={cn("flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", size === "large" ? "" : "scroll-px-4 gap-3 px-4")}>
         {banners.map((b, i) => (
-          <li key={b.id} className={cn("snap-start", banners.length === 1 ? "w-full" : "w-[86%] max-w-sm shrink-0")}>
-            <PromoBanner banner={b} look={i} />
+          <li key={b.id} className={cn("snap-start", size !== "small" || banners.length === 1 ? "w-full shrink-0" : "w-[86%] max-w-sm shrink-0")}>
+            <PromoBanner banner={b} look={i} size={size} className={size === "large" ? cn("h-64 rounded-none border-x-0", flush && "rounded-t-3xl border-t-0") : size === "medium" ? "h-44" : undefined} />
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { inArray } from "drizzle-orm"
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { ArrowLeft01Icon, ArrowRight01Icon, Calendar03Icon, Settings02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { BlockTimeButton } from "@/components/experts/block-time"
@@ -56,7 +56,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <div data-wide className="flex w-full min-w-0 flex-col gap-6">
       <PageHeader title="Calendar" description={hours ? `Working hours: ${hours}` : "Your bookings and blocked time."}>
-        <Link href="/settings/calendar" className={cn(buttonVariants({ variant: "outline" }))}>
+        <Link href="/settings/calendar" className={cn(buttonVariants({ variant: "outline" }))}><HugeiconsIcon icon={Settings02Icon} strokeWidth={2} data-icon="inline-start" />
           {linked.connected ? "Calendar settings" : "Connect my calendar"}
         </Link>
         <BlockTimeButton today={istDate(new Date().getTime())} />
@@ -83,7 +83,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <Link href={link(monday - 7 * DAY)} aria-label="Previous week" className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
             <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
           </Link>
-          <Link href="/calendar" className={cn(buttonVariants({ variant: "outline" }))}>Today</Link>
+          <Link href="/calendar" className={cn(buttonVariants({ variant: "outline" }))}><HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} data-icon="inline-start" />Today</Link>
           <Link href={link(end)} aria-label="Next week" className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
             <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} />
           </Link>

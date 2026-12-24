@@ -1,7 +1,7 @@
 import { peopleWord } from "@/lib/verticals/terms"
 import { desc, gte } from "drizzle-orm"
 import Link from "next/link"
-import { ChartLineData01Icon, ShoppingBag01Icon, UserMultiple02Icon, Wallet01Icon } from "@hugeicons/core-free-icons"
+import { ChartLineData01Icon, ShoppingBag01Icon, Store01Icon, UserMultiple02Icon, Wallet01Icon } from "@hugeicons/core-free-icons"
 
 import { StatCard } from "@/components/dashboard/stat-card"
 import { AnalyticsCharts } from "@/components/restaurant/analytics-charts"
@@ -17,6 +17,7 @@ import { takesVisits } from "@/lib/verticals"
 import { FULFILMENT_LABEL, type Fulfilment } from "@/lib/restaurant/settings"
 import { NOT_PLACED, averageOrderValue, countBy, dailyOrders, ordersByHour, ordersByWeekday, repeatStats, revenueByDish, startOfDayIst } from "@/lib/restaurant/stats"
 import { orderPhoneKey } from "@/lib/restaurant/order-phone"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Analytics" }
 export const dynamic = "force-dynamic"
@@ -38,7 +39,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader title="Analytics" description={`Worked out from your ${noun} in the last ${days} days${rows.length >= 5000 ? " (latest 5,000)" : ""}. Cancelled ${noun} are left out of sales.`}>
-        {several ? <Link href={`/analytics/branches?days=${days}`} className={buttonVariants({ variant: "outline" })}>All branches</Link> : null}
+        {several ? <Link href={`/analytics/branches?days=${days}`} className={buttonVariants({ variant: "outline" })}><HugeiconsIcon icon={Store01Icon} strokeWidth={2} data-icon="inline-start" />All branches</Link> : null}
         <RangeSwitch path="/analytics" days={days} />
       </PageHeader>
       {rows.length === 0 ? (

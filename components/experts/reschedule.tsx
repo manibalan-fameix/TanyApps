@@ -8,6 +8,8 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { rescheduleBooking } from "@/lib/experts/actions"
 import { toast } from "@/lib/toast"
+import { PencilEdit02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 /** Moves a booking to another time. Shown in place, because the booking is already open in a pop-up. */
 export function Reschedule({ orderId, date, time }: { orderId: string; /** The time now, as YYYY-MM-DD and HH:mm in India. */ date: string; time: string }) {
@@ -15,7 +17,7 @@ export function Reschedule({ orderId, date, time }: { orderId: string; /** The t
   const [open, setOpen] = useState(false)
   const [pending, start] = useTransition()
   const [v, setV] = useState({ date, time })
-  if (!open) return <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>Change time</Button>
+  if (!open) return <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} data-icon="inline-start" />Change time</Button>
   return (
     <div className="grid w-full gap-3 rounded-lg bg-muted/50 p-3">
       <div className="grid grid-cols-2 gap-3">
@@ -43,7 +45,7 @@ export function Reschedule({ orderId, date, time }: { orderId: string; /** The t
               router.refresh()
             })
           }
-        >
+        ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
           {pending ? "Saving..." : "Save new time"}
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>

@@ -1,6 +1,6 @@
 "use client"
 
-import { Cancel01Icon, Notification03Icon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, HelpCircleIcon, Notification03Icon, PlayIcon, SentIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState, useSyncExternalStore } from "react"
 
@@ -48,8 +48,8 @@ export function PushCard({ shopId, noun }: { shopId: string; noun: string }) {
       {on || help ? (
         <CardContent className="grid justify-items-start gap-3 text-sm text-muted-foreground">
           <p>{help ?? `${noun === "lead" ? "Shows the car, the time asked for and your showroom's name" : "Shows the amount, the number of items and your shop's name"}. Customer details are never shown on a locked screen.`}</p>
-          {on ? <Button size="sm" variant="outline" disabled={push.busy} onClick={test}>Send a test</Button> : null}
-          {push.state === "install" ? <Button size="sm" onClick={() => setSteps(true)}>Show me how</Button> : null}
+          {on ? <Button size="sm" variant="outline" disabled={push.busy} onClick={test}><HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />Send a test</Button> : null}
+          {push.state === "install" ? <Button size="sm" onClick={() => setSteps(true)}><HugeiconsIcon icon={HelpCircleIcon} strokeWidth={2} data-icon="inline-start" />Show me how</Button> : null}
         </CardContent>
       ) : null}
       <InstallSteps open={steps} onOpenChange={setSteps} after="Open Tany from your home screen and turn alerts on." />
@@ -97,7 +97,7 @@ export function PushOffer({ shopId, noun }: { shopId: string; noun: string }) {
         <p className="font-medium">Never miss {noun === "order" ? "an" : "a"} {noun}</p>
         <p className="text-sm text-muted-foreground">Get an alert even when Tany is closed.</p>
       </div>
-      <Button size="sm" disabled={push.busy} onClick={start}>{push.busy ? "Turning on…" : "Turn on"}</Button>
+      <Button size="sm" disabled={push.busy} onClick={start}><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />{push.busy ? "Turning on…" : "Turn on"}</Button>
       <Button size="icon-sm" variant="ghost" aria-label="Not now" onClick={close}>
         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
       </Button>

@@ -1,7 +1,7 @@
 "use client"
 
 import type { Table } from "@tanstack/react-table"
-import { ArrowLeft01Icon, ArrowLeftDoubleIcon, ArrowRight01Icon, ArrowRightDoubleIcon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, ArrowLeft01Icon, ArrowLeftDoubleIcon, ArrowRight01Icon, ArrowRightDoubleIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { usePhone } from "@/components/app/phone"
@@ -28,7 +28,7 @@ export function DataTablePagination<TData>({ table }: { table: Table<TData> }) {
         {shown < total ? (
           <Button variant="outline" className="w-full" onClick={() => table.setPagination({ pageIndex: 0, pageSize: shown + 20 })}>
             Show more
-          </Button>
+          <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
         ) : null}
       </div>
     )

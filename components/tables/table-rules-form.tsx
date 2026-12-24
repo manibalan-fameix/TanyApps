@@ -11,6 +11,8 @@ import { saveTableRules } from "@/lib/restaurant/admin-actions"
 import { guestsLabel } from "@/lib/tables/plan"
 import { TABLE_SLOT_STEPS, type TableRules } from "@/lib/tables/settings"
 import { toast } from "@/lib/toast"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`
 
@@ -59,7 +61,7 @@ export function TableRulesForm({ initial, disabled }: { initial: TableRules; dis
             else toast.error(res.error)
           })
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {pending ? "Saving..." : "Save rules"}
       </Button>
     </FieldGroup>

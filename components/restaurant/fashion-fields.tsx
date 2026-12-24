@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { COLOUR_PRESETS, type FashionFacts, MAX_SPECS, SIZE_CHARTS, SPEC_LABELS } from "@/lib/restaurant/fashion"
+import { COLOUR_PRESETS, type FashionFacts, MAX_SPECS, SIZE_CHARTS, SPEC_LABELS, TRY_ON_KINDS } from "@/lib/restaurant/fashion"
 
 const NONE = "none"
 
 /**
  * A clothing shop's extra facts about one piece: colour and style code (so the other colours show on its page), size chart, fit,
- * material and care, specifications and which sizes have run out. Every part is optional.
+ * material and care, specifications, which sizes have run out and whether customers can try it on. Every part is optional.
  */
 export function FashionFields({ value, onChange, sizes, error }: { value: FashionFacts; onChange: (next: FashionFacts) => void; sizes: string[]; error?: string }) {
   const set = <K extends keyof FashionFacts>(key: K, v: FashionFacts[K]) => onChange({ ...value, [key]: v })
@@ -117,6 +117,18 @@ export function FashionFields({ value, onChange, sizes, error }: { value: Fashio
               <option key={l} value={l} />
             ))}
           </datalist>
+        </Field>
+
+        <Field className="form-wide">
+          <FieldLabel>Virtual try-on</FieldLabel>
+          <FieldDescription>Customers upload a photo of themselves and see this piece on them. Pick the part of the body it covers. Works best when the first photo shows the piece clearly from the front.</FieldDescription>
+          <div className="flex flex-wrap gap-2">
+            {TRY_ON_KINDS.map((k) => (
+              <ToggleChip key={k.value || "off"} on={value.tryOn === k.value} onClick={() => set("tryOn", k.value)}>
+                {k.label}
+              </ToggleChip>
+            ))}
+          </div>
         </Field>
 
         {sizeLabels.length ? (

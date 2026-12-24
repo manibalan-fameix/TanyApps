@@ -22,6 +22,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/lib/toast"
 import { type CustomTemplateStatus, type StarterTemplate, type TemplateCategory, type WhatsAppTemplateContent, fillBody, languageLabel, templateVariables } from "@/lib/whatsapp/template-model"
 import { CATEGORY_LABEL, CategoryBadge, STATUS_LABEL, TemplatePreview, TemplateStatusBadge } from "./template-parts"
+import { Add01Icon, CheckListIcon, PlayIcon, RefreshIcon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type LibraryTemplate = {
   id: string
@@ -127,7 +129,7 @@ export function TemplateLibrary({
         cellRenderer: ({ data }: CustomCellRendererProps<Row>) =>
           data ? (
             <div className="grid min-w-0 gap-0.5 py-1">
-              <span className="truncate font-mono text-[13px] font-medium">{data.name}</span>
+              <span className="truncate font-mono text-caption font-medium">{data.name}</span>
               <span className="truncate text-xs text-muted-foreground">{data.preview}</span>
               {data.status === "rejected" && data.rejectionReason ? <span className="truncate text-xs text-destructive">Meta: {data.rejectionReason}</span> : null}
             </div>
@@ -199,7 +201,7 @@ export function TemplateLibrary({
               <CardDescription>Meta approves each one before it can be sent. Marketing goes only to customers who asked for offers.</CardDescription>
               {connected && inReview ? (
                 <CardAction>
-                  <Button size="sm" variant="outline" disabled={disabled || pending} onClick={() => run(refreshCustomTemplatesAction, "Checked with Meta.")}>Check status</Button>
+                  <Button size="sm" variant="outline" disabled={disabled || pending} onClick={() => run(refreshCustomTemplatesAction, "Checked with Meta.")}><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />Check status</Button>
                 </CardAction>
               ) : null}
             </CardHeader>
@@ -210,8 +212,8 @@ export function TemplateLibrary({
         ) : (
           <EmptyState title="No templates yet" body="Start from a ready-made template for your business, customise it, then submit it to Meta for approval.">
             <div className="flex flex-wrap justify-center gap-2">
-              <Button size="sm" onClick={() => setTab("starters")}>Browse starter templates</Button>
-              <Link href={`${ROOT}/new`} className={buttonVariants({ size: "sm", variant: "ghost" })}>Start from scratch</Link>
+              <Button size="sm" onClick={() => setTab("starters")}><HugeiconsIcon icon={CheckListIcon} strokeWidth={2} data-icon="inline-start" />Browse starter templates</Button>
+              <Link href={`${ROOT}/new`} className={buttonVariants({ size: "sm", variant: "ghost" })}><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />Start from scratch</Link>
             </div>
           </EmptyState>
         )}
@@ -256,7 +258,7 @@ function StarterCard({ starter, disabled }: { starter: StarterTemplate; disabled
       <CardFooter className="justify-between gap-2">
         <code className="truncate text-xs text-muted-foreground">{starter.key}</code>
         {disabled ? null : (
-          <Link href={`${ROOT}/new?starter=${encodeURIComponent(starter.key)}`} className={buttonVariants({ size: "sm" })} aria-label={`Use the ${starter.title} template`}>
+          <Link href={`${ROOT}/new?starter=${encodeURIComponent(starter.key)}`} className={buttonVariants({ size: "sm" })} aria-label={`Use the ${starter.title} template`}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
             Use template
           </Link>
         )}
@@ -269,7 +271,7 @@ function StarterLibrary({ starters, productName, disabled }: { starters: Starter
   if (!starters.length)
     return (
       <EmptyState title={`Starter templates for ${productName} are coming soon`} body="You can still create a template from scratch.">
-        <Link href={`${ROOT}/new`} className={buttonVariants({ size: "sm" })}>Create template</Link>
+        <Link href={`${ROOT}/new`} className={buttonVariants({ size: "sm" })}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Create template</Link>
       </EmptyState>
     )
   const groups = [

@@ -54,12 +54,12 @@ export function QuickActions({ industry, online = false }: { industry: IndustryK
             variant="ghost"
             size="sm"
             aria-label="Quick Actions"
-            className="min-w-0 rounded-md px-2 text-xs font-semibold group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
+            className="min-w-0 gap-1.5 px-3 text-[13px] font-medium [&_svg]:size-[17px]"
           />
         }
       >
         <HugeiconsIcon icon={GridViewIcon} strokeWidth={2} />
-        <span className="truncate group-data-[collapsible=icon]:hidden">Quick Actions</span>
+        <span className="truncate">Quick Actions</span>
       </PopoverTrigger>
       <PopoverContent
         side="bottom"
@@ -73,7 +73,7 @@ export function QuickActions({ industry, online = false }: { industry: IndustryK
               <PopoverTitle className="type-section">Quick Actions</PopoverTitle>
               <PopoverDescription className="text-xs">Add anything you need for your business.</PopoverDescription>
             </div>
-            <Button variant="secondary" size="icon-xs" aria-label="Close" className="rounded-full" onClick={() => setOpen(false)}>
+            <Button variant="secondary" size="icon-xs" aria-label="Close" className="rounded-4xl" onClick={() => setOpen(false)}>
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
             </Button>
           </div>

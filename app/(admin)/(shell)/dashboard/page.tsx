@@ -1,12 +1,5 @@
 import Link from "next/link"
-import {
-  Car01Icon,
-  CheckmarkBadge01Icon,
-  CursorPointer01Icon,
-  UserMultiple02Icon,
-  ViewIcon,
-  Wallet01Icon,
-} from "@hugeicons/core-free-icons"
+import { Add01Icon, Car01Icon, CheckmarkBadge01Icon, CursorPointer01Icon, UserMultiple02Icon, ViewIcon, Wallet01Icon } from "@hugeicons/core-free-icons"
 
 import { fetchPerformance } from "@/lib/analytics/query"
 import { billingState } from "@/lib/billing/state"
@@ -33,6 +26,7 @@ import { getDealerContext } from "@/lib/auth/context"
 import { siteUrl } from "@/lib/tenant/domains"
 import { cn } from "@/lib/utils"
 import { isOrderIndustry } from "@/lib/verticals"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const isRecent = (created: Date) => Date.now() - created.getTime() < 7 * 86_400_000
 
@@ -161,7 +155,7 @@ export default async function DashboardPage() {
           >
             {copy.admin.dashboard.openPage}
           </a>
-          <Link href="/cars/new" className={cn(buttonVariants())}>
+          <Link href="/cars/new" className={cn(buttonVariants())}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
             Add a car
           </Link>
         </div>

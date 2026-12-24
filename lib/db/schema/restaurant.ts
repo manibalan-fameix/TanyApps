@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import { boolean, check, date, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 import { customers } from "./cabs.ts"
 import { dealers } from "./dealers.ts"
@@ -138,6 +138,12 @@ export const orders = pgTable(
     /** Whole rupees the guest added for the delivery partner. Part of `total`; zero for pickup and dine-in. */
     tip: integer("tip").notNull().default(0),
     total: integer("total").notNull(),
+    /** TanyExpert: the part of `total` paid online to hold the booking. Zero means the whole total is paid at once. */
+    advance: integer("advance").notNull().default(0),
+    /** When the owner marked the rest of an advance booking as received. */
+    balancePaidAt: timestamp("balance_paid_at", { withTimezone: true }),
+    /** A rental order (lib/restaurant/rental.ts): its dates, the deposit (part of `total`), and when it came back. Null for a sale. */
+    rental: jsonb("rental").$type<import("../../restaurant/rental.ts").OrderRental>(),
     couponCode: text("coupon_code"),
     /** Delivery address pincode and the zone it matched, kept so reports survive later zone edits. */
     pincode: text("pincode"),
@@ -356,4 +362,33 @@ export const orderLocations = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("order_locations_dealer_idx").on(t.dealerId)],
+)
+
+/**
+ * The days a rented piece is out (TanyRetail rentals): one row per product in a rental order, busy from the pickup day up to, not
+ * including, `free_from` (the day after the return plus cleaning). A product's active rows on any one day never add up to more than
+ * the pieces the shop has: placing an order locks the product's row and counts first (lib/restaurant/stock-server.ts).
+ */
+export const rentals = pgTable(
+  "rentals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dealerId: uuid("dealer_id").notNull().references(() => dealers.id, { onDelete: "cascade" }),
+    orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id").notNull().references(() => menuItems.id, { onDelete: "cascade" }),
+    qty: integer("qty").notNull(),
+    /** Pickup day, and the last day the customer has it. */
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    returnOn: date("return_on", { mode: "string" }).notNull(),
+    /** The first day it may go out again. */
+    freeFrom: date("free_from", { mode: "string" }).notNull(),
+    /** False once the order is cancelled, which frees the days. */
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("rentals_item_days_idx").on(t.dealerId, t.itemId, t.startsOn),
+    index("rentals_order_idx").on(t.orderId),
+    check("rentals_range_ck", sql`${t.returnOn} >= ${t.startsOn} and ${t.freeFrom} > ${t.returnOn} and ${t.qty} between 1 and 20`),
+  ],
 )

@@ -260,7 +260,7 @@ export function PhotosStep({
                       role="status"
                       title={phase === "failed" ? error : undefined}
                       className={cn(
-                        "absolute top-1 right-1 flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-medium",
+                        "absolute top-1 right-1 flex items-center gap-1 rounded-4xl bg-background/90 px-2 py-0.5 text-2xs font-medium",
                         phase === "done" && "text-success",
                         phase === "failed" && "text-destructive"
                       )}

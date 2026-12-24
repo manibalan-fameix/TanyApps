@@ -10,13 +10,29 @@ import { rateLimit } from "../core/rate-limit"
 import { safeErrorMessage } from "../core/safe-error"
 import { menuItems, orders } from "../db/schema"
 import { scopedDb } from "../db/scoped"
-import { reverseGeocode } from "../core/geo/geocode"
+import { pincodeCentre, reverseGeocode, searchPlaces } from "../core/geo/geocode"
 import { moveOrder } from "../restaurant/order-moves"
 import { readServiceArea } from "../restaurant/service-area"
 import { ORDER_INDUSTRIES } from "../verticals"
-import { assignAwb, cancelOrder, couriersFor, createOrder, labelUrl, pickupLocations, placeOf, requestPickup, ShiprocketError, stageOf, track, type Courier, type Pin } from "./shiprocket-api"
+import {
+  assignAwb,
+  cancelOrder,
+  couriersFor,
+  createOrder,
+  labelUrl,
+  pickupLocations,
+  placeOf,
+  walletBalance,
+  requestPickup,
+  ShiprocketError,
+  stageOf,
+  track,
+  type Courier,
+  type Pin,
+  type PickupLocation,
+} from "./shiprocket-api"
 import { labelAmounts } from "./amounts"
-import { orderOptions, pickOptions, pinOf, preferencesFrom, suggestParcel, type Parcel, type Picks, type ShipOption } from "./parcel"
+import { localityQueries, orderOptions, pickOptions, pinOf, preferencesFrom, suggestParcel, type Parcel, type Picks, type ShipOption } from "./parcel"
 import { getShippingAccount, recordShipment, savePreferences, shipmentsOf, updateShipment, withShiprocket } from "./store"
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string }
@@ -41,14 +57,45 @@ async function shippable(dealerId: string, orderId: string) {
 
 const live = (s: { stage: string }) => s.stage !== "cancelled"
 
+type QuickPins = {
+  from: Pin
+  to: Pin
+  /** The drop pin was found from the address, not shared by the customer. */ approx: boolean
+}
+
 /**
- * Shiprocket Quick (a local rider today) needs both map pins: the shop's from Settings → Location and the customer's from the order.
- * Null when either is missing, so only couriers are offered.
+ * Shiprocket Quick (a local rider) needs both map pins. Pickup: the Shiprocket pickup address's own pin, as Shiprocket Quick
+ * uses, else the shop's pin from Settings → Location. Drop: the customer's shared location, else the area of the address
+ * found on the map (locality and pincode only), else the middle of the pincode. Null when either cannot be had.
  */
-function quickPins(dealer: { serviceArea: unknown }, order: { latitude: number | null; longitude: number | null }): { from: Pin; to: Pin } | null {
+async function quickPins(
+  dealer: { serviceArea: unknown },
+  order: {
+    latitude: number | null
+    longitude: number | null
+    address: string | null
+    pincode: string | null
+  },
+  pickup: PickupLocation | null | undefined,
+): Promise<QuickPins | null> {
   const shop = readServiceArea(dealer.serviceArea)
-  if (!shop || order.latitude === null || order.longitude === null) return null
-  return { from: { lat: shop.lat, lng: shop.lng }, to: { lat: order.latitude, lng: order.longitude } }
+  const from = pickup?.pin ?? (shop ? { lat: shop.lat, lng: shop.lng } : null)
+  if (!from) return null
+  if (order.latitude !== null && order.longitude !== null)
+    return {
+      from,
+      to: { lat: order.latitude, lng: order.longitude },
+      approx: false,
+    }
+  const pin = pinOf(order)
+  const centre = pin ? await pincodeCentre(pin) : null
+  // A locality with the same name elsewhere in India is not taken: same pincode, or within 8 km of its middle.
+  const near = (p: { lat: number; lng: number; pincode: string }) => (pin && p.pincode ? p.pincode === pin : centre ? kmBetween(centre, p) <= 8 : !pin)
+  for (const q of localityQueries(order.address)) {
+    const found = (await searchPlaces(q)).find(near)
+    if (found) return { from, to: { lat: found.lat, lng: found.lng }, approx: true }
+  }
+  return centre ? { from, to: centre, approx: true } : null
 }
 
 const parcelSchema = z.object({
@@ -64,23 +111,39 @@ function payment(o: { paymentMethod: string; paymentStatus: string }) {
 }
 
 /** The order as the courier will carry it, shown beside the prices (and when there are none). */
-export type CourierOrder = { code: string; name: string; phone: string; address: string; pincode: string; items: { name: string; qty: number }[]; total: number; cod: boolean }
+export type CourierOrder = {
+  code: string
+  name: string
+  phone: string
+  address: string
+  pincode: string
+  /** Each line as the customer ordered it: unit price in rupees, and the item's photo when it has one. */
+  items: { name: string; qty: number; price: number; photo: string | null }[]
+  total: number
+  cod: boolean
+  /** What the customer wrote on the order (like "Please pack as a gift"); empty when nothing. */
+  note: string
+}
 
 /** No prices, but the order is shown, and `needs` says what the shop can fill in on the spot. */
 export type QuoteFailure = { ok: false; error: string; order?: CourierOrder; needs?: "pincode" | "address" }
 
 type OrderRow = typeof orders.$inferSelect
 
-function courierOrder(order: OrderRow): CourierOrder {
+async function courierOrder(dealerId: string, order: OrderRow): Promise<CourierOrder> {
+  const ids = [...new Set(order.lines.map((l) => l.itemId).filter(Boolean))]
+  const items = ids.length ? await scopedDb(dealerId).menuItems.select(inArray(menuItems.id, ids)) : []
+  const photoOf = new Map(items.flatMap((i) => (i.imageUrl ? [[i.id, i.imageUrl] as const] : [])))
   return {
     code: order.code,
     name: order.customerName,
     phone: order.customerPhone,
     address: order.address ?? "",
     pincode: pinOf(order) ?? "",
-    items: order.lines.map((l) => ({ name: l.portion ? `${l.name} (${l.portion})` : l.name, qty: l.qty })),
+    items: order.lines.map((l) => ({ name: l.portion ? `${l.name} (${l.portion})` : l.name, qty: l.qty, price: l.price, photo: photoOf.get(l.itemId) ?? null })),
     total: order.total,
     cod: payment(order).cod,
+    note: order.note.trim(),
   }
 }
 
@@ -99,8 +162,10 @@ export type ShipQuote = {
   pickupAddress: string
   /** The order as the courier will carry it. */
   order: CourierOrder
-  /** Straight-line distance between the two pins, when both are known. */
-  distanceKm: number | null
+  /** The two map pins: pickup, and the drop the shop can move. `approx` when the drop was found from the address. */
+  map: { from: Pin; to: Pin; approx: boolean } | null
+  /** Rupees left in the shop's Shiprocket wallet, which pays for the booking; null when Shiprocket did not say. */
+  wallet: number | null
   /** No Shiprocket pickup address is chosen yet, so prices are from the shop's own pin and booking waits for one. */
   previewOnly: boolean
   /** Why no same-day rider is offered, when the shop could have one. */
@@ -129,8 +194,13 @@ export async function quoteShipment(orderId: string, parcel?: unknown): Promise<
   const found = await shippable(s.dealer.id, orderId)
   if ("error" in found) return { ok: false, error: found.error! }
   const { order } = found
-  const shown = courierOrder(order)
-  const fail = (error: string, needs?: QuoteFailure["needs"]): QuoteFailure => ({ ok: false, error, order: shown, ...(needs ? { needs } : {}) })
+  const shown = await courierOrder(s.dealer.id, order)
+  const fail = (error: string, needs?: QuoteFailure["needs"]): QuoteFailure => ({
+    ok: false,
+    error,
+    order: shown,
+    ...(needs ? { needs } : {}),
+  })
   const toPin = pinOf(order)
   if (!order.address?.trim()) return fail("This order has no delivery address. Enter it to get prices.", "address")
   if (!toPin) return fail("This order has no 6-digit pincode. Enter the customer's pincode to get prices.", "pincode")
@@ -138,23 +208,49 @@ export async function quoteShipment(orderId: string, parcel?: unknown): Promise<
   if (!account) return fail("Connect your Shiprocket account in Settings → Shipping first.")
   const p = parcelSchema.safeParse(parcel ?? suggestParcel(account.preferences, itemCount(order)))
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Check the parcel size and weight.")
-  const pins = quickPins(s.dealer, order)
   try {
     return await withShiprocket(s.dealer.id, async (token) => {
       // Until a Shiprocket pickup address is chosen, prices come from the shop's own pin (Settings → Location), so the owner sees them at once.
       const pickup = account.pickupLocation ? (await pickupLocations(token)).find((l) => l.name === account.pickupLocation) : null
+      const pins = await quickPins(s.dealer, order, pickup)
       const shopPin = readServiceArea(s.dealer.serviceArea)
       const fromPincode = pickup?.pincode || (!account.pickupLocation && shopPin ? ((await reverseGeocode(shopPin.lat, shopPin.lng))?.pincode ?? "") : "")
       if (!fromPincode)
-        return fail(account.pickupLocation ? "Your pickup address is no longer in Shiprocket. Choose another in Settings → Shipping." : "Set your shop's pin in Settings → Location, or a pickup address in Settings → Shipping.")
-      const ask = { from: fromPincode, to: toPin, weightKg: p.data.weightKg, cod: payment(order).cod, value: order.total }
-      const [couriers, riders, place] = await Promise.all([
+        return fail(
+          account.pickupLocation
+            ? "Your pickup address is no longer in Shiprocket. Choose another in Settings → Shipping."
+            : "Set your shop's pin in Settings → Location, or a pickup address in Settings → Shipping.",
+        )
+      const ask = {
+        from: fromPincode,
+        to: toPin,
+        weightKg: p.data.weightKg,
+        cod: payment(order).cod,
+        value: order.total,
+      }
+      const [couriers, riders, place, wallet] = await Promise.all([
         couriersFor(token, ask).then((r) => r.couriers.slice(0, 8)),
         // A rider that cannot be had now (night, too far) only leaves Quick out; couriers still show.
-        pins ? couriersFor(token, { ...ask, quick: pins }).then((r) => r.couriers.slice(0, 3)).catch(() => []) : Promise.resolve([] as Courier[]),
+        // Riders take only prepaid parcels (Shiprocket finds none for cash on delivery), so they are priced as prepaid.
+        pins
+          ? couriersFor(token, { ...ask, cod: false, quick: pins })
+              .then((r) => r.couriers.slice(0, 3))
+              .catch(() => [])
+          : Promise.resolve([] as Courier[]),
         placeOf(token, toPin),
+        walletBalance(token),
       ])
-      const options = [...couriers.map((c, i) => toOption(c, false, i)), ...riders.map((c, i) => toOption(c, true, i))]
+      const options = [
+        ...couriers.map((c, i) => toOption(c, false, i)),
+        ...riders.map((c, i) => ({
+          ...toOption(c, true, i),
+          ...(payment(order).cod
+            ? {
+                unavailable: "Riders don't collect cash. Take the payment online first, or choose a courier.",
+              }
+            : {}),
+        })),
+      ]
       if (options.length === 0) return fail(`No courier delivers from ${fromPincode} to ${toPin} for this parcel. Check the customer's pincode.`, "pincode")
       const picks = pickOptions(options, account.preferences?.courierName)
       return {
@@ -169,9 +265,16 @@ export async function quoteShipment(orderId: string, parcel?: unknown): Promise<
           pickupName: pickup ? [pickup.name, pickup.city].filter(Boolean).join(", ") : "Your shop's pin",
           pickupAddress: pickup ? [pickup.address, pickup.city, pickup.pincode].filter(Boolean).join(", ") : "",
           order: shown,
-          distanceKm: pins ? Math.round(kmBetween(pins.from, pins.to) * 10) / 10 : null,
+          map: pins,
+          wallet,
           previewOnly: !pickup,
-          quickNote: !pins ? "Same-day riders need your shop's pin (Settings → Location) and the customer's pin." : riders.length === 0 ? "No same-day rider is free for this trip right now." : null,
+          quickNote: !pins
+            ? "Same-day riders need the pickup and the customer's address on the map, and this address could not be found."
+            : riders.length === 0
+              ? "No same-day rider is free for this trip right now."
+              : pins.approx
+                ? "Rider price is from the area of the customer's address. The rider gets the full address and phone."
+                : null,
         },
       }
     })
@@ -231,16 +334,43 @@ export async function shipOrder(orderId: string, input: unknown): Promise<Result
   const { order } = found
   if (order.status === "cancelled" || order.status === "completed") return { ok: false, error: "This order is closed." }
   const b = bookSchema.safeParse(input)
-  if (!b.success) return { ok: false, error: b.error.issues[0]?.message ?? "Check the details." }
+  if (!b.success)
+    return {
+      ok: false,
+      error: b.error.issues[0]?.message ?? "Check the details.",
+    }
   const toPin = pinOf(order)
-  if (!order.address || !toPin) return { ok: false, error: "This order has no delivery address and pincode." }
+  if (!order.address || !toPin)
+    return {
+      ok: false,
+      error: "This order has no delivery address and pincode.",
+    }
   const earlier = await shipmentsOf(s.dealer.id, order.id)
   if (earlier.some(live)) return { ok: false, error: "This order already has a shipment." }
   const account = await getShippingAccount(s.dealer.id)
-  if (!account?.pickupLocation) return { ok: false, error: "Choose your pickup address in Settings → Shipping first." }
+  if (!account?.pickupLocation)
+    return {
+      ok: false,
+      error: "Choose your pickup address in Settings → Shipping first.",
+    }
 
-  const pins = b.data.quick ? quickPins(s.dealer, order) : null
-  if (b.data.quick && !pins) return { ok: false, error: "Quick needs your shop's pin (Settings → Location) and the customer's pin on this order." }
+  let pins: QuickPins | null = null
+  if (b.data.quick && payment(order).cod)
+    return {
+      ok: false,
+      error: "A same-day rider does not collect cash. Take the payment online first, or book a courier.",
+    }
+  if (b.data.quick) {
+    const pickup = await withShiprocket(s.dealer.id, async (token) => (await pickupLocations(token)).find((l) => l.name === account.pickupLocation)).catch(
+      () => null,
+    )
+    pins = await quickPins(s.dealer, order, pickup)
+    if (!pins)
+      return {
+        ok: false,
+        error: "A same-day rider needs the pickup and the customer's address on the map. Book a courier instead.",
+      }
+  }
 
   // The shop's own SKU, HSN and GST rate for each item, for the label and invoice Shiprocket prints.
   const ids = [...new Set(order.lines.map((l) => l.itemId))].filter((id) => uuid.safeParse(id).success)
@@ -274,16 +404,51 @@ export async function shipOrder(orderId: string, input: unknown): Promise<Result
         ...(pins ? { drop: pins.to } : {}),
       }),
     )
-    const awb = await withShiprocket(s.dealer.id, (token) => assignAwb(token, created!.shipmentId, b.data.courierId && b.data.courierId > 0 ? b.data.courierId : undefined))
-    await recordShipment(s.dealer.id, { orderId: order.id, provider: "shiprocket", externalOrderId: created.orderId, externalShipmentId: created.shipmentId, awb: awb.awb, courierName: awb.courierName, status: "AWB ASSIGNED", stage: "booked" })
+    const awb = await withShiprocket(s.dealer.id, (token) =>
+      assignAwb(token, created!.shipmentId, b.data.courierId && b.data.courierId > 0 ? b.data.courierId : undefined),
+    )
+    await recordShipment(s.dealer.id, {
+      orderId: order.id,
+      provider: "shiprocket",
+      externalOrderId: created.orderId,
+      externalShipmentId: created.shipmentId,
+      awb: awb.awb,
+      courierName: awb.courierName,
+      status: "AWB ASSIGNED",
+      stage: "booked",
+    })
     // Remembered for the next order: the box, the weight per item and the courier. A failure here does not undo the booking.
     await savePreferences(s.dealer.id, preferencesFrom(b.data, itemCount(order), awb.courierName || b.data.name || "", Boolean(pins))).catch(() => {})
     // Booking a courier means the parcel is packed.
-    if (order.status === "preparing") await moveOrder(s.dealer.id, order, { status: "ready", updatedAt: new Date() }).catch(() => {})
-    await audit(scopedDb(s.dealer.id), { actorType: "user", actorId: s.userId, action: "shipment.book", entity: "order", entityId: order.id, diff: { provider: "shiprocket", quick: Boolean(pins), awb: awb.awb, courier: awb.courierName } })
+    if (order.status === "preparing")
+      await moveOrder(s.dealer.id, order, {
+        status: "ready",
+        updatedAt: new Date(),
+      }).catch(() => {})
+    await audit(scopedDb(s.dealer.id), {
+      actorType: "user",
+      actorId: s.userId,
+      action: "shipment.book",
+      entity: "order",
+      entityId: order.id,
+      diff: {
+        provider: "shiprocket",
+        quick: Boolean(pins),
+        awb: awb.awb,
+        courier: awb.courierName,
+      },
+    })
   } catch (error) {
     // An order created in Shiprocket without an AWB is kept there for the shop, and remembered here so it is not created twice.
-    if (created) await recordShipment(s.dealer.id, { orderId: order.id, provider: "shiprocket", externalOrderId: created.orderId, externalShipmentId: created.shipmentId, status: "NEW", stage: "cancelled" }).catch(() => {})
+    if (created)
+      await recordShipment(s.dealer.id, {
+        orderId: order.id,
+        provider: "shiprocket",
+        externalOrderId: created.orderId,
+        externalShipmentId: created.shipmentId,
+        status: "NEW",
+        stage: "cancelled",
+      }).catch(() => {})
     revalidatePath(`/orders/${order.id}`)
     return failed(error, "book the courier")
   }
@@ -291,8 +456,13 @@ export async function shipOrder(orderId: string, input: unknown): Promise<Result
   // Best effort: the parcel is booked; the courier can still be asked from Shiprocket.
   const [shipment] = await shipmentsOf(s.dealer.id, order.id)
   await withShiprocket(s.dealer.id, async (token) => {
-    const asked = await requestPickup(token, created!.shipmentId).then(() => true).catch((error) => (console.error(`shiprocket pickup failed: ${safeErrorMessage(error)}`), false))
-    if (asked && shipment) await updateShipment(s.dealer.id, shipment.id, { status: "PICKUP SCHEDULED" })
+    const asked = await requestPickup(token, created!.shipmentId)
+      .then(() => true)
+      .catch((error) => (console.error(`shiprocket pickup failed: ${safeErrorMessage(error)}`), false))
+    if (asked && shipment)
+      await updateShipment(s.dealer.id, shipment.id, {
+        status: "PICKUP SCHEDULED",
+      })
   }).catch(() => {})
   revalidatePath("/orders")
   revalidatePath(`/orders/${order.id}`)

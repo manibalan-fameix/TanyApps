@@ -16,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { RestaurantProfile } from "@/lib/restaurant/profile"
 import type { OrderSettings } from "@/lib/restaurant/settings"
 import { Textarea } from "@/components/ui/textarea"
+import { Add01Icon, Settings02Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const digits = (v: string) => v.replace(/\D/g, "")
 const KINDS = [
@@ -85,7 +87,7 @@ export function CouponForm({ onDone, visits = false }: { onDone?: () => void; vi
             } else toast.error(res.error)
           })
         }
-      >
+      ><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />
         Create coupon
       </Button>
     </FieldGroup>
@@ -181,7 +183,7 @@ export function BannerForm({ onDone, destinations, banner, storeTheme, look }: {
             } else toast.error(res.error)
           })
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {banner ? "Save changes" : "Add banner"}
       </Button>
     </FieldGroup>
@@ -251,7 +253,7 @@ export function OrderSettingsForm({ initial, disabled, onlineReady, visits = fal
             else toast.error(res.error)
           })
         }
-      >
+      ><HugeiconsIcon icon={Settings02Icon} strokeWidth={2} data-icon="inline-start" />
         Save settings
       </Button>
     </FieldGroup>
@@ -296,16 +298,16 @@ export function ProfileForm({ initial, disabled, business, online = false }: { /
               <li key={url} className="relative overflow-hidden rounded-lg border bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={url} alt="" className="aspect-square w-full object-cover" />
-                {i === 0 ? <span className="absolute top-1 left-1 rounded bg-foreground px-1.5 py-0.5 text-[10px] font-semibold text-background">Main</span> : null}
+                {i === 0 ? <span className="absolute top-1 left-1 rounded bg-foreground px-1.5 py-0.5 text-2xs font-semibold text-background">Main</span> : null}
                 <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-background/85 p-1">
                   {i > 0 ? (
-                    <button type="button" disabled={disabled} className="text-[11px] font-medium underline" onClick={() => setP({ ...p, photos: [url, ...p.photos.filter((u) => u !== url)] })}>
+                    <button type="button" disabled={disabled} className="text-2xs font-medium underline" onClick={() => setP({ ...p, photos: [url, ...p.photos.filter((u) => u !== url)] })}>
                       Make main
                     </button>
                   ) : (
                     <span />
                   )}
-                  <button type="button" disabled={disabled} aria-label="Remove photo" className="text-[11px] font-medium text-destructive underline" onClick={() => setP({ ...p, photos: p.photos.filter((u) => u !== url) })}>
+                  <button type="button" disabled={disabled} aria-label="Remove photo" className="text-2xs font-medium text-destructive underline" onClick={() => setP({ ...p, photos: p.photos.filter((u) => u !== url) })}>
                     Remove
                   </button>
                 </div>
@@ -336,7 +338,7 @@ export function ProfileForm({ initial, disabled, business, online = false }: { /
             else toast.error(res.error)
           })
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         Save storefront
       </Button>
     </FieldGroup>

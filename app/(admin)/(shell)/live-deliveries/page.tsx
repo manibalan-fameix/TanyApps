@@ -13,6 +13,8 @@ import { scopedDb } from "@/lib/db/scoped"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { STATUS_LABEL, type OrderStatus } from "@/lib/restaurant/orders"
 import { cn } from "@/lib/utils"
+import { DeliveryTruck01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Live deliveries" }
 export const dynamic = "force-dynamic"
@@ -70,7 +72,7 @@ export default async function LiveDeliveriesPage() {
     <div className="flex w-full flex-col gap-6">
       <AutoRefresh seconds={30} />
       <PageHeader title="Live deliveries" description="Delivery orders in progress. This page refreshes every 30 seconds.">
-        <Link href="/delivery-partners" className={cn(buttonVariants({ variant: "outline" }))}>Delivery partners</Link>
+        <Link href="/delivery-partners" className={cn(buttonVariants({ variant: "outline" }))}><HugeiconsIcon icon={DeliveryTruck01Icon} strokeWidth={2} data-icon="inline-start" />Delivery partners</Link>
       </PageHeader>
       {board.ok ? <LiveBoard initial={board} /> : null}
       {section("Out for delivery", "On the road right now.", out, "No orders are out for delivery.")}

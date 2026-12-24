@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { cancelShipment, labelLink, refreshShipment } from "@/lib/shipping/actions"
 import { toast } from "@/lib/toast"
+import { ArrowUpRight01Icon, PrinterIcon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type ShipmentView = {
   awb: string | null
@@ -44,7 +46,7 @@ function PrintLabel({ orderId }: { orderId: string }) {
     })
   }
   return (
-    <Button type="button" variant="outline" size="sm" disabled={pending} onClick={print}>
+    <Button type="button" variant="outline" size="sm" disabled={pending} onClick={print}><HugeiconsIcon icon={PrinterIcon} strokeWidth={2} data-icon="inline-start" />
       {pending ? "Getting label…" : "Print label"}
     </Button>
   )
@@ -70,9 +72,9 @@ export function ShipmentBox({ orderId, shipment }: { orderId: string; shipment: 
       <div className="flex flex-wrap gap-2">
         {shipment.awb ? <PrintLabel orderId={orderId} /> : null}
         {shipment.awb ? (
-          <Button variant="outline" size="sm" nativeButton={false} render={<a href={`https://shiprocket.co/tracking/${encodeURIComponent(shipment.awb)}`} target="_blank" rel="noreferrer" />}>Tracking page</Button>
+          <Button variant="outline" size="sm" nativeButton={false} render={<a href={`https://shiprocket.co/tracking/${encodeURIComponent(shipment.awb)}`} target="_blank" rel="noreferrer" />}>Tracking page<HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
         ) : null}
-        <ActionButton action={refreshShipment.bind(null, orderId)} success="Tracking updated">Update tracking</ActionButton>
+        <ActionButton action={refreshShipment.bind(null, orderId)} success="Tracking updated"><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Update tracking</ActionButton>
         {shipment.stage === "booked" ? (
           <ActionButton action={cancelShipment.bind(null, orderId)} variant="ghost" confirm="Cancel this shipment in Shiprocket? The courier charge goes back to your Shiprocket wallet." confirmLabel="Cancel shipment" success="Shipment cancelled">Cancel shipment</ActionButton>
         ) : null}

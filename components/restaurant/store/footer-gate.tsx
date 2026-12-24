@@ -21,5 +21,6 @@ export function FooterGate({ children }: { children: React.ReactNode }) {
 
 /** Shows its children on the home screen only. Used for the fixed "Powered by" strip at the bottom of the screen. */
 export function HomeOnly({ children, className }: { children: React.ReactNode; className?: string }) {
-  return useStorePathname() === "/" ? <div className={className}>{children}</div> : null
+  const path = useStorePathname()
+  return path === "/" || path === "/rent" ? <div className={className}>{children}</div> : null
 }

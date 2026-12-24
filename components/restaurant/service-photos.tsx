@@ -1,7 +1,7 @@
 "use client"
 
 import { type Dispatch, type SetStateAction, useRef, useState } from "react"
-import { Delete02Icon, ImageUpload01Icon } from "@hugeicons/core-free-icons"
+import { Delete02Icon, Image01Icon, ImageUpload01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { requestImageUpload } from "@/app/(admin)/(shell)/menu/actions"
@@ -23,10 +23,11 @@ async function upload(file: File): Promise<string> {
 }
 
 /** Several photos for one service or clothing piece. The first is the cover; customers swipe through the rest. Nothing is kept until the form is saved. */
-export function ServicePhotos({ value, onChange }: { value: string[]; onChange: Dispatch<SetStateAction<string[]>> }) {
+export function ServicePhotos({ value, onChange, max = MAX_PHOTOS, cover = true, label = "photos" }: { value: string[]; onChange: Dispatch<SetStateAction<string[]>>; max?: number; /** False for a plain gallery: no cover badge and no Make cover. */ cover?: boolean; /** What the button adds, like "photos of past work". */ label?: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
-  const room = MAX_PHOTOS - value.length
+  const room = max - value.length
+  const MAX = max
 
   async function pick(list: FileList | null) {
     const images = [...(list ?? [])].filter((f) => f.type.startsWith("image/"))
@@ -34,7 +35,7 @@ export function ServicePhotos({ value, onChange }: { value: string[]; onChange: 
       if (list?.length) toast.error("Choose image files.")
       return
     }
-    if (images.length > room) toast.warning(`You can add ${MAX_PHOTOS} photos. The rest were left out.`)
+    if (images.length > room) toast.warning(`You can add ${MAX} photos. The rest were left out.`)
     setBusy(true)
     let failed = 0
     let problem = ""
@@ -60,13 +61,13 @@ export function ServicePhotos({ value, onChange }: { value: string[]; onChange: 
               <div className="relative aspect-5/4 overflow-hidden rounded-lg border bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={url} alt={`Photo ${i + 1}`} className="size-full object-cover" />
-                {i === 0 ? <Badge className="absolute bottom-1.5 left-1.5">Cover</Badge> : null}
+                {cover && i === 0 ? <Badge className="absolute bottom-1.5 left-1.5">Cover</Badge> : null}
                 <Button type="button" variant="secondary" size="icon-sm" className="absolute top-1.5 right-1.5" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange((all) => all.filter((u) => u !== url))}>
                   <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
                 </Button>
               </div>
-              {i > 0 ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => onChange((all) => [url, ...all.filter((u) => u !== url)])}>
+              {cover && i > 0 ? (
+                <Button type="button" variant="ghost" size="sm" onClick={() => onChange((all) => [url, ...all.filter((u) => u !== url)])}><HugeiconsIcon icon={Image01Icon} strokeWidth={2} data-icon="inline-start" />
                   Make cover
                 </Button>
               ) : null}
@@ -76,7 +77,7 @@ export function ServicePhotos({ value, onChange }: { value: string[]; onChange: 
       ) : null}
       <Button type="button" variant="outline" size="sm" className="w-fit" disabled={busy || room <= 0} onClick={() => input.current?.click()}>
         <HugeiconsIcon icon={ImageUpload01Icon} strokeWidth={2} />
-        {busy ? "Uploading..." : value.length ? `Add more photos (${value.length} of ${MAX_PHOTOS})` : "Add photos"}
+        {busy ? "Uploading..." : value.length ? `Add more ${label} (${value.length} of ${MAX})` : `Add ${label}`}
       </Button>
       <input
         ref={input}

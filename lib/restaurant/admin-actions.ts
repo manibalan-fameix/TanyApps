@@ -1,7 +1,9 @@
 "use server"
 
 import { industrySession } from "@/lib/core/guards"
-import { and, asc, desc, eq, gte, inArray, ne } from "drizzle-orm"
+import { paidOnline } from "@/lib/experts/advance"
+import { and, asc, desc, eq, gt, gte, inArray, isNull, ne, sql } from "drizzle-orm"
+import { readOrderRental } from "@/lib/restaurant/rental"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
@@ -17,6 +19,7 @@ import { audit } from "@/lib/core/audit"
 import { canRefund, REFUND_DENIED } from "@/lib/core/permissions"
 import { cancelAndRestock } from "@/lib/restaurant/stock-server"
 import { moveOrder } from "@/lib/restaurant/order-moves"
+import { orderPhotos } from "@/lib/restaurant/order-board"
 import { scopedDb, scopedTransaction } from "@/lib/db/scoped"
 import { ORDER_STATUSES, type OrderStatus, nextStatuses } from "@/lib/restaurant/orders"
 import { type Fulfilment, monthlyOfferSchema, orderSettingsSchema, readOrderSettings } from "@/lib/restaurant/settings"
@@ -71,7 +74,7 @@ export async function setOrderStatus(id: string, status: string, cashCollected =
     // Cancelling a paid online order refunds the guest, so it is the owner's decision (checked before anything changes).
     if (!canRefund(s.owner ? "owner" : "staff")) return { ok: false, error: REFUND_DENIED }
     // Who asked for the money to go back is recorded before it is sent, so even a failed attempt is attributable.
-    await audit(db, { actorType: "user", actorId: s.userId, action: "payment.refund", entity: "order", entityId: order.id, diff: { amountRupees: order.total, reason: "order cancelled by staff" } })
+    await audit(db, { actorType: "user", actorId: s.userId, action: "payment.refund", entity: "order", entityId: order.id, diff: { amountRupees: paidOnline(order), reason: "order cancelled by staff" } })
     const refunded = await refundOrder(s.dealer.id, order)
     if (!refunded.ok) return refunded
   }
@@ -87,12 +90,50 @@ export async function setOrderStatus(id: string, status: string, cashCollected =
       ...(status === "out_for_delivery" && !order.pickedUpAt ? { pickedUpAt: new Date() } : {}),
       ...(status === "completed" ? { deliveredAt: new Date() } : {}),
       ...(status === "completed" && cashCollected === true && order.paymentMethod === "cod" && order.paymentStatus !== "paid" ? { paymentStatus: "paid", paidAt: new Date() } : {}),
+      // The rest of an advance booking, paid on the day.
+      ...(status === "completed" && cashCollected === true && order.advance > 0 && order.paymentStatus === "paid" && !order.balancePaidAt ? { balancePaidAt: new Date() } : {}),
     })
     if (!moved) return changedByAnother
   }
   // A finished or cancelled trip no longer shows where the rider is.
   if (status === "completed" || status === "cancelled") await dropFix(s.dealer.id, id)
   refresh("/orders", `/orders/${id}`, "/menu", "/live-deliveries")
+  return { ok: true }
+}
+
+/** The owner got the rest of an advance booking, paid on the day by cash or UPI. */
+export async function markBalanceReceived(id: string): Promise<Result> {
+  const s = await session()
+  if (!s) return denied
+  if (!uuid.safeParse(id).success) return { ok: false, error: "Booking not found." }
+  const db = scopedDb(s.dealer.id)
+  const done = await db.orders
+    .update({ balancePaidAt: new Date(), updatedAt: new Date() }, and(eq(orders.id, id), gt(orders.advance, 0), eq(orders.paymentStatus, "paid"), isNull(orders.balancePaidAt))!)
+    .returning({ id: orders.id })
+  if (done.length !== 1) return { ok: false, error: "This booking has no balance waiting." }
+  refresh("/orders", `/orders/${id}`)
+  return { ok: true }
+}
+
+/** A rental came back to the shop, or its deposit was given back. Each step is recorded once, in order. */
+export async function markRentalStep(id: string, step: "returned" | "deposit"): Promise<Result> {
+  const s = await session()
+  if (!s) return denied
+  if (!uuid.safeParse(id).success || (step !== "returned" && step !== "deposit")) return { ok: false, error: "Order not found." }
+  const db = scopedDb(s.dealer.id)
+  const [order] = await db.orders.select(eq(orders.id, id), { limit: 1 })
+  const rental = readOrderRental(order?.rental)
+  if (!order || !rental) return { ok: false, error: "This is not a rental order." }
+  if (order.status !== "completed") return { ok: false, error: "Hand the pieces over first: mark the order completed." }
+  if (step === "returned" && rental.returnedAt) return { ok: false, error: "Already marked as returned." }
+  if (step === "deposit" && !rental.returnedAt) return { ok: false, error: "Mark the pieces returned first." }
+  if (step === "deposit" && rental.depositRefundedAt) return { ok: false, error: "The deposit is already marked as given back." }
+  const at = new Date().toISOString()
+  const next = step === "returned" ? { ...rental, returnedAt: at } : { ...rental, depositRefundedAt: at }
+  // Conditional on the rental this person saw, so a double tap records it once.
+  const done = await db.orders.update({ rental: next, updatedAt: new Date() }, and(eq(orders.id, id), sql`${orders.rental} = ${JSON.stringify(order.rental)}::jsonb`)!).returning({ id: orders.id })
+  if (done.length !== 1) return { ok: false, error: "This order was just changed by someone else. Refresh and try again." }
+  refresh("/orders", `/orders/${id}`)
   return { ok: true }
 }
 
@@ -610,7 +651,7 @@ export async function saveReturnSettings(input: unknown): Promise<Result> {
 
 // ---------- notifications ----------
 
-export type OrderAlert = { id: string; code: string; customerName: string; itemCount: number; total: number; fulfilment: string; createdAt: string; /** When a professional is booked to visit. */ visitAt?: string }
+export type OrderAlert = { id: string; code: string; customerName: string; itemCount: number; total: number; fulfilment: string; createdAt: string; /** When a professional is booked to visit. */ visitAt?: string; /** For the Kanban-style card: each item with its quantity, up to three photos, and how it is paid. */ items: string[]; photos: { url: string; name: string }[]; morePhotos: number; paid: boolean; cashDue: boolean }
 
 /** The newest orders, or only those after `since`, for the new-order alert. Read-only and cheap enough to poll. */
 export async function fetchOrderAlerts(since: string | null): Promise<{ ok: true; alerts: OrderAlert[] } | { ok: false }> {
@@ -624,9 +665,15 @@ export async function fetchOrderAlerts(since: string | null): Promise<{ ok: true
   const rows = await scopedDb(s.dealer.id).orders.select(after && !Number.isNaN(after.getTime()) ? and(gte(orders.createdAt, new Date(after.getTime() + 1)), placed) : placed, { orderBy: [desc(orders.createdAt)], limit: 20 })
   const ids = rows.flatMap((o) => (o.fulfilment === "visit" ? [o.id] : []))
   const visits = new Map((ids.length ? await scopedDb(s.dealer.id).appointments.select(inArray(appointments.orderId, ids)) : []).map((a) => [a.orderId, a.startsAt]))
+  // Photos only for a real alert: the first read of a session only marks where "new" starts.
+  const itemIds = since ? [...new Set(rows.flatMap((o) => o.lines.map((l) => l.itemId)))] : []
+  const photoOf = new Map((itemIds.length ? await scopedDb(s.dealer.id).menuItems.select(inArray(menuItems.id, itemIds)) : []).flatMap((i) => (i.imageUrl ? [[i.id, i.imageUrl] as const] : [])))
   return {
     ok: true,
-    alerts: rows.map((o) => ({ id: o.id, code: o.code, customerName: o.customerName, itemCount: o.lines.reduce((n, l) => n + l.qty, 0), total: o.total, fulfilment: o.fulfilment, createdAt: o.createdAt.toISOString(), visitAt: visits.get(o.id)?.toISOString() })),
+    alerts: rows.map((o) => ({
+      id: o.id, code: o.code, customerName: o.customerName, itemCount: o.lines.reduce((n, l) => n + l.qty, 0), total: o.total, fulfilment: o.fulfilment, createdAt: o.createdAt.toISOString(), visitAt: visits.get(o.id)?.toISOString(),
+      items: o.lines.map((l) => `${l.qty}× ${l.name}${l.portion ? ` (${l.portion})` : ""}`), ...orderPhotos(o.lines, photoOf), paid: o.paymentStatus === "paid", cashDue: o.paymentMethod === "cod" && o.paymentStatus !== "paid",
+    })),
   }
 }
 

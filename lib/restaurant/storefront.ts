@@ -1,3 +1,5 @@
+import type { RentalTerms } from "./rental"
+import type { Advance } from "../experts/advance"
 import type { ServiceGuide } from "../db/schema/menu.ts"
 import { msg } from "../i18n/translate.ts"
 
@@ -18,7 +20,7 @@ export type StoreDish = {
   categoryName: string
   /** From approved reviews of orders with this item. Loaded for services only; null when nobody has reviewed it yet. */
   rating?: { value: number; count: number } | null
-  details: { sku?: string; brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number; photos?: string[]; guide?: ServiceGuide; fashion?: FashionDraft }
+  details: { sku?: string; brand?: string; barcode?: string; hsn?: string; gst?: number; packSize?: string; shelfLife?: string; origin?: string; unit?: string; durationMinutes?: number; photos?: string[]; guide?: ServiceGuide; fashion?: FashionDraft; rental?: RentalTerms | null; advance?: Advance | null }
   /** Units left when only a few are (clothing shops show "Only 3 left"). Null when stock is not counted or there are plenty. */
   fewLeft?: number | null
 }
@@ -47,6 +49,16 @@ export function dishPhotos(d: Pick<StoreDish, "imageUrl" | "details">): string[]
 export function offerPercent(d: Pick<StoreDish, "price" | "compareAt">): number | null {
   if (d.compareAt === null || d.compareAt <= d.price) return null
   return Math.round(((d.compareAt - d.price) / d.compareAt) * 100)
+}
+
+/**
+ * The original price to show struck out beside the price, or null. It is kept once per item, so an item with sizes shows it
+ * only when its lowest size costs the item's price (sizes at different prices would make it wrong for some of them).
+ */
+export function struckPrice(d: Pick<StoreDish, "price" | "compareAt" | "portions">): number | null {
+  if (offerPercent(d) === null) return null
+  const from = d.portions.length ? Math.min(...d.portions.map((p) => p.price)) : d.price
+  return from === d.price ? d.compareAt : null
 }
 
 export const isOnOffer = (d: Pick<StoreDish, "price" | "compareAt">) => offerPercent(d) !== null

@@ -24,6 +24,7 @@ export function OrderBand({
   onPick,
   origin,
   zoneEta,
+  courierBy = null,
   error,
 }: {
   options: Fulfilment[]
@@ -32,6 +33,8 @@ export function OrderBand({
   origin: { lat: number; lng: number } | null
   /** Minutes the delivery zone for the guest's pincode promises, when there is one. */
   zoneEta?: number | null
+  /** The parcel goes by courier, arriving by this date as Shiprocket words it: shown instead of a time. */
+  courierBy?: string | null
   error?: string
 }) {
   const geo = useGuestLocation()
@@ -86,7 +89,12 @@ export function OrderBand({
       <div className={cn("relative z-0 h-[4.8rem] overflow-hidden", options.length > 1 && "-mt-6")}>
         <DeliveryStrip origin={origin} solid={false} closed={null} pickup={fulfilment === "pickup"} restaurant="" directionsUrl={null}>
           <HugeiconsIcon icon={Clock01Icon} strokeWidth={2} className="size-4 shrink-0" />
-          {when ? (
+          {fulfilment === "delivery" && courierBy ? (
+            <span className="min-w-0 truncate">
+              <span className="opacity-80">By courier, arrives by </span>
+              <span className="font-bold">{courierBy}</span>
+            </span>
+          ) : when ? (
             <span className="min-w-0 truncate">
               <span className="opacity-80">{fulfilment === "delivery" ? "Delivery" : fulfilment === "pickup" ? "Ready for pickup" : "Ready"} </span>
               <span className="font-medium">{when.date}</span>

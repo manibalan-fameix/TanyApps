@@ -1,6 +1,6 @@
 "use client"
 
-import { ImageUpload01Icon } from "@hugeicons/core-free-icons"
+import { Delete02Icon, ImageUpload01Icon, Tick02Icon, Upload04Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRouter } from "next/navigation"
 import { useRef, useState, useTransition } from "react"
@@ -95,11 +95,11 @@ export function BusinessDetailsForm({
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={disabled || pending} onClick={() => fileInput.current?.click()}>
+            <Button type="button" variant="outline" size="sm" disabled={disabled || pending} onClick={() => fileInput.current?.click()}><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />
               {shownLogo ? "Change logo" : "Upload logo"}
             </Button>
             {shownLogo ? (
-              <Button type="button" variant="ghost" size="sm" disabled={disabled || pending} onClick={() => setLogo(null)}>
+              <Button type="button" variant="ghost" size="sm" disabled={disabled || pending} onClick={() => setLogo(null)}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
                 Remove
               </Button>
             ) : null}
@@ -158,7 +158,7 @@ export function BusinessDetailsForm({
         <Input id="biz-web" value={webAddress} readOnly disabled />
         <FieldDescription>This can’t be changed here, so links and QR codes you have shared keep working.</FieldDescription>
       </Field>
-      <Button type="button" className="w-fit" disabled={disabled || pending} onClick={save}>
+      <Button type="button" className="w-fit" disabled={disabled || pending} onClick={save}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {pending ? "Saving..." : "Save changes"}
       </Button>
     </FieldGroup>
