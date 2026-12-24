@@ -31,6 +31,13 @@ describe("courier quotes", () => {
     expect(q.recommended).toBe(10)
   })
 
+  it("sends the order value, so the cash-on-delivery fee is a share of it, and reads that fee", async () => {
+    const spy = answer({ available_courier_companies: [{ courier_company_id: 1, courier_name: "Amazon Shipping Surface 2kg", rate: 196.13, freight_charge: 119.72, cod_charges: 76.41, etd: "Dec 27" }] })
+    const q = await couriersFor("t", { from: "603210", to: "603210", weightKg: 1.6, cod: true, value: 4245 })
+    expect(String(spy.mock.calls[0]?.[0])).toContain("declared_value=4245")
+    expect(q.couriers[0]).toMatchObject({ rate: 196, codFee: 76 })
+  })
+
   it("reads a Quick answer, which is a plain list with no courier id, and sends the pins", async () => {
     const spy = answer([{ courier_name: "Shiprocket Quick", rates: 395, rto_rates: 395, etd: "Dec 23, 2026", etd_hours: 1, distance: 35.96 }])
     const q = await couriersFor("t", { from: "603210", to: "600032", weightKg: 0.5, cod: false, quick: { from: { lat: 12.87, lng: 80.07 }, to: { lat: 13.0, lng: 80.22 } } })

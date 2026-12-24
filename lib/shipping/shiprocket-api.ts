@@ -76,7 +76,7 @@ export async function pickupLocations(token: string): Promise<PickupLocation[]> 
   }))
 }
 
-export type Courier = { id: number; name: string; rate: number; days: string; /** Days to deliver, a fraction for a rider; null when not given. */ etaDays: number | null }
+export type Courier = { id: number; name: string; rate: number; days: string; /** Days to deliver, a fraction for a rider; null when not given. */ etaDays: number | null; /** Cash-on-delivery fee inside `rate`. */ codFee?: number }
 
 const num = (v: unknown): number | null => {
   const n = Number(v)
@@ -89,8 +89,9 @@ export type Pin = { lat: number; lng: number }
  * Couriers that can carry this parcel between the two pincodes, cheapest first, and the one Shiprocket recommends. With `quick`
  * (the shop's and the customer's map pins) Shiprocket answers with its local same-day riders instead (Shiprocket Quick).
  */
-export async function couriersFor(token: string, q: { from: string; to: string; weightKg: number; cod: boolean; quick?: { from: Pin; to: Pin } }): Promise<{ couriers: Courier[]; recommended: number | null }> {
+export async function couriersFor(token: string, q: { from: string; to: string; weightKg: number; cod: boolean; /** The order's value: Shiprocket's COD fee is a share of it, so without it the price comes back too low. */ value?: number; quick?: { from: Pin; to: Pin } }): Promise<{ couriers: Courier[]; recommended: number | null }> {
   const params = new URLSearchParams({ pickup_postcode: q.from, delivery_postcode: q.to, weight: String(q.weightKg), cod: q.cod ? "1" : "0" })
+  if (q.value && q.value > 0) params.set("declared_value", String(Math.round(q.value)))
   if (q.quick) {
     params.set("is_new_hyperlocal", "1")
     params.set("lat_from", String(q.quick.from.lat))
@@ -108,7 +109,7 @@ export async function couriersFor(token: string, q: { from: string; to: string; 
     return { couriers: riders.sort((a, b) => a.rate - b.rate), recommended: riders[0]?.id ?? null }
   }
   const couriers = (body.data?.available_courier_companies ?? [])
-    .map((c) => ({ id: Number(c.courier_company_id), name: String(c.courier_name ?? ""), rate: Math.round(Number(c.rate ?? c.freight_charge ?? 0)), days: String(c.etd ?? c.estimated_delivery_days ?? ""), etaDays: num(c.estimated_delivery_days) }))
+    .map((c) => ({ id: Number(c.courier_company_id), name: String(c.courier_name ?? ""), rate: Math.round(Number(c.rate ?? c.freight_charge ?? 0)), days: String(c.etd ?? c.estimated_delivery_days ?? ""), etaDays: num(c.estimated_delivery_days), codFee: Math.round(num(c.cod_charges) ?? 0) }))
     .filter((c) => Number.isFinite(c.id) && c.id > 0)
     .sort((a, b) => a.rate - b.rate)
   return { couriers, recommended: body.data?.recommended_courier_company_id ?? null }

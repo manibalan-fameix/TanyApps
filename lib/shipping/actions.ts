@@ -107,7 +107,7 @@ export type ShipQuote = {
   quickNote: string | null
 }
 
-const toOption = (c: Courier, quick: boolean, i: number): ShipOption => ({ key: quick ? `q${i}` : `c${c.id}`, courierId: quick ? null : c.id, name: c.name, rate: c.rate, days: c.days, etaDays: c.etaDays, quick })
+const toOption = (c: Courier, quick: boolean, i: number): ShipOption => ({ key: quick ? `q${i}` : `c${c.id}`, courierId: quick ? null : c.id, name: c.name, rate: c.rate, days: c.days, etaDays: c.etaDays, quick, ...(c.codFee ? { codFee: c.codFee } : {}) })
 
 /** As the crow flies (haversine); the road is longer. */
 function kmBetween(a: Pin, b: Pin): number {
@@ -147,7 +147,7 @@ export async function quoteShipment(orderId: string, parcel?: unknown): Promise<
       const fromPincode = pickup?.pincode || (!account.pickupLocation && shopPin ? ((await reverseGeocode(shopPin.lat, shopPin.lng))?.pincode ?? "") : "")
       if (!fromPincode)
         return fail(account.pickupLocation ? "Your pickup address is no longer in Shiprocket. Choose another in Settings → Shipping." : "Set your shop's pin in Settings → Location, or a pickup address in Settings → Shipping.")
-      const ask = { from: fromPincode, to: toPin, weightKg: p.data.weightKg, cod: payment(order).cod }
+      const ask = { from: fromPincode, to: toPin, weightKg: p.data.weightKg, cod: payment(order).cod, value: order.total }
       const [couriers, riders, place] = await Promise.all([
         couriersFor(token, ask).then((r) => r.couriers.slice(0, 8)),
         // A rider that cannot be had now (night, too far) only leaves Quick out; couriers still show.
