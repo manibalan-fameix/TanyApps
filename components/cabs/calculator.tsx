@@ -1,5 +1,6 @@
 "use client"
 
+import { ToggleChip } from "@/components/app/toggle-chip"
 import Link from "next/link"
 import { useMemo, useState } from "react"
 import { toast } from "@/lib/toast"
@@ -17,6 +18,8 @@ import { TRIP_TYPE_LABEL } from "@/lib/cabs/schemas"
 import { STATES, findState } from "@/lib/cabs/states"
 import { formatPaise } from "@/lib/cabs/money"
 import type { PlaceDetail } from "@/lib/core/geo/places"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const TRIP_OPTIONS = (Object.keys(TRIP_TYPE_LABEL) as TripType[]).map((t) => ({ value: t, label: TRIP_TYPE_LABEL[t] }))
 
@@ -67,7 +70,7 @@ export function FareCalculator({ classes, data, homeState }: { classes: ClassOpt
               <PlacePicker id="fc-from" label="From" onPick={setFrom} />
               <PlacePicker id="fc-to" label="To" onPick={setTo} />
             </div>
-            <Button type="button" size="sm" variant="outline" className="w-fit" disabled={!from || !to || looking} onClick={() => void fetchRoute()}>
+            <Button type="button" size="sm" variant="outline" className="w-fit" disabled={!from || !to || looking} onClick={() => void fetchRoute()}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
               {looking ? "Working it out…" : "Use this distance"}
             </Button>
             <TextField id="fc-km" label={f.tripType === "outstation_round" ? "Distance one way (km)" : "Distance (km)"} value={f.distanceKm} onChange={(distanceKm) => set({ distanceKm: distanceKm.replace(/[^\d.]/g, "") })} inputMode="decimal" hint={f.tripType === "outstation_round" ? "The fare uses there and back." : undefined} />
@@ -105,9 +108,9 @@ export function FareCalculator({ classes, data, homeState }: { classes: ClassOpt
           <FieldLabel>States entered beyond your own (for permits)</FieldLabel>
           <div className="flex flex-wrap gap-1.5">
             {STATES.filter((s) => s.gst !== homeState).map((s) => (
-              <Button key={s.code} type="button" size="xs" variant={f.statesEntered.includes(s.code) ? "default" : "outline"} aria-pressed={f.statesEntered.includes(s.code)} onClick={() => set({ statesEntered: f.statesEntered.includes(s.code) ? f.statesEntered.filter((c) => c !== s.code) : [...f.statesEntered, s.code] })}>
+              <ToggleChip key={s.code} on={f.statesEntered.includes(s.code)} onClick={() => set({ statesEntered: f.statesEntered.includes(s.code) ? f.statesEntered.filter((c) => c !== s.code) : [...f.statesEntered, s.code] })}>
                 {s.code}
-              </Button>
+              </ToggleChip>
             ))}
           </div>
         </Field>
@@ -117,7 +120,7 @@ export function FareCalculator({ classes, data, homeState }: { classes: ClassOpt
       </FieldGroup>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-base font-semibold">Fare</h3>
+        <h3 className="type-subsection">Fare</h3>
         {out.ok ? (
           <>
             <FareBreakdown result={out.result} />

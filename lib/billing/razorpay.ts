@@ -32,7 +32,7 @@ const planIds = new Map<string, string>()
 /** Finds the Razorpay plan for a plan and billing cycle, creating it on first use. Plans are keyed by notes.key. */
 async function ensurePlan(creds: Credentials, industry: string, plan: SellablePlanKey, cycle: BillingCycle): Promise<string> {
   // A kind of business with its own prices gets its own plans, so its prices can never be mixed up with the shared ones. Cars and
-  // restaurants keep the keys they already have.
+  // experts use the shared keys. A subscription already running keeps the Razorpay plan, and so the price, it was bought at.
   const key = getVertical(industry).planPrices ? `tany_${industry}_${plan}_${cycle}` : `tany_${plan}_${cycle}`
   const amount = priceFor(industry, plan, cycle) * 100
   const cached = planIds.get(`${key}:${amount}`)
@@ -50,7 +50,7 @@ async function ensurePlan(creds: Credentials, industry: string, plan: SellablePl
       period: cycle === "yearly" ? "yearly" : "monthly",
       interval: 1,
       item: {
-        name: `TanyApps ${PLANS[plan].label} (${cycle})`,
+        name: `Tany ${PLANS[plan].label} (${cycle})`,
         amount,
         currency: "INR",
         description: `${PLANS[plan].label} plan, billed ${cycle}`,
@@ -82,11 +82,11 @@ export async function createSubscription(input: {
   plan: SellablePlanKey
   cycle: BillingCycle
   startAt?: number
-}): Promise<{ subscriptionId: string; keyId: string } | null> {
+}): Promise<{ subscriptionId: string; keyId: string; shortUrl: string | null } | null> {
   const creds = razorpayCredentials()
   if (!creds) return null
   const planId = await ensurePlan(creds, input.industry, input.plan, input.cycle)
-  const sub = await call<{ id: string }>(creds, "/subscriptions", {
+  const sub = await call<{ id: string; short_url?: string }>(creds, "/subscriptions", {
     method: "POST",
     body: {
       plan_id: planId,
@@ -97,12 +97,14 @@ export async function createSubscription(input: {
       notes: { dealer_id: input.dealerId, plan: input.plan, cycle: input.cycle },
     },
   })
-  return { subscriptionId: sub.id, keyId: creds.keyId }
+  // Razorpay's own page to authorise the payment method, used where Checkout cannot open (a link sent on WhatsApp).
+  const shortUrl = typeof sub.short_url === "string" && sub.short_url.startsWith("https://") ? sub.short_url : null
+  return { subscriptionId: sub.id, keyId: creds.keyId, shortUrl }
 }
 
-/** Free trial: the first charge is after `TRIAL_DAYS`. */
-export const createTrialSubscription = (input: { dealerId: string; industry: string; plan: SellablePlanKey; cycle: BillingCycle }) =>
-  createSubscription({ ...input, startAt: Math.floor(Date.now() / 1000) + TRIAL_DAYS * 86_400 })
+/** Free trial: the first charge is after `trialDays`. */
+export const createTrialSubscription = ({ trialDays = TRIAL_DAYS, ...input }: { dealerId: string; industry: string; plan: SellablePlanKey; cycle: BillingCycle; trialDays?: number }) =>
+  createSubscription({ ...input, startAt: Math.floor(Date.now() / 1000) + trialDays * 86_400 })
 
 export async function getSubscription(id: string): Promise<RazorpaySubscription | null> {
   const creds = razorpayCredentials()

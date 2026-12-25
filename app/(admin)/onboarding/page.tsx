@@ -1,13 +1,16 @@
 import { redirect } from "next/navigation"
 
-import { getFirebaseWebConfig } from "@/lib/auth/firebase"
 import { getDealerContext } from "@/lib/auth/context"
 import { getOtherProductForUser, getUserContact } from "@/lib/tenant/user-phone"
 
+import { productForIndustry } from "@/lib/products"
 import { EnabledIndustriesProvider } from "@/components/onboarding/enabled-industries"
 import { isIndustryKey, LIVE_INDUSTRY_KEYS, industriesFor, type IndustryKey } from "@/lib/verticals"
 
+import { heldRazorpay } from "@/lib/core/payments/pending-razorpay"
+import { razorpayOAuthConfig } from "@/lib/core/payments/razorpay-oauth"
 import { publicRootDomain } from "@/lib/env"
+import { gstLookupEnabled } from "@/lib/gst/lookup"
 
 import { OnboardingWizard } from "./onboarding-wizard"
 
@@ -22,13 +25,6 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   if (ctx.status === "anonymous") redirect("/login")
   if (ctx.status === "ok") redirect("/dashboard")
 
-  const testPhones =
-    process.env.NODE_ENV === "development"
-      ? (process.env.FIREBASE_TEST_PHONES ?? "")
-          .split(",")
-          .map((n) => n.trim())
-          .filter(Boolean)
-      : []
   const firstName = ctx.user.name?.trim().split(/\s+/)[0] ?? ""
   // A phone number on the user row came from an OTP sign-in, so it is already verified.
   const row = await getUserContact(ctx.user.id)
@@ -46,10 +42,11 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         firstName={firstName}
         email={row.email ?? ctx.user.email ?? ""}
         verifiedPhone={verifiedPhone}
-        firebaseConfig={getFirebaseWebConfig()}
-        testPhones={testPhones}
         initialIndustry={initialIndustry}
-        phoneNotice={productNotice ? `This number is already associated with ${productNotice}. You can continue setting up your Tany${initialIndustry === "cabs" ? "Cabs" : initialIndustry === "motors" ? "Motos" : "Eats"} account.` : undefined}
+        razorpayConnect={Boolean(razorpayOAuthConfig())}
+        razorpayHeld={Boolean(await heldRazorpay(ctx.user.id))}
+        gstLookup={gstLookupEnabled()}
+        phoneNotice={productNotice ? `This number is already associated with ${productNotice}. You can continue setting up your ${productForIndustry(initialIndustry ?? "restaurants").name} account.` : undefined}
       />
       </EnabledIndustriesProvider>
     </main>

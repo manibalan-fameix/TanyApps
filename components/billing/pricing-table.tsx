@@ -22,6 +22,7 @@ import {
   type SellablePlanKey,
 } from "@/lib/plans"
 import { getVertical } from "@/lib/verticals"
+import type { Vertical } from "@/lib/verticals/types"
 import { cn } from "@/lib/utils"
 
 const t = copy.admin.pricing
@@ -50,6 +51,16 @@ function cabPlanCopy(key: PlanKey): { blurb: string; features: string[] } {
   if (key === "starter") return { blurb: "For a small fleet getting its trips online", features: [limit, ...base] }
   if (key === "growth") return { blurb: "For a growing fleet with more cars and drivers", features: [limit, "Everything in Starter"] }
   if (key === "pro") return { blurb: "For a larger fleet that wants its own brand", features: [limit, "Everything in Growth", "White label: no Tany badge", "Your own domain name"] }
+  return { blurb: "", features: [limit] }
+}
+/** What each plan says for a shop or a restaurant, in its own words: products or dishes, not cars. Only what exists today. */
+function cataloguePlanCopy(industry: string, v: Vertical, key: PlanKey): { blurb: string; features: string[] } {
+  const limit = planLimitLabel(industry, key)
+  const base = [`Your own ${v.pageNoun} link`, `Orders from your ${v.customerNoun}, straight to your dashboard`, "WhatsApp and Instagram share kit"]
+  if (key === "free") return { blurb: `Try Tany with your first ${v.itemNoun}. No card needed`, features: [limit, ...base, "Free for as long as you like"] }
+  if (key === "starter") return { blurb: `For a small ${v.businessNoun} getting its ${v.itemNoun} online`, features: [limit, ...base] }
+  if (key === "growth") return { blurb: `For a growing ${v.businessNoun} with more ${v.itemNoun} to sell`, features: [limit, "Everything in Starter", `Automatic WhatsApp ${industry === "experts" ? "booking" : "order"} updates to your ${v.customerNoun}, from your own number`] }
+  if (key === "pro") return { blurb: `For a ${v.businessNoun} that wants its own brand, front and centre`, features: [limit, "Everything in Growth", "White label: no Tany badge", "Your own domain name"] }
   return { blurb: "", features: [limit] }
 }
 const TONE: Record<PlanStatus["tone"], string> = {
@@ -160,7 +171,9 @@ export function PricingTable(props: Props) {
   } = props
   const vertical = getVertical(industry)
   const isCabs = vertical.key === "cabs"
+  const isCars = vertical.planLimit === "live_cars"
   const yearly = cycle === "yearly"
+  const plans = PLAN_KEYS.filter((k) => isCars || vertical.offeredPlans.includes(k))
 
   return (
     <div className="flex w-full flex-col items-center gap-8">
@@ -168,30 +181,26 @@ export function PricingTable(props: Props) {
         value={cycle}
         onValueChange={(v) => onCycle(v === "yearly" ? "yearly" : "monthly")}
       >
-        <TabsList aria-label="Billing period" className="h-12 p-1.5">
+        <TabsList aria-label="Billing period">
           <TabsTrigger
             value="monthly"
-            className="h-full min-w-32 px-6 text-base"
           >
             {t.monthly}
           </TabsTrigger>
           <TabsTrigger
             value="yearly"
-            className="h-full min-w-32 gap-2 px-6 text-base"
           >
             {t.yearly}
-            <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-              {t.yearlyBadge}
-            </span>
+            <Badge variant="secondary">{t.yearlyBadge}</Badge>
           </TabsTrigger>
         </TabsList>
       </Tabs>
 
       <div className="w-full overflow-hidden rounded-[2rem] border border-border bg-card">
         {/* gap-px on a coloured grid draws the thin dividers, whatever the column count. */}
-        <div className="grid gap-px bg-border md:grid-cols-2 xl:grid-cols-5 md:[&>section:last-child]:col-span-2 xl:[&>section:last-child]:col-span-1">
-          {PLAN_KEYS.filter((k) => !isCabs || vertical.offeredPlans.includes(k)).map((key) => {
-            const info = isCabs ? cabPlanCopy(key) : t.plans[key]
+        <div className={cn("grid gap-px bg-border md:grid-cols-2", plans.length === 4 ? "xl:grid-cols-4" : cn(plans.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-5", "md:[&>section:last-child]:col-span-2 xl:[&>section:last-child]:col-span-1"))}>
+          {plans.map((key) => {
+            const info = isCars ? t.plans[key] : isCabs ? cabPlanCopy(key) : cataloguePlanCopy(industry, vertical, key)
             const sellable = (SELLABLE_PLAN_KEYS as readonly string[]).includes(
               key
             )
@@ -242,23 +251,21 @@ export function PricingTable(props: Props) {
                   />
                   <div className="flex flex-col gap-5">
                     <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="text-3xl font-medium tracking-tight">
+                      <h3 className="text-xl font-semibold">
                         {PLANS[key].label}
                       </h3>
                       {key === POPULAR ? (
-                        <span className="rounded-full border border-primary/50 bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
-                          {t.mostPopular}
-                        </span>
+                        <Badge>{t.mostPopular}</Badge>
                       ) : null}
                     </div>
-                    <p className="text-lg text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {info.blurb}
                     </p>
                   </div>
                   <div className="flex flex-col gap-1">
                     {isFree ? (
                       <>
-                        <p className="text-4xl font-medium tracking-tight">
+                        <p className="text-3xl font-semibold">
                           {t.freePrice}
                         </p>
                         <p className="text-sm text-muted-foreground">
@@ -268,10 +275,10 @@ export function PricingTable(props: Props) {
                     ) : sellable ? (
                       <>
                         <p className="flex flex-wrap items-baseline gap-2">
-                          <span className="text-4xl font-medium tracking-tight">
+                          <span className="text-3xl font-semibold">
                             {rupees(priceFor(industry, key as SellablePlanKey, cycle))}
                           </span>
-                          <span className="text-lg text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             {yearly ? t.perYear : t.perMonth}
                           </span>
                         </p>
@@ -283,20 +290,17 @@ export function PricingTable(props: Props) {
                         </p>
                         {yearly ? (
                           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                            <span
-                              className="rounded-full border border-success/30 bg-success/15 px-2.5 py-0.5 font-medium text-success"
-                              data-testid={`plan-saving-${key}`}
-                            >
+                            <Badge variant="secondary" data-testid={`plan-saving-${key}`}>
                               {t.save(
                                 rupees(yearlySaving(industry, key as SellablePlanKey))
                               )}
-                            </span>
+                            </Badge>
                             {t.yearlyNote}
                           </p>
                         ) : null}
                       </>
                     ) : (
-                      <p className="text-4xl font-medium tracking-tight">
+                      <p className="text-3xl font-semibold">
                         {t.custom}
                       </p>
                     )}
@@ -334,7 +338,7 @@ export function PricingTable(props: Props) {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="h-14 w-full rounded-full text-base"
+                    className="w-full"
                     disabled
                     data-testid={`plan-cta-${key}`}
                   >
@@ -344,11 +348,7 @@ export function PricingTable(props: Props) {
                   <Button
                     size="lg"
                     variant={isCurrent ? "outline" : "default"}
-                    className={cn(
-                      "h-14 w-full rounded-full text-base",
-                      !isCurrent &&
-                        "bg-foreground text-background hover:bg-foreground/90"
-                    )}
+                    className="w-full"
                     disabled={!canManage || pending || isCurrent}
                     onClick={() => onChoose(key as SellablePlanKey)}
                     data-testid={`plan-cta-${key}`}
@@ -371,7 +371,7 @@ export function PricingTable(props: Props) {
                 )}
 
                 <ul className="flex flex-col">
-                  {sellable && !isCabs ? (
+                  {sellable && isCars ? (
                     <li
                       className="flex items-start gap-3 border-b border-dashed border-border py-4 text-base"
                       data-testid={`plan-per-car-${key}`}

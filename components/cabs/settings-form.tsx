@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
 import { saveCabSettings } from "@/lib/cabs/admin-actions"
 import { STATES } from "@/lib/cabs/states"
+import { Add01Icon, Delete02Icon, Settings02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type SettingsValues = {
   advancePercent: string
@@ -36,7 +38,7 @@ export function CabSettingsForm({ initial, owner }: { initial: SettingsValues; o
       {!owner ? <Alert><AlertTitle>Only the owner can change these</AlertTitle><AlertDescription>You can see them, but not edit them.</AlertDescription></Alert> : null}
       <fieldset disabled={!owner} className="flex flex-col gap-5 disabled:opacity-80">
         <section className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold">GST</h2>
+          <h2 className="type-subsection">GST</h2>
           <div className="grid grid-cols-2 gap-3">
             <TextField id="cs-gst" label="GST on fares (%)" value={v.gstPercent} onChange={(gstPercent) => set({ gstPercent: gstPercent.replace(/[^\d.]/g, "") })} error={fieldErrors.gstPercent} inputMode="decimal" hint="Enter 0 if you do not charge GST. Fares cannot be quoted until this is set." />
             <SelectField id="cs-state" label="Your state" value={v.stateCode} onChange={(stateCode) => set({ stateCode })} options={[{ value: "", label: "Not set" }, ...STATES.map((s) => ({ value: s.code, label: `${s.name} (${s.gst})` }))]} error={fieldErrors.stateCode} />
@@ -49,7 +51,7 @@ export function CabSettingsForm({ initial, owner }: { initial: SettingsValues; o
         </section>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold">Booking rules</h2>
+          <h2 className="type-subsection">Booking rules</h2>
           <TextField id="cs-adv" label="Advance to confirm a booking (%)" value={v.advancePercent} onChange={(advancePercent) => set({ advancePercent: advancePercent.replace(/[^\d.]/g, "") })} error={fieldErrors.advancePercent} inputMode="decimal" hint="Blank means you have not decided." />
           <div className="grid grid-cols-2 gap-3">
             <TextField id="cs-lead" label="Least notice for a booking (minutes)" value={v.minLeadMinutes} onChange={(minLeadMinutes) => set({ minLeadMinutes: minLeadMinutes.replace(/\D/g, "") })} error={fieldErrors.minLeadMinutes} inputMode="numeric" />
@@ -63,17 +65,17 @@ export function CabSettingsForm({ initial, owner }: { initial: SettingsValues; o
         </section>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold">Cancellation fees</h2>
+          <h2 className="type-subsection">Cancellation fees</h2>
           <p className="text-sm text-muted-foreground">The fee, as a percentage of the fare, for cancelling at least this many hours before pickup. Add the longest notice first, for example 24 hours: 0%, then 4 hours: 50%.</p>
           {v.tiers.map((t, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
               <TextField id={`cs-th-${i}`} label="Hours before pickup" value={t.hoursBefore} onChange={(h) => setTier(i, { hoursBefore: h.replace(/\D/g, "") })} inputMode="numeric" />
               <TextField id={`cs-tf-${i}`} label="Fee (%)" value={t.feePercent} onChange={(f) => setTier(i, { feePercent: f.replace(/[^\d.]/g, "") })} inputMode="decimal" />
-              <Button type="button" variant="ghost" size="sm" onClick={() => setV((x) => ({ ...x, tiers: x.tiers.filter((_, k) => k !== i) }))}>Remove</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setV((x) => ({ ...x, tiers: x.tiers.filter((_, k) => k !== i) }))}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />Remove</Button>
             </div>
           ))}
           {fieldErrors.cancellationPolicy ? <p className="text-sm text-destructive">{fieldErrors.cancellationPolicy}</p> : null}
-          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => setV((x) => ({ ...x, tiers: [...x.tiers, { hoursBefore: "", feePercent: "" }] }))}>Add a tier</Button>
+          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => setV((x) => ({ ...x, tiers: [...x.tiers, { hoursBefore: "", feePercent: "" }] }))}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add a tier</Button>
         </section>
 
         <Button
@@ -99,7 +101,7 @@ export function CabSettingsForm({ initial, owner }: { initial: SettingsValues; o
               { success: "Settings saved." },
             )
           }
-        >
+        ><HugeiconsIcon icon={Settings02Icon} strokeWidth={2} data-icon="inline-start" />
           Save settings
         </Button>
       </fieldset>

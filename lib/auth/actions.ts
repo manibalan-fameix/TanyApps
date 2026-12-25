@@ -13,8 +13,10 @@ import { ACTIVE_BUSINESS_COOKIE } from "./active-business"
 
 import { signIn, signOut } from "./index"
 import { rateLimit } from "../core/rate-limit"
+import { safeNext } from "../core/login/ticket"
 import { verifyFirebaseIdToken } from "./firebase"
-import { findFirebaseUser } from "./firebase-user"
+import { findFirebaseUser, findPhoneUser } from "./firebase-user"
+import { provenPhone } from "./whatsapp-otp"
 import { DEV_BYPASS_COOKIE, isDevBypassEnabled } from "./dev-bypass"
 import {
   LOCAL_LOGIN_COOKIE,
@@ -40,9 +42,28 @@ export type FirebaseSignInResult = { ok: true } | { ok: false; error: string }
 export async function firebaseAccountExists(idToken: string): Promise<boolean> {
   const identity = await verifyFirebaseIdToken(idToken)
   const user = identity ? await findFirebaseUser(identity) : null
-  if (!user) return false
-  const [membership] = await unscopedDb.select({ id: dealerUsers.userId }).from(dealerUsers).where(eq(dealerUsers.userId, user.id)).limit(1)
+  return user ? hasBusiness(user.id) : false
+}
+
+async function hasBusiness(userId: string): Promise<boolean> {
+  const [membership] = await unscopedDb.select({ id: dealerUsers.userId }).from(dealerUsers).where(eq(dealerUsers.userId, userId)).limit(1)
   return Boolean(membership)
+}
+
+/** Exchanges a WhatsApp code's proof for an app session. `existing` is false for someone new to Tany, who goes to onboarding. */
+export async function signInWithWhatsAppProof(proof: string): Promise<{ ok: true; existing: boolean } | { ok: false; error: string }> {
+  const phone = await provenPhone(proof, "login")
+  if (!phone) return { ok: false, error: "This code has expired. Ask for a new one." }
+  const user = await findPhoneUser(phone)
+  const existing = user ? await hasBusiness(user.id) : false
+  try {
+    await signIn("whatsapp", { proof, redirect: false })
+    ;(await cookies()).delete(ACTIVE_BUSINESS_COOKIE)
+    return { ok: true, existing }
+  } catch (error) {
+    if (error instanceof AuthError) return { ok: false, error: "We could not sign you in. Please try again." }
+    throw error
+  }
 }
 
 /** Exchanges a Firebase ID token (from the browser SDK) for an app session. */
@@ -97,7 +118,9 @@ export async function signInWithEmailPassword(
   })
   if (!parsed.success) return { error: "Enter a valid email and password." }
 
-  if (await signInTeammate(parsed.data.email, parsed.data.password)) redirect("/dashboard")
+  const wanted = safeNext(String(formData.get("next") ?? ""))
+  const next = wanted === "/" ? "/dashboard" : wanted
+  if (await signInTeammate(parsed.data.email, parsed.data.password)) redirect(next)
 
   if (parsed.data.password !== localLoginPassword()) return { error: "Incorrect password." }
 
@@ -114,7 +137,7 @@ export async function signInWithEmailPassword(
     sameSite: "lax",
     path: "/",
   })
-  redirect("/dashboard")
+  redirect(next)
 }
 
 export async function signOutAction() {
@@ -126,15 +149,15 @@ export async function signOutAction() {
 }
 
 /**
- * Opens one of the signed-in user's businesses. The id comes from the client, so it is only ever checked against the
- * user's own memberships (`businesses`); anything else is ignored and the chooser stays.
+ * Opens one of the signed-in user's businesses, on its dashboard or its billing page. The id comes from the client, so it is only ever checked against the
+ * user's own memberships (`businesses`); anything else is ignored and the chooser stays. (As a form action, `page` is the form's data.)
  */
-export async function selectBusiness(businessId: string): Promise<void> {
+export async function selectBusiness(businessId: string, page?: "billing" | "location" | FormData): Promise<void> {
   const ctx = await getDealerContext()
   if (ctx.status !== "ok") redirect("/login")
   if (ctx.businesses?.some((b) => b.id === businessId)) {
     ;(await cookies()).set(ACTIVE_BUSINESS_COOKIE, businessId, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" })
-    redirect("/dashboard")
+    redirect(page === "billing" || page === "location" ? `/settings/${page}` : "/dashboard")
   }
   redirect("/choose-product")
 }

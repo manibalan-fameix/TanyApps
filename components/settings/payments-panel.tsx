@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Link04Icon, RefreshIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const STATUS_LABEL: Record<string, string> = {
   created: "Pending KYC",
@@ -62,8 +64,8 @@ export function PaymentsPanel({
 
   if (!status) {
     return (
-      <form onSubmit={connect} className="grid max-w-md gap-4">
-        <p className="text-sm text-muted-foreground">
+      <form onSubmit={connect} className="grid form-grid gap-4">
+        <p className="form-wide text-sm text-muted-foreground">
           Connect your bank account so {purpose},
           transferred straight to you. We never hold this money.
         </p>
@@ -104,8 +106,8 @@ export function PaymentsPanel({
             required
           />
         </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" disabled={pending} className="w-fit">
+        {error ? <p className="form-wide text-sm text-destructive">{error}</p> : null}
+        <Button type="submit" disabled={pending} className="w-fit"><HugeiconsIcon icon={Link04Icon} strokeWidth={2} data-icon="inline-start" />
           Connect
         </Button>
       </form>
@@ -115,7 +117,7 @@ export function PaymentsPanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <Badge variant={status === "activated" ? "default" : "secondary"}>
+        <Badge variant={status === "activated" ? "live" : "secondary"}>
           {STATUS_LABEL[status] ?? status}
         </Badge>
         <Button
@@ -123,7 +125,7 @@ export function PaymentsPanel({
           size="sm"
           disabled={pending}
           onClick={refresh}
-        >
+        ><HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />
           Refresh status
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { check, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import { boolean, check, foreignKey, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 import type { BusinessHours } from "../../hours"
 import type { DealerTheme } from "../../theme/tokens"
@@ -12,10 +12,14 @@ export const dealers = pgTable("dealers", {
   displayName: text("display_name").notNull(),
   /** Kind of business (see lib/industries.ts). Every row created before industries existed is a motors dealer. */
   industry: industry("industry").notNull().default("motors"),
+  /** Kind of shop for retail businesses (lib/verticals/retail-types.ts): "grocery", "textile", ... Null for every other industry. */
+  businessType: text("business_type"),
   /** Restaurant ordering rules (see lib/restaurant/settings.ts). Null until the owner changes the defaults. */
   /** Public storefront text: tagline, story, address, email (see lib/restaurant/profile.ts). */
   profile: jsonb("profile").$type<Record<string, unknown>>(),
   /** Where the business is and how far it serves (see lib/restaurant/service-area.ts). Null until the owner sets it. */
+  seoEnrolled: boolean("seo_enrolled").notNull().default(false),
+  publicLocation: jsonb("public_location").$type<import("../../seo/location").PublicLocation>(),
   serviceArea: jsonb("service_area").$type<Record<string, unknown>>(),
   orderSettings: jsonb("order_settings").$type<Record<string, unknown>>(),
   logoUrl: text("logo_url"),
@@ -45,14 +49,41 @@ export const dealers = pgTable("dealers", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 })
 
+/** One customer-payment gateway connection per brand. Secrets are encrypted before they reach this table. */
+export const dealerPaymentGateways = pgTable(
+  "dealer_payment_gateways",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dealerId: uuid("dealer_id").notNull().references(() => dealers.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("razorpay"),
+    keyId: text("key_id").notNull(),
+    secretEnc: text("secret_enc").notNull(),
+    webhookSecretEnc: text("webhook_secret_enc"),
+    credentialsEnc: text("credentials_enc"),
+    status: text("status").notNull().default("connected"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("dealer_payment_gateways_dealer_uq").on(t.dealerId)],
+)
+
 export const dealerDomains = pgTable(
   "dealer_domains",
   {
     dealerId: uuid("dealer_id").notNull().references(() => dealers.id, { onDelete: "cascade" }),
     hostname: text("hostname").notNull().unique(),
+    /** Set while the domain is serving: ownership proved and the certificate issued. Cleared if Cloudflare reports it stopped working. */
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** The owner's TXT record must carry this (lib/domains/hostname.ts). It proves ownership before Cloudflare hears of the name. */
+    verificationToken: text("verification_token"),
+    /** Cloudflare for SaaS custom hostname id. Null until ownership is proved. */
+    cfHostnameId: text("cf_hostname_id"),
+    /** When the owner confirmed this as the business's main address. The default address redirects here only while verified_at is also set. */
+    primaryAt: timestamp("primary_at", { withTimezone: true }),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
   },
-  (t) => [index("dealer_domains_dealer_idx").on(t.dealerId)],
+  (t) => [index("dealer_domains_dealer_idx").on(t.dealerId), uniqueIndex("dealer_domains_one_per_dealer_uq").on(t.dealerId)],
 )
 
 export const dealerUsers = pgTable(
@@ -99,5 +130,27 @@ export const teamInvites = pgTable(
     uniqueIndex("team_invites_open_phone_uq").on(t.dealerId, t.phoneHash).where(sql`${t.acceptedAt} is null and ${t.revokedAt} is null and ${t.phoneHash} is not null`),
     check("team_invites_staff_only", sql`${t.role} = 'staff'`),
     check("team_invites_has_contact", sql`${t.emailHash} is not null or ${t.phoneHash} is not null`),
+  ],
+)
+
+/**
+ * Who on a team is a manager: staff who also run the shop's day-to-day settings (lib/core/permissions.ts). A row is for a team member, or
+ * for an open invitation that makes its person one when accepted. Kept apart from `dealer_users`, so a version of the app that does not
+ * know managers, or a database without migration 0062, sees ordinary staff. Leaving the team removes the row.
+ */
+export const teamManagers = pgTable(
+  "team_managers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dealerId: uuid("dealer_id").notNull().references(() => dealers.id, { onDelete: "cascade" }),
+    userId: text("user_id"),
+    inviteId: uuid("invite_id").references(() => teamInvites.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: "team_managers_member_fk", columns: [t.dealerId, t.userId], foreignColumns: [dealerUsers.dealerId, dealerUsers.userId] }).onDelete("cascade"),
+    uniqueIndex("team_managers_user_uq").on(t.dealerId, t.userId),
+    uniqueIndex("team_managers_invite_uq").on(t.inviteId),
+    check("team_managers_one_of", sql`(${t.userId} is null) <> (${t.inviteId} is null)`),
   ],
 )

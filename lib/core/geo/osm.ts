@@ -47,7 +47,7 @@ export const osmProvider: PlacesProvider = {
     const b = to.lat !== undefined && to.lng !== undefined ? { lat: to.lat, lng: to.lng } : parseOsmId(to.placeId)
     if (!a || !b) return null
     try {
-      const res = await fetch(`${OSRM}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`, { signal: AbortSignal.timeout(6000), headers: { "User-Agent": "TanyApps-cabs/1.0" } })
+      const res = await fetch(`${OSRM}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`, { signal: AbortSignal.timeout(6000), headers: { "User-Agent": "Tanyverse-cabs/1.0" } })
       if (!res.ok) return null
       const data = (await res.json()) as { routes?: { distance?: number; duration?: number }[] }
       const r = data.routes?.[0]

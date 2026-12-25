@@ -13,7 +13,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DOC_TYPES, MAX_DOC_BYTES } from "@/lib/media/documents"
-import { cn } from "@/lib/utils"
+import { Delete02Icon, Upload04Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 type ActionResult = { ok: true } | Fail
 
@@ -97,13 +98,12 @@ export function SelectField({ id, label, value, onChange, options, error, placeh
   )
 }
 
-const TONE: Record<ExpiryStatus, "secondary" | "destructive" | "default" | "outline"> = { none: "outline", expired: "destructive", soon: "default", ok: "secondary" }
-const TONE_CLASS: Record<ExpiryStatus, string> = { none: "text-muted-foreground", expired: "", soon: "bg-amber-500/15 text-amber-700 dark:text-amber-300", ok: "" }
+const TONE: Record<ExpiryStatus, "live" | "secondary" | "destructive" | "default"> = { none: "secondary", expired: "destructive", soon: "default", ok: "live" }
 
-/** Expired (red), expiring within 30 days (amber), valid, or no expiry. */
+/** Expired (tinted red), expiring within 30 days (solid red), valid, or no expiry. */
 export function ExpiryBadge({ status, className }: { status: ExpiryStatus; className?: string }) {
   return (
-    <Badge variant={TONE[status]} className={cn(TONE_CLASS[status], className)}>
+    <Badge variant={TONE[status]} className={className}>
       {EXPIRY_LABEL[status]}
     </Badge>
   )
@@ -115,8 +115,8 @@ export function ExpirySummary({ expired, soon, total }: { expired: number; soon:
   return (
     <span className="flex flex-wrap gap-1">
       {expired > 0 ? <Badge variant="destructive">{expired} expired</Badge> : null}
-      {soon > 0 ? <Badge className={TONE_CLASS.soon}>{soon} expiring soon</Badge> : null}
-      {expired === 0 && soon === 0 ? <Badge variant="secondary">{total} valid</Badge> : null}
+      {soon > 0 ? <Badge>{soon} expiring soon</Badge> : null}
+      {expired === 0 && soon === 0 ? <Badge variant="live">{total} valid</Badge> : null}
     </span>
   )
 }
@@ -148,13 +148,13 @@ export function DocumentUpload({ kind, value, onChange, error, disabled }: { kin
     <Field data-invalid={error ? true : undefined}>
       <FieldLabel>Scan or photo (optional)</FieldLabel>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={busy || disabled} onClick={() => input.current?.click()}>
+        <Button type="button" variant="outline" size="sm" disabled={busy || disabled} onClick={() => input.current?.click()}><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />
           {busy ? "Uploading…" : value ? "Replace file" : "Choose file"}
         </Button>
         {value ? (
           <>
             <span className="max-w-48 truncate text-sm text-muted-foreground">{name || "File attached"}</span>
-            <Button type="button" variant="ghost" size="sm" onClick={() => { onChange(""); setName("") }}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => { onChange(""); setName("") }}><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
               Remove
             </Button>
           </>

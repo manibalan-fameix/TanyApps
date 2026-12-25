@@ -310,7 +310,7 @@ describe.skipIf(!url)("team invitations and identity ownership (live database)",
     })
     it("the action surface has no way to create accounts or set or reset passwords", async () => {
       const exported = Object.keys(actions).sort()
-      expect(exported).toEqual(["inviteTeammate", "removeTeammate", "revokeInvitation"])
+      expect(exported).toEqual(["changeRole", "inviteTeammate", "removeTeammate", "revokeInvitation"])
     })
     it("the owner-provisioned password path is closed: signing in as a legacy teammate stops once the real person verifies their identity", async () => {
       const d = await dealer(), owner = await user()
@@ -449,7 +449,7 @@ describe.skipIf(!url)("team invitations and identity ownership (live database)",
       const d = await dealer(), owner = await user()
       await member(d.id, owner.id, "owner")
       const made = await invite(d.id, owner.id, `peek-${tag}-${++n}@example.test`)
-      expect(await inv.peekInvite(made.token)).toEqual({ businessName: d.displayName })
+      expect(await inv.peekInvite(made.token)).toEqual({ businessName: d.displayName, manager: false })
       await inv.revokeInvite(d.id, owner.id, made.id)
       expect(await inv.peekInvite(made.token)).toBeNull()
       expect(await inv.peekInvite("garbage")).toBeNull()

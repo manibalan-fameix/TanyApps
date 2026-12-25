@@ -1,5 +1,4 @@
 import { DriversGrid } from "@/components/cabs/drivers"
-import { PageHeader } from "@/components/restaurant/page-header"
 import { effectivePlanKey } from "@/lib/billing/state"
 import { cabLimitsFor } from "@/lib/cabs/limits"
 import { loadDrivers } from "@/lib/cabs/page-data"
@@ -14,9 +13,8 @@ export default async function DriversPage() {
   const rows = await loadDrivers(scopedDb(dealer.id), new Date())
   const limit = cabLimitsFor(effectivePlanKey(dealer))?.drivers ?? 0
   return (
-    <div className="flex w-full flex-col gap-4">
-      <PageHeader title="Drivers" description={`Your drivers, their licences and documents. ${rows.length} of ${limit} drivers used on your plan.`} />
-      <DriversGrid rows={rows} usage={{ used: rows.length, limit }} />
+    <div className="flex w-full flex-col gap-6">
+      <DriversGrid header={{ title: "Drivers", description: `Your drivers, their licences and documents. ${rows.length} of ${limit} drivers used on your plan.` }} rows={rows} usage={{ used: rows.length, limit }} />
     </div>
   )
 }

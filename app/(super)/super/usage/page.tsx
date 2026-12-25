@@ -8,6 +8,8 @@ import { label } from "@/lib/super/format"
 import { loadUsageOverview } from "@/lib/super/usage"
 
 import { submitUsageLimit } from "./actions"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Usage and cost" }
 export const dynamic = "force-dynamic"
@@ -19,8 +21,8 @@ const rupees = (micros: number) => `₹${(micros / 1_000_000).toLocaleString("en
 export default async function UsagePage() {
   const o = await loadUsageOverview()
   return (
-    <div className="flex w-full flex-col gap-4">
-      <PageHeader title="Usage and cost" description={`${o.period}. Estimated cost so far ${rupees(o.estMicros)}${o.projectedMicros !== null ? `, projected ${rupees(o.projectedMicros)} for the month` : ". Set a unit cost on a feature to see rupee estimates."}`} />
+    <div className="flex w-full flex-col gap-6">
+      <PageHeader title="Usage and cost" detail={`${o.period}. Estimated cost so far ${rupees(o.estMicros)}${o.projectedMicros !== null ? `, projected ${rupees(o.projectedMicros)} for the month` : ". Set a unit cost on a feature to see rupee estimates."}`} />
       <ListCard
         title="By product and feature"
         hint="Biggest estimated cost first"
@@ -67,7 +69,7 @@ export default async function UsagePage() {
               <option value="observe">Observe (warn only)</option>
               <option value="enforce">Enforce (block over allowance)</option>
             </select>
-            <Button type="submit" className="sm:col-span-2">Save limit</Button>
+            <Button type="submit" className="sm:col-span-2"><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />Save limit</Button>
           </form>
         </CardContent>
       </Card>

@@ -7,14 +7,11 @@ import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
   sendPasswordResetEmail,
-  RecaptchaVerifier,
   signInWithEmailAndPassword,
-  signInWithPhoneNumber,
   getRedirectResult,
   signInWithPopup,
   signInWithRedirect,
   signOut as firebaseSignOut,
-  type ConfirmationResult,
   type User,
 } from "firebase/auth"
 import { cn } from "cn"
@@ -53,7 +50,9 @@ import {
   signInTeammate,
   signInWithEmailPassword,
   signInWithFirebaseToken,
+  signInWithWhatsAppProof,
 } from "@/lib/auth/actions"
+import { confirmOtp, sendLoginOtp } from "@/lib/auth/whatsapp-otp-actions"
 import {
   type FirebaseWebConfig,
   friendlyAuthError,
@@ -72,13 +71,14 @@ const REDIRECT_MODE_KEY = "tany:auth-redirect-mode"
 export function DealerLoginForm({
   config,
   localEmail,
-  testPhones = [],
+  next = "/dashboard",
   className,
   ...props
 }: React.ComponentProps<"div"> & {
   config: FirebaseWebConfig | null
   localEmail?: string
-  testPhones?: string[]
+  /** Where to go after signing in. The login page checks it is a path on this site. */
+  next?: string
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -98,17 +98,25 @@ export function DealerLoginForm({
     // Unknown to Tany: a login attempt becomes sign-up, so they land in onboarding instead of a dead end.
     if (forMode === "signin" && !(await firebaseAccountExists(idToken))) {
       forMode = "signup"
-      // Onboarding shows the "new to Tany" notice (the login page is replaced too quickly for it to be read).
-      try {
-        sessionStorage.setItem("tany:new-user", "1")
-      } catch {}
+      noteNewUser()
     }
     const result = await signInWithFirebaseToken(idToken)
     await firebaseSignOut(auth)
     if (!result.ok) return setError(result.error)
+    enter(forMode === "signup")
+  }
+
+  // Onboarding shows the "new to Tany" notice (the login page is replaced too quickly for it to be read).
+  function noteNewUser() {
+    try {
+      sessionStorage.setItem("tany:new-user", "1")
+    } catch {}
+  }
+
+  function enter(onboarding: boolean) {
     // A full navigation for a new user: the fresh session cookie is picked up.
-    if (forMode === "signup") return void window.location.assign("/onboarding")
-    router.replace("/dashboard")
+    if (onboarding) return void window.location.assign("/onboarding")
+    router.replace(next)
     router.refresh()
   }
 
@@ -183,11 +191,9 @@ export function DealerLoginForm({
   const [method, setMethod] = useState<"email" | "phone">("email")
   const [phone, setPhone] = useState("")
   const [code, setCode] = useState("")
-  const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(
-    null
-  )
+  // Set once a code is on its way: the signed challenge the server checks the typed code against.
+  const [challenge, setChallenge] = useState<string | null>(null)
   const [cooldown, setCooldown] = useState(0)
-  const verifier = useRef<RecaptchaVerifier | null>(null)
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -195,49 +201,39 @@ export function DealerLoginForm({
     return () => clearTimeout(t)
   }, [cooldown])
 
-  // reCAPTCHA refuses to render twice into one element, so every attempt gets a fresh one.
-  const resetRecaptcha = () => {
-    verifier.current?.clear()
-    verifier.current = null
-    document.getElementById("recaptcha-container")?.replaceChildren()
-  }
-  useEffect(() => resetRecaptcha, [])
-
   const sendCode = () =>
     run(async () => {
-      const auth = getFirebaseAuth(config!)
-      if (!/^[6-9][0-9]{9}$/.test(phone))
-        throw { code: "auth/invalid-phone-number" }
-      auth.settings.appVerificationDisabledForTesting =
-        testPhones.includes(phone)
-      resetRecaptcha()
-      const host = document.createElement("div")
-      document.getElementById("recaptcha-container")?.appendChild(host)
-      verifier.current = new RecaptchaVerifier(auth, host, {
-        size: "invisible",
-      })
-      try {
-        setConfirmation(
-          await signInWithPhoneNumber(auth, `+91${phone}`, verifier.current)
-        )
-      } catch (e) {
-        resetRecaptcha() // a verifier cannot be reused after a failed attempt
-        throw e
-      }
+      const sent = await sendLoginOtp(phone)
+      if (!sent.ok) return setError(sent.error)
+      setChallenge(sent.challenge)
       setCode("")
       setCooldown(RESEND_SECONDS)
-      setInfo(`We sent a 6-digit code to +91 ${phone}.`)
+      setInfo(
+        sent.demo
+          ? "Demo number: enter its test code. No WhatsApp message was sent."
+          : sent.local
+            ? "Local test: WhatsApp is not set up here, so the code is in the server log."
+            : `We sent a 6-digit code on WhatsApp to +91 ${phone}.`
+      )
     })
 
   const verifyCode = (value = code) =>
     run(async () => {
-      if (!confirmation || value.length !== 6) return
-      await finish((await confirmation.confirm(value)).user)
+      if (!challenge || value.length !== 6) return
+      const checked = await confirmOtp(challenge, value)
+      if (!checked.ok) {
+        setCode("")
+        return setError(checked.error)
+      }
+      const result = await signInWithWhatsAppProof(checked.proof)
+      if (!result.ok) return setError(result.error)
+      if (mode === "signin" && !result.existing) noteNewUser()
+      enter(mode === "signup" || !result.existing)
     })
 
   const switchMethod = (next: "email" | "phone") => {
     setMethod(next)
-    setConfirmation(null)
+    setChallenge(null)
     setError(null)
     setInfo(null)
   }
@@ -251,7 +247,7 @@ export function DealerLoginForm({
       const auth = getFirebaseAuth(config!)
       // A teammate whose owner set a password signs in here, without Firebase.
       if (mode === "signin" && (await signInTeammate(email, password))) {
-        router.replace("/dashboard")
+        router.replace(next)
         router.refresh()
         return
       }
@@ -323,7 +319,7 @@ export function DealerLoginForm({
 
   const message = (local ? localState.error : null) ?? error
   const enabled = !!config
-  const methodLabel = `${mode === "signup" ? "Sign up" : "Login"} with ${method === "phone" ? "Email" : "Phone"}`
+  const methodLabel = `${mode === "signup" ? "Sign up" : "Login"} with ${method === "phone" ? "Email" : "WhatsApp"}`
 
   const card = (
     <Card>
@@ -333,13 +329,20 @@ export function DealerLoginForm({
         </CardTitle>
         <CardDescription>
           {mode === "signup"
-            ? "Sign up with Google, Facebook, your phone number or email"
-            : "Login with Google, Facebook or your phone number"}
+            ? "Sign up with Google, Facebook, WhatsApp or email"
+            : "Login with Google, Facebook or WhatsApp"}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form
           onSubmit={(e) => {
+            // Enter in the number or code box does what the button under it does.
+            if (method === "phone") {
+              e.preventDefault()
+              if (challenge) void verifyCode()
+              else if (phone.length === 10) void sendCode()
+              return
+            }
             // Dev password login is only for the seeded dev email; any other address signs in through Firebase.
             const typed = String(new FormData(e.currentTarget).get("email"))
               .trim()
@@ -351,6 +354,7 @@ export function DealerLoginForm({
           }}
           action={local ? localAction : undefined}
         >
+          <input type="hidden" name="next" value={next} />
           <FieldGroup>
             <Field className="grid grid-cols-3 gap-3">
               <Button
@@ -490,7 +494,7 @@ export function DealerLoginForm({
               </>
             ) : (
               <>
-                {!confirmation ? (
+                {!challenge ? (
                   <>
                     <Field>
                       <FieldLabel htmlFor="phone">Mobile number</FieldLabel>
@@ -519,7 +523,7 @@ export function DealerLoginForm({
                         disabled={busy || phone.length !== 10}
                         onClick={sendCode}
                       >
-                        {busy ? "Sending..." : "Send code"}
+                        {busy ? "Sending..." : "Send code on WhatsApp"}
                       </Button>
                     </Field>
                   </>
@@ -527,7 +531,7 @@ export function DealerLoginForm({
                   <>
                     <Field>
                       <FieldLabel htmlFor="otp">
-                        Enter the 6-digit code
+                        Enter the 6-digit WhatsApp code
                       </FieldLabel>
                       <InputOTP
                         id="otp"
@@ -562,7 +566,7 @@ export function DealerLoginForm({
                         <button
                           type="button"
                           className="text-muted-foreground underline underline-offset-4"
-                          onClick={() => setConfirmation(null)}
+                          onClick={() => setChallenge(null)}
                         >
                           Change number
                         </button>
@@ -596,7 +600,6 @@ export function DealerLoginForm({
                     {info}
                   </p>
                 ) : null}
-                <div id="recaptcha-container" />
               </>
             )}
           </FieldGroup>
@@ -608,7 +611,7 @@ export function DealerLoginForm({
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <div className="flex flex-col items-center">
-        <Link href="/" aria-label="TanyApps">
+        <Link href="/" aria-label="Tany">
           <Logo className="h-10" />
         </Link>
       </div>
@@ -618,7 +621,7 @@ export function DealerLoginForm({
           value={mode}
           onValueChange={(value) => {
             setMode(value as "signin" | "signup")
-            setConfirmation(null)
+            setChallenge(null)
             setError(null)
             setInfo(null)
           }}

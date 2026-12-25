@@ -8,9 +8,10 @@ import { countMetric } from "../core/metrics"
 import { blindIndex, normalizePhone } from "../crypto/blind-index"
 import { decrypt, encrypt } from "../crypto"
 import { unscopedDb, type Db } from "../db/client"
-import { dealers, dealerUsers, teamInvites } from "../db/schema"
+import { dealers, dealerUsers, teamInvites, teamManagers } from "../db/schema"
 import { scopedDb, type ScopedDb } from "../db/scoped"
 import { recordSecurityEvent, recordSecurityEventBestEffort } from "../core/security-audit"
+import { managerInvites } from "./managers"
 
 /**
  * Staff invitations. The owner decides who may join and with which role; the invited person proves they are that person by signing in
@@ -18,7 +19,8 @@ import { recordSecurityEvent, recordSecurityEventBestEffort } from "../core/secu
  * touches an existing account: acceptance adds one `dealer_users` row for one business and nothing else.
  *
  *  - The secret token appears once, in the link the owner copies. Only its sha256 is stored.
- *  - An invitation is single-use, expires, and can be revoked. It carries `staff` only (also a database CHECK).
+ *  - An invitation is single-use, expires, and can be revoked. It carries `staff` only (also a database CHECK); a `team_managers` row
+ *    beside it makes the person a manager when they accept.
  *  - Creating an invitation never looks the person up, so it cannot reveal whether an email or number has an account anywhere.
  *  - Acceptance is decided by one conditional UPDATE, so concurrent or repeated acceptance cannot create two memberships.
  */
@@ -52,7 +54,7 @@ export function parseContact(input: unknown): Contact | null {
 
 export type CreatedInvite = { ok: true; id: string; token: string; expiresAt: Date } | { ok: false; error: "invalid_contact" | "too_many" }
 
-export async function createInvite(dealerId: string, actorId: string, rawContact: unknown, now = new Date()): Promise<CreatedInvite> {
+export async function createInvite(dealerId: string, actorId: string, rawContact: unknown, now = new Date(), manager = false): Promise<CreatedInvite> {
   const contact = parseContact(rawContact)
   if (!contact) return { ok: false, error: "invalid_contact" }
   const token = newInviteToken()
@@ -67,18 +69,21 @@ export async function createInvite(dealerId: string, actorId: string, rawContact
     const [row] = await db.teamInvites
       .insert({ role: "staff", tokenHash: hashInviteToken(token), emailHash: contact.emailHash, phoneHash: contact.phoneHash, contactEnc: encrypt(contact.value), invitedBy: actorId, expiresAt })
       .returning({ id: teamInvites.id })
-    await audit(db, { actorType: "user", actorId, action: "team.invite_created", entity: "team_invite", entityId: row.id, diff: { role: "staff", kind: contact.kind } })
-    await recordSecurityEvent({ actorType: "owner", actorId, businessId: dealerId, action: "team.invite_created", targetType: "team_invite", targetId: row.id, outcome: "success", metadata: { role: "staff", kind: contact.kind } }, tx)
+    if (manager) await db.teamManagers.insert({ inviteId: row.id })
+    const role = manager ? "manager" : "staff"
+    await audit(db, { actorType: "user", actorId, action: "team.invite_created", entity: "team_invite", entityId: row.id, diff: { role, kind: contact.kind } })
+    await recordSecurityEvent({ actorType: "owner", actorId, businessId: dealerId, action: "team.invite_created", targetType: "team_invite", targetId: row.id, outcome: "success", metadata: { role, kind: contact.kind } }, tx)
     return { ok: true as const, id: row.id, token, expiresAt }
   })
 }
 
-export type OpenInvite = { id: string; contact: string; createdAt: Date; expiresAt: Date; expired: boolean }
+export type OpenInvite = { id: string; manager: boolean; contact: string; createdAt: Date; expiresAt: Date; expired: boolean }
 
 /** The business's open (not accepted, not revoked) invitations, newest first. */
 export async function listOpenInvites(dealerId: string, now = new Date()): Promise<OpenInvite[]> {
   const rows = await scopedDb(dealerId).teamInvites.select(and(isNull(teamInvites.acceptedAt), isNull(teamInvites.revokedAt)), { orderBy: [desc(teamInvites.createdAt)], limit: MAX_OPEN_INVITES })
-  return rows.map((r) => ({ id: r.id, contact: decrypt(r.contactEnc), createdAt: r.createdAt, expiresAt: r.expiresAt, expired: r.expiresAt <= now }))
+  const managers = await managerInvites(dealerId, rows.map((r) => r.id))
+  return rows.map((r) => ({ id: r.id, manager: managers.has(r.id), contact: decrypt(r.contactEnc), createdAt: r.createdAt, expiresAt: r.expiresAt, expired: r.expiresAt <= now }))
 }
 
 export async function revokeInvite(dealerId: string, actorId: string, inviteId: string, now = new Date()): Promise<boolean> {
@@ -94,15 +99,15 @@ export async function revokeInvite(dealerId: string, actorId: string, inviteId: 
 }
 
 /** What the invitation page may show someone who holds the (secret) link: the business name, while the invitation is still usable. */
-export async function peekInvite(token: string, now = new Date()): Promise<{ businessName: string } | null> {
+export async function peekInvite(token: string, now = new Date()): Promise<{ businessName: string; manager: boolean } | null> {
   if (!TOKEN_RE.test(token)) return null
   const [row] = await unscopedDb
-    .select({ name: dealers.displayName })
+    .select({ id: teamInvites.id, dealerId: teamInvites.dealerId, name: dealers.displayName })
     .from(teamInvites)
     .innerJoin(dealers, eq(dealers.id, teamInvites.dealerId))
     .where(and(eq(teamInvites.tokenHash, hashInviteToken(token)), isNull(teamInvites.acceptedAt), isNull(teamInvites.revokedAt), gt(teamInvites.expiresAt, now)))
     .limit(1)
-  return row ? { businessName: row.name } : null
+  return row ? { businessName: row.name, manager: (await managerInvites(row.dealerId, [row.id])).has(row.id) } : null
 }
 
 /** What Firebase itself verified at this person's sign-in (see lib/auth/session-claims.ts). Never a profile field. */
@@ -135,6 +140,7 @@ export async function acceptInvite(token: string, userId: string, verified: Veri
   const isThem = (email !== null && email === invite.emailHash) || (phone !== null && phone === invite.phoneHash)
   if (!isThem) return fail("identity_mismatch")
 
+  const manager = (await managerInvites(invite.dealerId, [invite.id])).has(invite.id)
   const claimed = await tenantTransaction(invite.dealerId, async (db, tx) => {
     // The single serialisation point: only one caller can flip an open, unexpired invitation to accepted.
     const won = await db.teamInvites
@@ -142,9 +148,14 @@ export async function acceptInvite(token: string, userId: string, verified: Veri
       .returning({ id: teamInvites.id })
     if (won.length === 0) return false
     // Membership only. ON CONFLICT keeps an existing role (an owner is never turned into staff, staff never promoted).
-    await db.dealerUsers.insert({ userId, role: "staff" }).onConflictDoNothing()
-    await audit(db, { actorType: "user", actorId: userId, action: "team.invite_accepted", entity: "team_invite", entityId: invite.id, diff: { role: "staff" } })
-    await recordSecurityEvent({ actorType: "user", actorId: userId, businessId: invite.dealerId, action: "team.invite_accepted", targetType: "team_invite", targetId: invite.id, outcome: "success", metadata: { role: "staff" } }, tx)
+    const joined = await db.dealerUsers.insert({ userId, role: "staff" }).onConflictDoNothing().returning({ id: dealerUsers.userId })
+    if (manager) {
+      await db.teamManagers.delete(eq(teamManagers.inviteId, invite.id))
+      if (joined.length) await db.teamManagers.insert({ userId }).onConflictDoNothing()
+    }
+    const role = manager && joined.length ? "manager" : "staff"
+    await audit(db, { actorType: "user", actorId: userId, action: "team.invite_accepted", entity: "team_invite", entityId: invite.id, diff: { role } })
+    await recordSecurityEvent({ actorType: "user", actorId: userId, businessId: invite.dealerId, action: "team.invite_accepted", targetType: "team_invite", targetId: invite.id, outcome: "success", metadata: { role } }, tx)
     return true
   })
   if (claimed) return { ok: true, dealerId: invite.dealerId, alreadyMember: false }

@@ -1,20 +1,23 @@
+import { peopleWord, pageName } from "@/lib/verticals/terms"
 import { ProfileForm } from "@/components/restaurant/simple-forms"
 import { SettingsPage } from "@/components/settings/settings-page"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { readProfile } from "@/lib/restaurant/profile"
+import { storeTerms, worksOnline } from "@/lib/verticals"
+import { MANAGER_ONLY } from "@/lib/core/permissions"
 
 export const metadata = { title: "Storefront" }
 export const dynamic = "force-dynamic"
 
 export default async function StorefrontSettingsPage() {
-  const { dealer, owner } = await requireRestaurant()
+  const { dealer, manages } = await requireRestaurant()
   return (
     <SettingsPage
-      title="Storefront"
-      description="The words and contact details guests see on your menu page. Your logo and colours are under Theme."
-      note={owner ? undefined : "Only the owner can change these."}
+      title={dealer.industry === "experts" ? "Booking page" : "Storefront"}
+      description={`The words and contact details ${dealer.industry === "experts" ? "customers see on your booking page" : `${peopleWord(dealer.industry).toLowerCase()} see on your ${pageName(dealer.industry)} page`}. Your logo and business name are under Business details, and colours are under Theme.`}
+      note={manages ? undefined : MANAGER_ONLY}
     >
-      <ProfileForm initial={readProfile(dealer.profile)} disabled={!owner} />
+      <ProfileForm initial={readProfile(dealer.profile)} disabled={!manages} business={storeTerms(dealer.industry, dealer.businessType).business} online={worksOnline(dealer.industry, dealer.businessType)} />
     </SettingsPage>
   )
 }

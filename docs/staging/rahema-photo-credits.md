@@ -1,0 +1,85 @@
+# Photo and video credits: Rahema demo shops
+
+Stock photos and videos for the rahema-makeover and rahema-cosmetics demo shops, from [Pexels](https://www.pexels.com), free to use under the Pexels licence. Sample pictures only, not Rahema's own work.
+Written by scripts/seed-rahema-demo.ts.
+
+- HD bridal makeup: [photo](https://www.pexels.com/photo/elegant-bride-in-traditional-attire-mirror-reflection-28941551/) by [vicky photography studio](https://www.pexels.com/@vicky-photography-studio-1985456107) on Pexels
+- Ultra HD bridal makeup: [photo](https://www.pexels.com/photo/close-up-photography-of-woman-wearing-eye-makeup-and-jewelries-2498430/) by [Manish Dhruw](https://www.pexels.com/@manish) on Pexels
+- Glossy bridal look: [photo](https://www.pexels.com/photo/woman-posing-in-red-ornate-saree-16544423/) by [Welclick Nepal](https://www.pexels.com/@welclick-nepal-477332081) on Pexels
+- Bridal trial session: [photo](https://www.pexels.com/photo/woman-applying-makeup-to-another-woman-indoors-28588870/) by [BR1 FDS](https://www.pexels.com/@br1-fds-1869698315) on Pexels
+- Engagement makeup: [photo](https://www.pexels.com/photo/elegant-bridal-portrait-in-traditional-indian-attire-41599541/) by [Satyam Pixels](https://www.pexels.com/@satyampixels) on Pexels
+- Reception makeup: [photo](https://www.pexels.com/photo/women-in-traditional-dress-sitting-on-chair-13802704/) by [A.R Shimanto](https://www.pexels.com/@a-r-shimanto-321946427) on Pexels
+- Party makeup: [photo](https://www.pexels.com/photo/a-woman-holding-a-disco-ball-12862471/) by [Marvin Malmis Ponce](https://www.pexels.com/@marvin-malmis-ponce-272683079) on Pexels
+- Bridal hairstyle: [photo](https://www.pexels.com/photo/close-up-of-flowers-in-woman-hair-5469980/) by [REYBEY](https://www.pexels.com/@reybey-3655651) on Pexels
+- Saree draping: [photo](https://www.pexels.com/photo/woman-in-red-dress-with-fabric-billowing-behind-her-9345930/) by [Rezoana Amin Rayna](https://www.pexels.com/@rarayna) on Pexels
+- Bridal mehendi: [photo](https://www.pexels.com/photo/intricate-henna-designs-on-bride-s-hands-41254857/) by [aksinfo7 universe](https://www.pexels.com/@aksinfo7) on Pexels
+- Banner: Book your wedding date: [photo](https://www.pexels.com/photo/a-man-putting-accessory-to-a-woman-wearing-traditional-dress-4128977/) by [Rani Sahu](https://www.pexels.com/@rani-sahu) on Pexels
+- Banner: Rent your bridal outfit: [photo](https://www.pexels.com/photo/woman-in-traditional-red-dress-15221867/) by [KUNAL MAYA PHOTO STUDIO](https://www.pexels.com/@kunal-maya-photo-studio-365650721) on Pexels
+- HD Foundation, 30 ml: [photo](https://www.pexels.com/photo/the-foundation-and-powder-are-sitting-on-a-brown-paper-bag-27676711/) by [Anka Zhigalova](https://www.pexels.com/@anka-zhigalova-704608515) on Pexels
+- Compact Powder: [photo](https://www.pexels.com/photo/pressed-powder-lot-2732197/) by [𝐕𝐞𝐧𝐮𝐬 𝐇𝐃 𝐌𝐚𝐤𝐞- 𝐮𝐩 & 𝐏𝐞𝐫𝐟𝐮𝐦𝐞](https://www.pexels.com/@828860) on Pexels
+- Makeup Setting Spray: [photo](https://www.pexels.com/photo/photo-of-spray-bottle-2587176/) by [𝐕𝐞𝐧𝐮𝐬 𝐇𝐃 𝐌𝐚𝐤𝐞- 𝐮𝐩 & 𝐏𝐞𝐫𝐟𝐮𝐦𝐞](https://www.pexels.com/@828860) on Pexels
+- Magic Drop Serum Primer: [photo](https://www.pexels.com/photo/cosmetic-containers-on-gray-textile-8101534/) by [Polina ⠀](https://www.pexels.com/@polina-kovaleva) on Pexels
+- Matte Lipstick: [photo](https://www.pexels.com/photo/elegant-portrait-of-a-woman-in-white-attire-39388729/) by [quang vinh](https://www.pexels.com/@quangvinh) on Pexels
+- Kajal Pencil: [photo](https://www.pexels.com/photo/four-black-pens-2517447/) by [𝐕𝐞𝐧𝐮𝐬 𝐇𝐃 𝐌𝐚𝐤𝐞- 𝐮𝐩 & 𝐏𝐞𝐫𝐟𝐮𝐦𝐞](https://www.pexels.com/@828860) on Pexels
+- Eyeshadow Palette, 12 shades: [photo](https://www.pexels.com/photo/close-up-shot-of-cosmetic-products-4889720/) by [kaboompics](https://www.pexels.com/@karola-g) on Pexels
+- Sunscreen SPF 50: [photo](https://www.pexels.com/photo/variety-of-skin-care-products-in-close-up-photography-11935638/) by [Denys Mikhalevych](https://www.pexels.com/@denys) on Pexels
+- Makeup Remover Cleansing Oil: [photo](https://www.pexels.com/photo/hand-holding-cleansing-oil-dispenser-in-minimalist-setting-28861615/) by [Merve  Çetin](https://www.pexels.com/@merve-cetin-612403813) on Pexels
+- Party Wear Saree, Wine: [photo](https://www.pexels.com/photo/elegant-pink-saree-in-classic-setting-39225831/) by [Mehr By Annu](https://www.pexels.com/@mehr-by-annu-2159540353) on Pexels
+- Anarkali Suit, Teal: [photo](https://www.pexels.com/photo/elegant-indian-woman-in-yellow-dress-outdoors-34077588/) by [Michael Takahashi](https://www.pexels.com/@michaelhidaeki) on Pexels
+- Red Bridal Lehenga: [photo](https://www.pexels.com/photo/elegant-indian-bride-in-traditional-attire-28457317/) by [vickie photography](https://www.pexels.com/@vickievj) on Pexels
+- Pastel Pink Lehenga: [photo](https://www.pexels.com/photo/portrait-of-a-hindu-woman-in-a-beautiful-traditional-dress-11740364/) by [𝖆𝖒𝖆𝖓 𝖆𝖏𝖎𝖒𝖆𝖑 𝕱𝖆𝖘𝖍𝖎𝖔𝖓 𝕾𝖙𝖞𝖑𝖎𝖘𝖙](https://www.pexels.com/@1054048) on Pexels
+- Gold Tissue Lehenga: [photo](https://www.pexels.com/photo/portrait-of-bride-in-traditional-clothing-19345735/) by [kabita Darlami](https://www.pexels.com/@kabita-darlami-2613403) on Pexels
+- Kanjivaram Silk Saree, Maroon: [photo](https://www.pexels.com/photo/saree-traditional-wear-27575174/) by [Pexels User](https://www.pexels.com/@pexels-user-1493533273) on Pexels
+- Pattu Saree, Green and Pink: [photo](https://www.pexels.com/photo/elegant-woman-in-green-saree-at-thanjavur-temple-34621854/) by [Michael Takahashi](https://www.pexels.com/@michaelhidaeki) on Pexels
+- Reception Gown, Champagne: [photo](https://www.pexels.com/photo/woman-wearing-high-heels-sitting-on-a-chair-6236122/) by [Anastasia  Shuraeva](https://www.pexels.com/@anastasia-shuraeva) on Pexels
+- Christian Wedding Gown, White: [photo](https://www.pexels.com/photo/the-bride-in-her-wedding-dress-walks-down-a-hallway-27269998/) by [IN STORY](https://www.pexels.com/@photoin) on Pexels
+- Kundan Bridal Set: [photo](https://www.pexels.com/photo/traditional-indian-kundan-jewelry-set-with-earrings-33154729/) by [Ishhaara Jewellery](https://www.pexels.com/@ishhaara-jewellery-2151367824) on Pexels
+- Temple Jewellery Set: [photo](https://www.pexels.com/photo/ornate-gold-bridal-jewelry-set-display-28347073/) by [Dream_ maKkerzz](https://www.pexels.com/@dream_-makkerzz-1603229) on Pexels
+- Banner: Rent your wedding look: [photo](https://www.pexels.com/photo/photo-of-a-woman-wearing-red-and-gold-traditional-clothes-10773467/) by [Rohan Dewangan](https://www.pexels.com/@rohan-dewangan-2844320) on Pexels
+- Banner: Mega cosmetics offer: [photo](https://www.pexels.com/photo/cosmetics-and-brushes-12969218/) by [Atlantic Ambience](https://www.pexels.com/@freestockpro) on Pexels
+- Banner: Book Rahema for your wedding: [photo](https://www.pexels.com/photo/elegant-african-bride-getting-makeup-done-34049570/) by [Chidi Young](https://www.pexels.com/@chidy) on Pexels
+- Past work, HD bridal makeup 1: [photo](https://www.pexels.com/photo/a-woman-wearing-a-traditional-dress-25811178/) by [SATNAM FILM](https://www.pexels.com/@satnam-film-3346240) on Pexels
+- Past work, HD bridal makeup 2: [photo](https://www.pexels.com/photo/beautiful-indian-bride-in-traditional-attire-29370687/) by [SKG Photography](https://www.pexels.com/@skgphotography) on Pexels
+- Past work, HD bridal makeup 3: [photo](https://www.pexels.com/photo/bride-in-traditional-clothing-17001511/) by [Sahil Singh](https://www.pexels.com/@sahilcaptures) on Pexels
+- Past work, HD bridal makeup 4: [photo](https://www.pexels.com/photo/elegant-bride-in-traditional-red-attire-39464998/) by [Sugata Banerjee](https://www.pexels.com/@sugata-banerjee-2153798540) on Pexels
+- Past work, HD bridal makeup 5: [photo](https://www.pexels.com/photo/woman-sitting-in-traditional-wedding-dress-and-veil-25225117/) by [Rajib Ahmed](https://www.pexels.com/@rajibahmed) on Pexels
+- Past work, HD bridal makeup 6: [photo](https://www.pexels.com/photo/elegant-bride-with-traditional-henna-and-jewelry-41548974/) by [B Roll Wedding Stories](https://www.pexels.com/@b-roll-wedding-stories-2166153906) on Pexels
+- Reel, HD bridal makeup: [video](https://www.pexels.com/video/stunning-indian-bridal-look-in-traditional-jewelry-37690650/) by [Anil  Sharma](https://www.pexels.com/@shootsaga) on Pexels
+- Reel, HD bridal makeup: [video](https://www.pexels.com/video/elegant-bride-in-traditional-red-bridal-attire-29575339/) by [skg photography](https://www.pexels.com/@skg-photography-872021432) on Pexels
+- Reel, HD bridal makeup: [video](https://www.pexels.com/video/elegant-bride-in-traditional-jewelry-29575336/) by [skg photography](https://www.pexels.com/@skg-photography-872021432) on Pexels
+- Past work, Ultra HD bridal makeup 1: [photo](https://www.pexels.com/photo/elegant-indian-bride-in-traditional-saree-38773208/) by [Satyam vicky](https://www.pexels.com/@satyamvicky) on Pexels
+- Past work, Ultra HD bridal makeup 2: [photo](https://www.pexels.com/photo/beautiful-woman-in-red-and-gold-sari-9333036/) by [Rezoana Amin Rayna](https://www.pexels.com/@rarayna) on Pexels
+- Past work, Ultra HD bridal makeup 3: [photo](https://www.pexels.com/photo/elegant-south-asian-bride-in-traditional-attire-33023960/) by [Aalamgir Studio](https://www.pexels.com/@aalamgir-studio-1772566091) on Pexels
+- Past work, Ultra HD bridal makeup 4: [photo](https://www.pexels.com/photo/traditional-indian-wedding-ritual-close-up-33180325/) by [Arto Suraj](https://www.pexels.com/@artosuraj) on Pexels
+- Past work, Ultra HD bridal makeup 5: [photo](https://www.pexels.com/photo/photograph-of-a-woman-wearing-bridal-jewelry-9419311/) by [Abhishek Kumar](https://www.pexels.com/@abhishek-kumar-100706288) on Pexels
+- Past work, Ultra HD bridal makeup 6: [photo](https://www.pexels.com/photo/festive-indian-woman-in-traditional-attire-33078521/) by [Amodita's Frame](https://www.pexels.com/@amodita-s-frame-485464413) on Pexels
+- Reel, Ultra HD bridal makeup: [video](https://www.pexels.com/video/woman-applying-makeup-to-the-model-8031643/) by [Los Muertos Crew](https://www.pexels.com/@cristian-rojas) on Pexels
+- Reel, Ultra HD bridal makeup: [video](https://www.pexels.com/video/elegant-indian-bride-in-traditional-attire-29575335/) by [skg photography](https://www.pexels.com/@skg-photography-872021432) on Pexels
+- Reel, Ultra HD bridal makeup: [video](https://www.pexels.com/video/elegant-indian-bride-in-traditional-attire-29575338/) by [skg photography](https://www.pexels.com/@skg-photography-872021432) on Pexels
+- Past work, Glossy bridal look 1: [photo](https://www.pexels.com/photo/portrait-of-blonde-bride-in-a-park-20249093/) by [Helena Jankovičová Kováčová](https://www.pexels.com/@helen1) on Pexels
+- Past work, Glossy bridal look 2: [photo](https://www.pexels.com/photo/elegant-portrait-of-a-bride-in-traditional-attire-31945321/) by [upender photography](https://www.pexels.com/@upenderphotography) on Pexels
+- Past work, Glossy bridal look 3: [photo](https://www.pexels.com/photo/portrait-of-bride-in-elegant-updo-11813979/) by [Vladimir Konoplev](https://www.pexels.com/@vladimir-konoplev-155326297) on Pexels
+- Past work, Glossy bridal look 4: [photo](https://www.pexels.com/photo/elegant-bride-portrait-in-tiradentes-brazil-32766664/) by [Augusto  Silveira](https://www.pexels.com/@augusto-silveira-579582076) on Pexels
+- Past work, Glossy bridal look 5: [photo](https://www.pexels.com/photo/bride-getting-ready-for-her-special-day-35536272/) by [Jonathan Goncalves](https://www.pexels.com/@thisisjooh) on Pexels
+- Past work, Glossy bridal look 6: [photo](https://www.pexels.com/photo/an-elegant-woman-in-white-lace-dress-with-a-flower-headband-5338930/) by [Chalo Garcia](https://www.pexels.com/@photosbychalo) on Pexels
+- Reel, Glossy bridal look: [video](https://www.pexels.com/video/a-woman-in-a-red-and-gold-lehenga-28520948/) by [skg photography](https://www.pexels.com/@skg-photography-872021432) on Pexels
+- Reel, Glossy bridal look: [video](https://www.pexels.com/video/elegant-traditional-bridal-portrait-in-red-attire-29575341/) by [skg photography](https://www.pexels.com/@skg-photography-872021432) on Pexels
+- Reel, Glossy bridal look: [video](https://www.pexels.com/video/behind-the-scenes-of-a-vibrant-studio-make-up-session-37400258/) by [Mesut  Yalçın](https://www.pexels.com/@mesut-yalcin-1233429888) on Pexels
+- Past work, Engagement makeup 1: [photo](https://www.pexels.com/photo/a-woman-in-traditional-indian-clothing-is-sitting-on-a-red-background-18700114/) by [Rohit Photography](https://www.pexels.com/@rohit-photography-751545565) on Pexels
+- Past work, Engagement makeup 2: [photo](https://www.pexels.com/photo/elegant-portrait-of-a-woman-in-traditional-jewelry-30193752/) by [Rajat Sahu](https://www.pexels.com/@rajatsahuphotography) on Pexels
+- Past work, Engagement makeup 3: [photo](https://www.pexels.com/photo/portrait-of-woman-in-traditional-clothing-9658691/) by [Amit Chowdhury](https://www.pexels.com/@amit-chowdhury-2402860) on Pexels
+- Reel, Engagement makeup: [video](https://www.pexels.com/video/elegant-traditional-bridal-celebration-38190356/) by [Monojit Dutta](https://www.pexels.com/@kolkatarchobiwala) on Pexels
+- Reel, Engagement makeup: [video](https://www.pexels.com/video/elegant-indian-woman-in-traditional-jewelry-35343982/) by [Anil  Sharma](https://www.pexels.com/@shootsaga) on Pexels
+- Past work, Party makeup 1: [photo](https://www.pexels.com/photo/model-with-makeup-17566310/) by [KOPIKO_EFFECT📸 Austin Akputu](https://www.pexels.com/@kopiko_effect-austin-akputu-641930671) on Pexels
+- Past work, Party makeup 2: [photo](https://www.pexels.com/photo/blonde-woman-posing-on-black-background-16776464/) by [Josue Velasquez](https://www.pexels.com/@josue-velasquez-282193995) on Pexels
+- Past work, Party makeup 3: [photo](https://www.pexels.com/photo/elegant-portrait-of-a-woman-with-captivating-eyes-39613134/) by [julio cesar resendiz resendiz](https://www.pexels.com/@jr2photo) on Pexels
+- Reel, Party makeup: [video](https://www.pexels.com/video/person-applying-lipstick-on-a-woman-6648853/) by [cottonbro studio](https://www.pexels.com/@cottonbro) on Pexels
+- Past work, Bridal mehendi 1: [photo](https://www.pexels.com/photo/intricate-mehndi-design-on-bride-s-hands-38147796/) by [Darshan Dave](https://www.pexels.com/@darshandave) on Pexels
+- Past work, Bridal mehendi 2: [photo](https://www.pexels.com/photo/intricate-bridal-mehndi-on-hands-in-traditional-dress-40347701/) by [Avneet Kaur](https://www.pexels.com/@avneet-kaur-669191817) on Pexels
+- Past work, Bridal mehendi 3: [photo](https://www.pexels.com/photo/intricate-mehndi-design-on-bridal-hands-38230058/) by [Arpan Adhikary](https://www.pexels.com/@arpan-adhikary-269100782) on Pexels
+- Past work, Bridal mehendi 4: [photo](https://www.pexels.com/photo/intricate-henna-designs-on-bridal-hands-30370332/) by [Firman Dasmir](https://www.pexels.com/@firman-dasmir-2147891286) on Pexels
+- Past work, Bridal mehendi 5: [photo](https://www.pexels.com/photo/arms-and-hands-covered-with-henna-tattoos-4711086/) by [D. krishna](https://www.pexels.com/@krishna) on Pexels
+- Past work, Bridal mehendi 6: [photo](https://www.pexels.com/photo/hands-decorated-with-tattoos-12872537/) by [Tauseef Khaliq](https://www.pexels.com/@tauseefkhaliq) on Pexels
+- Reel, Bridal mehendi: [video](https://www.pexels.com/video/a-woman-applying-henna-on-her-hands-27871598/) by [KAMAL IG](https://www.pexels.com/@kaleebooo) on Pexels
+- Reel, Bridal mehendi: [video](https://www.pexels.com/video/painting-mehendi-on-feet-10340016/) by [Deepa Godiawala](https://www.pexels.com/@deepa-godiawala-1037387) on Pexels
+- Reel, Bridal mehendi: [video](https://www.pexels.com/video/close-up-view-of-a-bride-having-mehndi-applied-on-her-hand-15455199/) by [Deepa Godiawala](https://www.pexels.com/@deepa-godiawala-1037387) on Pexels

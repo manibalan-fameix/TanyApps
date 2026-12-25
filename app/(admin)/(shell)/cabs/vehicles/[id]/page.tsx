@@ -22,11 +22,11 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
   if (!detail) notFound()
   const { vehicle, docs, blocked } = detail
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <div>
-        <Link href="/cabs/vehicles" className="text-sm text-muted-foreground underline">All vehicles</Link>
-        <PageHeader title={vehicle.makeModel} description={`${vehicle.reg} · ${vehicle.className}`}>
-          <Badge variant="secondary" className="capitalize">{vehicle.status}</Badge>
+        <Link href="/cabs/vehicles" className="text-sm text-muted-foreground underline max-md:hidden">All vehicles</Link>
+        <PageHeader title={vehicle.makeModel} detail={`${vehicle.reg} · ${vehicle.className}`}>
+          <Badge variant={vehicle.status === "active" ? "live" : "secondary"} className="capitalize">{vehicle.status}</Badge>
         </PageHeader>
       </div>
       <VehicleActions id={vehicle.id} status={vehicle.status} name={vehicle.makeModel} />

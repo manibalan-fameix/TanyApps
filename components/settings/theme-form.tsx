@@ -1,5 +1,6 @@
 "use client"
 
+import { ToggleChip } from "@/components/app/toggle-chip"
 import { useState, useTransition } from "react"
 import { toast } from "@/lib/toast"
 
@@ -13,6 +14,8 @@ import {
   readableOn,
 } from "@/lib/theme/tokens"
 import { cn } from "@/lib/utils"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const RADIUS_LABEL = {
   none: "Square",
@@ -24,8 +27,11 @@ const RADIUS_LABEL = {
 export function ThemeForm({
   initial,
   disabled,
+  cta,
 }: {
   initial: DealerTheme
+  /** The words on the preview button, as this kind of business has them on its page. */
+  cta: string
   disabled?: boolean
 }) {
   const [primary, setPrimary] = useState(initial.primary)
@@ -46,7 +52,7 @@ export function ThemeForm({
     })
 
   return (
-    <div className="grid max-w-lg gap-5">
+    <div className="grid form-grid gap-5">
       <div className="grid gap-2">
         <Label>Brand colour</Label>
         <div className="flex flex-wrap items-center gap-2">
@@ -96,19 +102,11 @@ export function ThemeForm({
       </div>
       <div className="grid gap-2">
         <Label>Corner style</Label>
-        <div className="flex gap-2" role="group" aria-label="Corner style">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Corner style">
           {RADIUS_KEYS.map((r) => (
-            <Button
-              key={r}
-              type="button"
-              size="sm"
-              variant={radius === r ? "default" : "outline"}
-              aria-pressed={radius === r}
-              disabled={disabled}
-              onClick={() => setRadius(r)}
-            >
+            <ToggleChip key={r} on={radius === r} disabled={disabled} onClick={() => setRadius(r)}>
               {RADIUS_LABEL[r]}
-            </Button>
+            </ToggleChip>
           ))}
         </div>
       </div>
@@ -123,7 +121,7 @@ export function ThemeForm({
               borderRadius: RADIUS_OPTIONS[radius],
             }}
           >
-            Book a test drive
+            {cta}
           </span>
           <span
             className="inline-flex h-9 items-center px-4 text-sm font-medium"
@@ -137,11 +135,9 @@ export function ThemeForm({
           </span>
         </div>
       </div>
-      <div>
-        <Button onClick={submit} disabled={disabled || pending}>
-          {pending ? "Saving..." : "Save theme"}
-        </Button>
-      </div>
+      <Button className="w-fit" onClick={submit} disabled={disabled || pending}><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
+        {pending ? "Saving..." : "Save theme"}
+      </Button>
     </div>
   )
 }

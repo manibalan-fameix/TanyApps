@@ -29,24 +29,24 @@ export function BookingOps({ id, status, currentRupees }: { id: string; status: 
       <div className="flex flex-wrap gap-2">
         {status === "requested" ? (
           <>
-            <Button type="button" className="h-10" disabled={pending} data-testid="accept-booking" onClick={() => run(() => acceptBooking(id), { success: "Booking accepted." })}>
+            <Button type="button" disabled={pending} data-testid="accept-booking" onClick={() => run(() => acceptBooking(id), { success: "Booking accepted." })}>
               Accept
             </Button>
-            <Button type="button" variant="outline" className="h-10" disabled={pending} data-testid="reject-booking" onClick={() => setPanel("reject")}>
+            <Button type="button" variant="outline" disabled={pending} data-testid="reject-booking" onClick={() => setPanel("reject")}>
               Reject
             </Button>
           </>
         ) : null}
-        <Button type="button" variant="outline" className="h-10" disabled={pending} data-testid="adjust-fare" onClick={() => setPanel("adjust")}>
+        <Button type="button" variant="outline" disabled={pending} data-testid="adjust-fare" onClick={() => setPanel("adjust")}>
           Adjust fare
         </Button>
-        <Button type="button" variant="outline" className="h-10" disabled={pending} data-testid="cancel-booking-op" onClick={() => setPanel("cancel")}>
+        <Button type="button" variant="outline" disabled={pending} data-testid="cancel-booking-op" onClick={() => setPanel("cancel")}>
           Cancel booking
         </Button>
       </div>
 
       {panel ? (
-        <div className="flex max-w-md flex-col gap-3 rounded-lg border p-4">
+        <div className="flex max-w-md flex-col gap-3 card-surface p-6">
           {panel === "adjust" ? <MoneyField id="adj-fare" label="Agreed fare (₹)" value={rupees} onChange={setRupees} hint="The customer's quote stays on record. This is the fare you agreed instead." /> : null}
           <Field>
             <FieldLabel htmlFor="op-reason">Reason (kept in the audit log)</FieldLabel>

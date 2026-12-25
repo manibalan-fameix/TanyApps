@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link, { useLinkStatus } from "next/link"
 import type { ReactNode } from "react"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 
@@ -15,6 +15,7 @@ export function MobileTabBar({
   return (
     <nav
       aria-label={label}
+      data-slot="tab-bar"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[var(--safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="mx-auto flex h-16 max-w-md items-stretch justify-around px-2">
@@ -25,26 +26,37 @@ export function MobileTabBar({
 }
 
 const tabClass =
-  "flex h-full w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium transition-colors active:scale-95 active:bg-muted"
+  "flex h-full w-full touch-manipulation select-none flex-col items-center justify-center gap-0.5 rounded-xl text-2xs font-medium transition-colors active:scale-95 active:bg-muted"
 
 function TabBody({
   icon,
   label,
   active,
+  count = 0,
 }: {
   icon: IconSvgElement
   label: string
   active?: boolean
+  count?: number
 }) {
+  // Lights up on the tap itself, while the screen is still loading.
+  const { pending } = useLinkStatus()
   return (
-    <>
-      <HugeiconsIcon
-        icon={icon}
-        strokeWidth={active ? 2.5 : 2}
-        className="size-6"
-      />
+    <span className={cn("contents", pending && "text-primary")}>
+      <span className="relative">
+        <HugeiconsIcon
+          icon={icon}
+          strokeWidth={active || pending ? 2.5 : 2}
+          className="size-6"
+        />
+        {count > 0 ? (
+          <span className="absolute -top-1 -right-2 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-2xs leading-4 font-semibold text-primary-foreground">
+            {count > 99 ? "99+" : count}
+          </span>
+        ) : null}
+      </span>
       <span>{label}</span>
-    </>
+    </span>
   )
 }
 
@@ -54,12 +66,15 @@ export function MobileTab({
   label,
   active,
   prominent,
+  count,
 }: {
   href: string
   icon: IconSvgElement
   label: string
   active?: boolean
   prominent?: boolean
+  /** A number on the icon, such as orders not looked at yet. */
+  count?: number
 }) {
   if (prominent) {
     return (
@@ -84,7 +99,7 @@ export function MobileTab({
           active ? "text-primary" : "text-muted-foreground"
         )}
       >
-        <TabBody icon={icon} label={label} active={active} />
+        <TabBody icon={icon} label={label} active={active} count={count} />
       </Link>
     </li>
   )

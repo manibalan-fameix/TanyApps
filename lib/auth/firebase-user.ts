@@ -83,6 +83,33 @@ async function createFirebaseUser(identity: FirebaseIdentity): Promise<AuthUser>
   return toAuthUser(user)
 }
 
+const byPhone = async (phone: string) => (await unscopedDb.select().from(users).where(eq(users.phone, phone)).limit(1))[0]
+
+/** The user with this number, read-only. `phone` must come from a verified WhatsApp code (./whatsapp-otp.ts). */
+export async function findPhoneUser(phone: string): Promise<AuthUser | null> {
+  const user = await byPhone(phone)
+  return user ? toAuthUser(user) : null
+}
+
+/**
+ * Signs in by a number just proved with a WhatsApp code: the user who has it, or a new one. Accounts made when codes went by SMS
+ * are found the same way, by their saved number. As with any proved sign-in, a password an owner once set is removed.
+ */
+export async function findOrCreatePhoneUser(phone: string): Promise<AuthUser | null> {
+  let user = await byPhone(phone)
+  if (!user) {
+    // Two sign-ins at once: only one row is made, and both find it.
+    await unscopedDb.insert(users).values({ phone }).onConflictDoNothing()
+    user = await byPhone(phone)
+  }
+  if (!user) return null
+  if (user.passwordHash) {
+    await unscopedDb.update(users).set({ passwordHash: null }).where(eq(users.id, user.id))
+    countMetric("legacy_staff_identity_verified", { via: "contact" })
+  }
+  return toAuthUser(user)
+}
+
 const toAuthUser = (u: typeof users.$inferSelect): AuthUser => ({
   id: u.id,
   name: u.name,

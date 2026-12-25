@@ -8,8 +8,9 @@ import { toast } from "@/lib/toast"
 
 import { createBooking } from "@/app/(tenant)/sites/[dealer]/[carSlug]/actions"
 import { authoriseBookingPayment } from "@/components/cars/booking-checkout"
+import { LeadForm } from "@/components/cars/lead-form"
 import { calculateEmi, EmiCalculator } from "@/components/cars/emi-calculator"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -21,7 +22,6 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cn } from "@/lib/utils"
 
 const inr = new Intl.NumberFormat("en-IN")
 const money = (value: number) => `₹${inr.format(Math.round(value))}`
@@ -81,8 +81,10 @@ function BookingDialog({
         toast.error(
           "Could not load the payment window. Check your connection and try again."
         )
-      } else {
+      } else if (result === "dismissed") {
         toast.error("Payment was not completed. You have not been charged.")
+      } else {
+        toast.error(`Payment failed: ${result.failed}`)
       }
       router.refresh()
     })
@@ -140,7 +142,10 @@ export function BuyerHeaderCard({
   title,
   facts,
   location,
-  dealerPhone,
+  dealerName,
+  hours,
+  themeVars,
+  available,
   price,
   pricing,
   booking,
@@ -148,7 +153,12 @@ export function BuyerHeaderCard({
   title: string
   facts: string[]
   location: string | null
-  dealerPhone: string | null
+  dealerName: string
+  /** When the showroom is open, in one line. */
+  hours: string | null
+  themeVars: React.CSSProperties
+  /** False once the car is sold or held: it can be seen, not asked for. */
+  available: boolean
   price: number | null
   pricing: {
     loanAmount: number | null
@@ -162,6 +172,7 @@ export function BuyerHeaderCard({
   booking: { dealerSlug: string; carSlug: string; canPayOnline: boolean }
 }) {
   const [showEmi, setShowEmi] = useState(false)
+  const lead = { carSlug: booking.carSlug, carTitle: title, dealerName, hours, themeVars, className: "h-10 w-full px-3" }
 
   const roundedPrice = price ? Math.max(0, Math.round(price)) : 0
   const defaultDownPayment =
@@ -259,33 +270,21 @@ export function BuyerHeaderCard({
       ) : null}
 
       <div className="mt-5 grid grid-cols-2 gap-3">
-        {booking.canPayOnline && pricing.bookingAmount ? (
-          <BookingDialog
-            dealerSlug={booking.dealerSlug}
-            carSlug={booking.carSlug}
-            amount={pricing.bookingAmount}
-          />
-        ) : dealerPhone ? (
+        {available ? (
           <>
-            <a
-              href={`tel:${dealerPhone}`}
-              className={cn(buttonVariants({ size: "lg" }), "h-10 w-full")}
-            >
-              Continue
-            </a>
-            <a
-              href={`tel:${dealerPhone}`}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "h-10 w-full"
-              )}
-            >
-              Request a callback
-            </a>
+            {booking.canPayOnline && pricing.bookingAmount ? (
+              <BookingDialog
+                dealerSlug={booking.dealerSlug}
+                carSlug={booking.carSlug}
+                amount={pricing.bookingAmount}
+              />
+            ) : null}
+            <LeadForm kind="test_drive" {...lead} />
+            <LeadForm kind="enquiry" {...lead} />
           </>
         ) : (
           <Button size="lg" className="col-span-2 h-10 w-full" disabled>
-            Continue
+            Not available
           </Button>
         )}
       </div>

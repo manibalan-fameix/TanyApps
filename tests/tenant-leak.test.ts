@@ -6,6 +6,10 @@ import { TenantViolationError, scopedDb } from "../lib/db/scoped"
 import { CHILD_TENANT_TABLES, DIRECT_TENANT_TABLES, GLOBAL_TABLES } from "../lib/db/tenant-tables"
 import * as schema from "../lib/db/schema"
 import type { Db } from "../lib/db/client"
+// Updating a sealed column (a guest's name or phone) encrypts it, which needs a key. A throwaway one, for this test only.
+process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 5).toString("base64")
+process.env.BLIND_INDEX_KEY ??= Buffer.alloc(32, 6).toString("base64")
+
 
 const A = "11111111-1111-4111-8111-111111111111"
 const B = "22222222-2222-4222-8222-222222222222"
@@ -19,8 +23,25 @@ const UPDATE_PAYLOAD: Record<string, object> = {
   cars: { colour: "red" },
   leads: { name: "x" },
   bookings: { buyerName: "x" },
+  dealerPaymentGateways: { status: "x" },
+  brandBranches: { name: "x" },
+  teamManagers: { userId: "x" },
   notifications: { template: "x" },
   notificationOptins: { source: "x" },
+  pushDevices: { userId: "x" },
+  phoneVerifications: { via: "shop" },
+  whatsappAccounts: { displayName: "x" },
+  whatsappTemplates: { name: "x" },
+  whatsappMessageTemplates: { name: "x" },
+  whatsappBots: { enabled: true },
+  whatsappConversations: { unread: 1 },
+  whatsappChatMessages: { status: "read" },
+  erpConnections: { accountLabel: "x" },
+  erpItemLinks: { externalName: "x" },
+  erpOrderExports: { status: "x" },
+  erpSyncRuns: { message: "x" },
+  erpApiKeys: { name: "x" },
+  erpDevices: { name: "x" },
   auditLog: { action: "x" },
   vehicleClasses: { name: "x" },
   vehicles: { makeModel: "x" },
@@ -48,11 +69,27 @@ const UPDATE_PAYLOAD: Record<string, object> = {
   reviews: { name: "x" },
   enquiries: { name: "x" },
   tableBookings: { name: "x" },
+  diningTables: { name: "x" },
+  tableHolds: { isActive: false },
   banners: { title: "x" },
+  campaigns: { name: "x" },
+  campaignVisits: { visits: 1 },
+  campaignOrders: { source: "x" },
   deliveryPartners: { name: "x" },
   deliveryZones: { name: "x" },
   stockAdjustments: { reason: "x" },
   orderLocations: { lat: 1 },
+  orderReturns: { needsHelp: true },
+  orderReturnLines: { qty: 1 },
+  expertSettings: { busyError: "x" },
+  appointments: { note: "x" },
+  rentals: { isActive: false },
+  shippingAccounts: { pickupLocation: "x" },
+  shipments: { status: "x" },
+  returnMessages: { body: "x" },
+  returnMedia: { storageKey: "k" },
+  monthlyPlans: { note: "x" },
+  monthlyPlanItems: { qty: 1 },
   dealerDomains: { hostname: "x.example" },
   carMedia: { r2Key: "k" },
   rcLookups: { provider: "p" },

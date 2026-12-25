@@ -4,8 +4,6 @@ import { z } from "zod"
 
 import { desc, eq } from "drizzle-orm"
 
-import { ComingSoon } from "@/components/admin/coming-soon"
-import { isPlaceholderPath } from "@/components/admin/nav-config"
 import { BookingRefundButton } from "@/components/cars/booking-refund-button"
 import { ShareKitPanel } from "@/components/cars/share-kit-panel"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -34,7 +32,6 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
-// A car's page. Non-id paths under /cars (e.g. /cars/sold) fall through to the coming-soon screen.
 /** What a refund that is not finished looks like to the dealer. Refunded appears only once Razorpay says it was sent. */
 function refundLabel(status: string | null): string {
   if (status === "pending") return "Refund in progress"
@@ -48,11 +45,7 @@ export default async function CarPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success) {
-    if (isPlaceholderPath(`/cars/${id}`))
-      return <ComingSoon path={`/cars/${id}`} />
-    notFound()
-  }
+  if (!z.string().uuid().safeParse(id).success) notFound()
 
   const ctx = await getDealerContext()
   if (ctx.status !== "ok" || !ctx.dealerInDb) {
@@ -72,15 +65,15 @@ export default async function CarPage({
   const booking = carBookings.find((b) => b.status === "paid") ?? carBookings.find((b) => b.status === "refund_pending") ?? carBookings[0]
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold">
+          <h1 className="type-page">
             {[car.year, car.variant?.label].filter(Boolean).join(" ")}
           </h1>
           <p className="text-sm text-muted-foreground">{car.reg}</p>
         </div>
-        <Badge variant={car.status === "live" ? "default" : "secondary"}>
+        <Badge variant={car.status === "live" ? "live" : "secondary"}>
           {copy.admin.cars.status[car.status]}
         </Badge>
       </div>
@@ -93,7 +86,7 @@ export default async function CarPage({
           <CardContent>
             <dl className="divide-y divide-border">
               <Row label="Buyer" value={booking.buyerName} />
-              <Row label="Phone" value={tryDecrypt(booking.buyerPhone)} />
+              <Row label="Phone" value={tryDecrypt(booking.buyerPhone, ctx.dealer.id)} />
               <Row label="Amount" value={`₹${formatInr(booking.amount)}`} />
               <Row label="Status" value={<span className="capitalize">{booking.status === "refund_pending" ? refundLabel(booking.refundStatus) : booking.status}</span>} />
             </dl>

@@ -7,7 +7,7 @@ export const metadata = { title: "Reviews" }
 export default async function Page() {
   const rows = await loadReviews()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Reviews"
         description="What guests say about each restaurant, including reviews waiting for approval."

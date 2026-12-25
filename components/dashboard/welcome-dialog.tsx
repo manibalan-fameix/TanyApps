@@ -14,6 +14,9 @@ import {
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { type IndustryKey, getVertical } from "@/lib/verticals"
+import { storeTerms } from "@/lib/verticals/terms"
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const subscribe = () => () => {}
 const seenKey = (dealerId: string) => `tany:welcome-seen:${dealerId}`
@@ -26,6 +29,13 @@ function readSeen(dealerId: string) {
 }
 
 /** One-time greeting for a dealer who has just created their showroom. */
+/** For a professional who works online (an influencer), who has no hours or calendar to set. */
+const ONLINE_STEPS = [
+  "Add your services, like a reel or a story, each with its price.",
+  "Put your booking link in your Instagram bio and YouTube description.",
+  "Brands book and send their brief. You accept or decline here.",
+]
+
 export function WelcomeDialog({
   name,
   planLabel,
@@ -34,6 +44,7 @@ export function WelcomeDialog({
   dealerId,
   isNew,
   industry = "motors",
+  businessType,
   menuLimit,
 }: {
   name: string
@@ -44,15 +55,17 @@ export function WelcomeDialog({
   /** The showroom was created recently. */
   isNew: boolean
   industry?: IndustryKey
+  businessType?: string | null
   /** Restaurants: dishes allowed on the plan (null is unlimited). */
   menuLimit?: number | null
 }) {
   const vertical = getVertical(industry)
+  const terms = storeTerms(industry, businessType)
   const capText =
     vertical.planLimit === "menu_items"
       ? menuLimit == null
-        ? "unlimited dishes"
-        : `up to ${menuLimit} dishes`
+        ? `unlimited ${terms.items}`
+        : `up to ${menuLimit.toLocaleString("en-IN")} ${terms.items}`
       : `up to ${maxLiveCars} cars live`
   // Hidden on the server and until the browser says this dealer has not seen it, so there is no flash or mismatch.
   const seen = useSyncExternalStore(
@@ -72,13 +85,13 @@ export function WelcomeDialog({
     }
   }
 
-  const steps = vertical.welcomeSteps
+  const steps = terms.online ? ONLINE_STEPS : vertical.welcomeSteps
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Welcome to TanyApps, {name}!</DialogTitle>
+          <DialogTitle>Welcome to Tany, {name}!</DialogTitle>
           <DialogDescription>
             Your {vertical.pageNoun} is live on the {planLabel} plan
             {free
@@ -110,7 +123,7 @@ export function WelcomeDialog({
             className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
           >
             Explore the dashboard
-          </button>
+          <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" /></button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

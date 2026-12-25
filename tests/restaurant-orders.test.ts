@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { checkoutSchema, couponDiscount, newOrderCode, nextStatuses, priceOrder, timelineFor } from "../lib/restaurant/orders"
+import { checkoutSchema, couponDiscount, itemsPaid, newOrderCode, nextStatuses, orderGst, priceOrder, statusLabel, timelineFor } from "../lib/restaurant/orders"
+import { priceBeforeGst } from "../lib/erp/api-orders"
 import { readOrderSettings } from "../lib/restaurant/settings"
 
-const settings = readOrderSettings({ deliveryFee: 40, freeDeliveryAbove: 500, minOrder: 100, dineIn: true })
+const settings = readOrderSettings({ gstPercent: 0, deliveryFee: 40, freeDeliveryAbove: 500, minOrder: 100, dineIn: true })
 const A = "11111111-1111-4111-8111-111111111111"
 const B = "22222222-2222-4222-8222-222222222222"
 const items = [
@@ -12,6 +13,67 @@ const items = [
 ]
 const coupon = { code: "SAVE10", kind: "percent", value: 10, minOrder: 200, maxDiscount: 50, isActive: true, expiresAt: null }
 const base = { fulfilment: "delivery" as const, address: "12 Main Road, Chennai" }
+
+describe("GST", () => {
+  const gstSettings = readOrderSettings({ gstPercent: 5, deliveryFee: 40, minOrder: 0 })
+  // A shop's shelf prices include GST, each product at its own rate (from its ERP), like order A9TLSG at Sellers hypermarket.
+  const OIL = "33333333-3333-4333-8333-333333333333"
+  const BUTTER = "44444444-4444-4444-8444-444444444444"
+  const SOAP = "55555555-5555-4555-8555-555555555555"
+  const shopItems = [
+    { id: OIL, name: "Sunflower Oil 1L", price: 135, portions: [], isAvailable: true, gstRate: 5 },
+    { id: BUTTER, name: "Amul Butter 100g", price: 58, portions: [], isAvailable: true, gstRate: 5 },
+    { id: SOAP, name: "Soap", price: 118, portions: [], isAvailable: true, gstRate: null },
+  ]
+  const shop = readOrderSettings({ gstPercent: 18, deliveryFee: 40, minOrder: 0 })
+  const pickup = { fulfilment: "pickup" as const, address: "" }
+  it("is inside a shop's prices, at each product's own rate, and never added to the total", () => {
+    const r = priceOrder({ ...pickup, lines: [{ itemId: OIL, portion: null, qty: 1 }, { itemId: BUTTER, portion: null, qty: 1 }] }, shopItems, shop, null, false, new Date(), [], true, true)
+    if (!r.ok) throw new Error(r.error)
+    expect(r.gst).toBe(9) // 5/105 of 193 = 9.19, not 18% on top
+    expect(r.total).toBe(193)
+    expect(r.lines.map((l) => [l.gstIncluded, l.gstRate, l.gst])).toEqual([[true, 5, 6], [true, 5, 3]])
+    // What an ERP books: items before GST plus the GST make exactly what the guest paid.
+    const order = { lines: r.lines, subtotal: r.subtotal, discount: r.discount, gst: r.gst }
+    expect(r.lines.reduce((n, l) => n + priceBeforeGst(l) * l.qty, 0) + r.gst).toBeCloseTo(193, 6)
+    expect(itemsPaid(order)).toBe(193)
+  })
+  it("uses the shop's rate for a product without its own, and takes the coupon off first", () => {
+    const r = priceOrder({ ...pickup, lines: [{ itemId: SOAP, portion: null, qty: 2 }, { itemId: OIL, portion: null, qty: 2 }] }, shopItems, shop, { ...coupon, value: 10, minOrder: 0, maxDiscount: null }, true, new Date(), [], true, true)
+    if (!r.ok) throw new Error(r.error)
+    // 506 less 10% (50): soap 236 → 212.4 at 18% inside = 32.4; oil 270 → 243 at 5% inside = 11.57; 43.97 → 44
+    expect(r.discount).toBe(50)
+    expect(r.gst).toBe(44)
+    expect(r.total).toBe(506 - 50)
+    expect(r.lines.map((l) => l.gstRate)).toEqual([18, 5])
+    expect(r.lines.reduce((n, l) => n + (l.gst ?? 0), 0)).toBe(44)
+  })
+  it("leaves a restaurant's GST on top at its one rate, whatever a dish carries", () => {
+    const r = priceOrder({ ...pickup, lines: [{ itemId: OIL, portion: null, qty: 1 }] }, shopItems, gstSettings, null, false)
+    if (!r.ok) throw new Error(r.error)
+    expect(r.gst).toBe(7) // 5% of 135 = 6.75
+    expect(r.total).toBe(142)
+    expect(r.lines[0].gstIncluded).toBeUndefined()
+    expect(itemsPaid({ lines: r.lines, subtotal: r.subtotal, discount: r.discount, gst: r.gst })).toBe(142)
+  })
+  it("splits the rounded GST into whole-rupee shares that add up", () => {
+    const { gst, shares } = orderGst([{ amount: 0.8 * 105 / 5, rate: 5 }, { amount: 0.8 * 105 / 5, rate: 5 }], 0, true)
+    expect(gst).toBe(2)
+    expect(shares).toEqual([1, 1])
+  })
+  it("is charged on the items after the coupon, not on delivery or tip, and added to the total", () => {
+    const r = priceOrder({ ...base, tip: 20, lines: [{ itemId: B, portion: null, qty: 10 }] }, items, gstSettings, null, false)
+    if (!r.ok) throw new Error(r.error)
+    expect(r.gst).toBe(10) // 5% of 200
+    expect(r.total).toBe(200 + 10 + 40 + 20)
+  })
+  it("defaults to 5% and can be set to 0", () => {
+    expect(readOrderSettings({}).gstPercent).toBe(5)
+    const r = priceOrder({ ...base, lines: [{ itemId: B, portion: null, qty: 10 }] }, items, readOrderSettings({ gstPercent: 0, deliveryFee: 40 }), null, false)
+    if (!r.ok) throw new Error(r.error)
+    expect(r.gst).toBe(0)
+  })
+})
 
 describe("restaurant order pricing", () => {
   it("prices from stored menu prices, never from the client", () => {
@@ -51,9 +113,17 @@ describe("restaurant order pricing", () => {
 })
 
 describe("order status flow", () => {
+  it("a shop packs where a restaurant prepares; other steps read the same", () => {
+    expect(statusLabel("preparing")).toBe("Preparing")
+    expect(statusLabel("preparing", true)).toBe("Packing")
+    expect(statusLabel("ready", true)).toBe("Ready")
+  })
+
   it("moves forward one step at a time and can always be cancelled until done", () => {
     expect(nextStatuses("new", "delivery")).toEqual(["confirmed", "cancelled"])
-    expect(nextStatuses("preparing", "delivery")).toEqual(["out_for_delivery", "cancelled"])
+    expect(nextStatuses("preparing", "delivery")).toEqual(["ready", "cancelled"])
+    expect(nextStatuses("ready", "delivery")).toEqual(["out_for_delivery", "cancelled"])
+    expect(nextStatuses("out_for_delivery", "delivery")).toEqual(["completed", "cancelled"])
     expect(nextStatuses("preparing", "pickup")).toEqual(["ready", "cancelled"])
     expect(nextStatuses("completed", "pickup")).toEqual([])
     expect(nextStatuses("cancelled", "delivery")).toEqual([])
@@ -156,7 +226,7 @@ describe("restaurant images", () => {
 import { DISH_FILTERS, categorySlugs, filterDishes, offerPercent, type StoreDish } from "../lib/restaurant/storefront"
 import { readProfile } from "../lib/restaurant/profile"
 
-const dish = (o: Partial<StoreDish>): StoreDish => ({ id: "x", name: "Dish", description: "", price: 100, compareAt: null, portions: [], imageUrl: null, isVeg: true, isAvailable: true, isFeatured: false, categoryId: null, categoryName: "", ...o })
+const dish = (o: Partial<StoreDish>): StoreDish => ({ id: "x", name: "Dish", description: "", price: 100, compareAt: null, portions: [], imageUrl: null, isVeg: true, isAvailable: true, isFeatured: false, categoryId: null, categoryName: "", details: {}, ...o })
 
 describe("storefront helpers", () => {
   it("computes offer percentages only for real discounts", () => {
@@ -395,7 +465,7 @@ describe("guest location", () => {
   })
 })
 
-import { checkRadius, distanceKm, formatKm, osmEmbedUrl, readServiceArea } from "../lib/restaurant/service-area"
+import { checkRadius, distanceKm, formatKm, googleEmbed, osmEmbedUrl, readServiceArea } from "../lib/restaurant/service-area"
 
 describe("service area", () => {
   const tNagar = { lat: 13.0418, lng: 80.2341 }
@@ -428,6 +498,16 @@ describe("service area", () => {
   })
   it("builds a map preview centred on the spot and prints distances tidily", () => {
     expect(osmEmbedUrl(13.04, 80.23, 5)).toContain("marker=13.04%2C80.23")
+    // Google's free place embed: the pin on the spot, the centre a little north of it (the cropped card), closer in for a small radius.
+    const g = googleEmbed("k", 13.04, 80.23, 5)
+    expect(g.url).toContain("/maps/embed/v1/place?key=k&q=13.040000,80.230000")
+    const zoomOf = (u: string) => Number(new URL(u).searchParams.get("zoom"))
+    expect(Number(new URL(g.url).searchParams.get("center")!.split(",")[0])).toBeGreaterThan(13.04)
+    expect(zoomOf(googleEmbed("k", 13.04, 80.23, 1).url)).toBeGreaterThan(zoomOf(g.url))
+    // The range circle fits the 224 px map with room around it, and there is none without a range.
+    expect(g.radiusPx! * 2).toBeLessThanOrEqual(224)
+    expect(g.radiusPx! * 2).toBeGreaterThan(60)
+    expect(googleEmbed("k", 13.04, 80.23, null).radiusPx).toBeNull()
     expect(formatKm(7.25)).toBe("7.3")
     expect(formatKm(5)).toBe("5")
     expect(formatKm(23.4)).toBe("23")

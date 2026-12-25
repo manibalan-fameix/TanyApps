@@ -7,6 +7,9 @@ export function startOfDayIst(now: Date): Date {
   return new Date(shifted.getTime() - IST_OFFSET_MS)
 }
 
+/** The day in India for an instant, as "2026-12-19". */
+export const dayIst = (d: Date) => new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10)
+
 export type OrderStats = {
   todayOrders: number
   todayRevenue: number
@@ -16,7 +19,7 @@ export type OrderStats = {
 }
 
 /** Cancelled orders, and online orders still waiting for payment, are not sales and not work for the kitchen. */
-const NOT_PLACED = new Set(["cancelled", "pending_payment"])
+export const NOT_PLACED: ReadonlySet<string> = new Set(["cancelled", "pending_payment"])
 const OPEN = new Set(["new", "confirmed", "preparing", "ready", "out_for_delivery"])
 
 /** Revenue counts every order that was not cancelled. */

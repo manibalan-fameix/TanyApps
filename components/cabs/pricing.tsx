@@ -1,5 +1,8 @@
 "use client"
 
+import { PageHeader } from "@/components/admin/page-header"
+import { SwitchRow } from "@/components/admin/switch-row"
+import { ToggleChip } from "@/components/app/toggle-chip"
 import { useState } from "react"
 
 import { MoneyField, SelectField, TextField, useAction } from "@/components/cabs/kit"
@@ -7,16 +10,19 @@ import type { ClassOption } from "@/components/cabs/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { DataTableRowActions } from "@/components/data-table/data-table-row-actions"
+import { SimpleTable } from "@/components/data-table/simple-table"
 import { deleteRateCard, deleteSurcharge, saveRateCard, saveSurcharge, setRateCardActive, setSurchargeActive } from "@/lib/cabs/admin-actions"
 import type { FareSurcharge } from "@/lib/cabs/fare"
 import { formatPaise, paiseToRupeesText, bpsToPercentText } from "@/lib/cabs/money"
 import type { StoredRateCard } from "@/lib/cabs/rate-cards"
 import { TRIP_TYPE_LABEL } from "@/lib/cabs/schemas"
 import { STATES } from "@/lib/cabs/states"
+import { useNewParam } from "@/hooks/use-new-param"
+import { Add01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const digits = (v: string) => v.replace(/\D/g, "")
 const RATE_TRIP_TYPES = ["airport", "outstation_one_way", "outstation_round", "local_hourly"] as const
@@ -86,10 +92,7 @@ function RateCardForm({ initial, id, classes, onDone }: { initial: CardForm; id:
         <TextField id="rc-from" label="Valid from (optional)" type="date" value={v.validFrom} onChange={(validFrom) => set({ validFrom })} error={fieldErrors.validFrom} />
         <TextField id="rc-to" label="Valid to (optional)" type="date" value={v.validTo} onChange={(validTo) => set({ validTo })} error={fieldErrors.validTo} />
       </div>
-      <Field orientation="horizontal">
-        <Checkbox id="rc-active" checked={v.active} onCheckedChange={(c) => set({ active: c === true })} />
-        <FieldLabel htmlFor="rc-active">In use</FieldLabel>
-      </Field>
+      <SwitchRow id="rc-active" label="In use" checked={v.active} onChange={(on) => set({ active: on })} />
       <Button
         className="w-fit"
         disabled={pending}
@@ -114,7 +117,7 @@ function RateCardForm({ initial, id, classes, onDone }: { initial: CardForm; id:
             { success: id ? "Rate card saved." : "Rate card added.", onOk: onDone },
           )
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {id ? "Save rate card" : "Add rate card"}
       </Button>
     </FieldGroup>
@@ -137,45 +140,32 @@ function summary(c: StoredRateCard): string {
   return bits.join(" · ")
 }
 
-export function RateCardsManager({ cards, classes, owner }: { cards: StoredRateCard[]; classes: ClassOption[]; owner: boolean }) {
+export function RateCardsManager({ header, cards, classes, owner }: { header: { title: string; description: string }; cards: StoredRateCard[]; classes: ClassOption[]; owner: boolean }) {
   const { run } = useAction()
   const [open, setOpen] = useState<StoredRateCard | "new" | null>(null)
+  useNewParam(() => owner && setOpen("new"))
   const editing = open && open !== "new" ? open : null
   const className = new Map(classes.map((c) => [c.id, c.name]))
-  if (classes.length === 0) return <Alert><AlertTitle>Add a vehicle class first</AlertTitle><AlertDescription>Prices belong to a class such as Sedan or SUV.</AlertDescription></Alert>
+  if (classes.length === 0) return <div className="flex flex-col gap-6"><PageHeader {...header} /><Alert><AlertTitle>Add a vehicle class first</AlertTitle><AlertDescription>Prices belong to a class such as Sedan or SUV.</AlertDescription></Alert></div>
   return (
-    <div className="flex flex-col gap-3">
-      {owner ? <div className="flex justify-end"><Button onClick={() => setOpen("new")}>Add rate card</Button></div> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow><TableHead>Class</TableHead><TableHead>Trip type</TableHead><TableHead>Rates</TableHead><TableHead>Valid</TableHead><TableHead>Status</TableHead>{owner ? <TableHead className="text-right">Actions</TableHead> : null}</TableRow>
-          </TableHeader>
-          <TableBody>
-            {cards.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-muted-foreground">No rate cards yet. Nothing can be priced until you add one: this app never assumes a price.</TableCell></TableRow>
-            ) : (
-              cards.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="font-medium">{className.get(c.vehicleClassId) ?? "—"}</TableCell>
-                  <TableCell>{TRIP_TYPE_LABEL[c.tripType]}</TableCell>
-                  <TableCell className="text-muted-foreground">{summary(c)}</TableCell>
-                  <TableCell className="text-muted-foreground">{c.validFrom || c.validTo ? `${c.validFrom ?? "…"} to ${c.validTo ?? "…"}` : "Always"}</TableCell>
-                  <TableCell>{c.active ? <Badge>In use</Badge> : <Badge variant="secondary">Off</Badge>}</TableCell>
-                  {owner ? (
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="outline" onClick={() => setOpen(c)}>Edit</Button>
-                        <Button size="sm" variant="ghost" onClick={() => run(() => setRateCardActive(c.id, !c.active), { success: c.active ? "Switched off." : "Switched on." })}>{c.active ? "Switch off" : "Switch on"}</Button>
-                        <Button size="sm" variant="ghost" onClick={() => run(() => deleteRateCard(c.id), { success: "Rate card deleted.", confirm: "Delete this rate card?" })}>Delete</Button>
-                      </div>
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+    <div className="flex flex-col gap-6">
+      <PageHeader {...header}>{owner ? <Button onClick={() => setOpen("new")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add rate card</Button> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}</PageHeader>
+      <div>
+        <SimpleTable
+          empty="No rate cards yet. Nothing can be priced until you add one: this app never assumes a price."
+          columns={[{ title: "Class" }, { title: "Trip type" }, { title: "Rates" }, { title: "Valid" }, { title: "Status" }, ...(owner ? [{ title: "" }] : [])]}
+          rows={cards.map((c) => ({
+            id: c.id,
+            cells: [
+              <span key="class" className="font-medium">{className.get(c.vehicleClassId) ?? "—"}</span>,
+              TRIP_TYPE_LABEL[c.tripType],
+              <span key="rates" className="text-muted-foreground">{summary(c)}</span>,
+              <span key="valid" className="text-muted-foreground">{c.validFrom || c.validTo ? `${c.validFrom ?? "…"} to ${c.validTo ?? "…"}` : "Always"}</span>,
+              c.active ? <Badge key="s" variant="live">In use</Badge> : <Badge key="s" variant="secondary">Off</Badge>,
+              ...(owner ? [<DataTableRowActions key="actions" label="Rate card actions" actions={[{ label: "Edit", onClick: () => setOpen(c) }, { label: "Status", value: c.active ? "on" : "off", options: [{ value: "on", label: "In use" }, { value: "off", label: "Off" }], onSelect: (v) => run(() => setRateCardActive(c.id, v === "on"), { success: v === "on" ? "Switched on." : "Switched off." }) }, { label: "Delete", destructive: true, confirm: { title: "Delete this rate card?" }, onClick: () => run(() => deleteRateCard(c.id), { success: "Rate card deleted." }) }]} />] : []),
+            ],
+          }))}
+        />
       </div>
       <Sheet open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <SheetContent className="overflow-y-auto">
@@ -183,7 +173,7 @@ export function RateCardsManager({ cards, classes, owner }: { cards: StoredRateC
             <SheetTitle>{editing ? "Edit rate card" : "Add rate card"}</SheetTitle>
             <SheetDescription>One card per vehicle class and trip type. Tour packages are priced under Tour packages.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">{open ? <RateCardForm key={editing?.id ?? "new"} id={editing?.id ?? null} classes={classes} initial={editing ? fromCard(editing) : blankCard(classes[0].id)} onDone={() => setOpen(null)} /> : null}</div>
+          <div className="px-6 pb-6">{open ? <RateCardForm key={editing?.id ?? "new"} id={editing?.id ?? null} classes={classes} initial={editing ? fromCard(editing) : blankCard(classes[0].id)} onDone={() => setOpen(null)} /> : null}</div>
         </SheetContent>
       </Sheet>
     </div>
@@ -241,9 +231,9 @@ function ChargeFormView({ initial, id, classes, onDone }: { initial: ChargeForm;
       {v.kind === "permit" ? (
         <Field>
           <FieldLabel>Charged when the trip enters (none picked = any other state)</FieldLabel>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {STATES.map((s) => (
-              <Button key={s.code} type="button" size="xs" variant={v.states.includes(s.code) ? "default" : "outline"} aria-pressed={v.states.includes(s.code)} onClick={() => set({ states: toggle(v.states, s.code) })}>{s.code}</Button>
+              <ToggleChip key={s.code} on={v.states.includes(s.code)} onClick={() => set({ states: toggle(v.states, s.code) })}>{s.code}</ToggleChip>
             ))}
           </div>
         </Field>
@@ -257,16 +247,13 @@ function ChargeFormView({ initial, id, classes, onDone }: { initial: ChargeForm;
       ) : null}
       <Field>
         <FieldLabel>Only for these vehicle classes (none picked = all)</FieldLabel>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {classes.map((c) => (
-            <Button key={c.id} type="button" size="xs" variant={v.classIds.includes(c.id) ? "default" : "outline"} aria-pressed={v.classIds.includes(c.id)} onClick={() => set({ classIds: toggle(v.classIds, c.id) })}>{c.name}</Button>
+            <ToggleChip key={c.id} on={v.classIds.includes(c.id)} onClick={() => set({ classIds: toggle(v.classIds, c.id) })}>{c.name}</ToggleChip>
           ))}
         </div>
       </Field>
-      <Field orientation="horizontal">
-        <Checkbox id="sc-active" checked={v.active} onCheckedChange={(c) => set({ active: c === true })} />
-        <FieldLabel htmlFor="sc-active">In use</FieldLabel>
-      </Field>
+      <SwitchRow id="sc-active" label="In use" checked={v.active} onChange={(on) => set({ active: on })} />
       <Button
         className="w-fit"
         disabled={pending}
@@ -290,7 +277,7 @@ function ChargeFormView({ initial, id, classes, onDone }: { initial: ChargeForm;
             { success: id ? "Charge saved." : "Charge added.", onOk: onDone },
           )
         }
-      >
+      ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
         {id ? "Save charge" : "Add charge"}
       </Button>
     </FieldGroup>
@@ -299,9 +286,10 @@ function ChargeFormView({ initial, id, classes, onDone }: { initial: ChargeForm;
 
 export type ChargeRow = FareSurcharge & { active: boolean }
 
-export function SurchargesManager({ rows, classes, owner }: { rows: ChargeRow[]; classes: ClassOption[]; owner: boolean }) {
+export function SurchargesManager({ header, rows, classes, owner }: { header: { title: string; description: string }; rows: ChargeRow[]; classes: ClassOption[]; owner: boolean }) {
   const { run } = useAction()
   const [open, setOpen] = useState<ChargeRow | "new" | null>(null)
+  useNewParam(() => owner && setOpen("new"))
   const editing = open && open !== "new" ? open : null
   const describe = (s: ChargeRow) => {
     const bits: string[] = []
@@ -313,35 +301,23 @@ export function SurchargesManager({ rows, classes, owner }: { rows: ChargeRow[];
     return bits.join(" · ") || "Applies to every trip of its kind"
   }
   return (
-    <div className="flex flex-col gap-3">
-      {owner ? <div className="flex justify-end"><Button onClick={() => setOpen("new")}>Add charge</Button></div> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader><TableRow><TableHead>Charge</TableHead><TableHead>Amount</TableHead><TableHead>When</TableHead><TableHead>Status</TableHead>{owner ? <TableHead className="text-right">Actions</TableHead> : null}</TableRow></TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="text-muted-foreground">No extra charges. Night, hill, permit, airport and festival charges you add here are applied to fares automatically.</TableCell></TableRow>
-            ) : (
-              rows.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell><div className="font-medium">{s.label}</div><div className="text-xs text-muted-foreground">{KIND_LABEL[s.kind]}</div></TableCell>
-                  <TableCell>{s.amountPaise !== null ? formatPaise(s.amountPaise) : `${bpsToPercentText(s.bps)}%`}</TableCell>
-                  <TableCell className="text-muted-foreground">{describe(s)}</TableCell>
-                  <TableCell>{s.active ? <Badge>In use</Badge> : <Badge variant="secondary">Off</Badge>}</TableCell>
-                  {owner ? (
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="outline" onClick={() => setOpen(s)}>Edit</Button>
-                        <Button size="sm" variant="ghost" onClick={() => run(() => setSurchargeActive(s.id, !s.active), { success: s.active ? "Switched off." : "Switched on." })}>{s.active ? "Switch off" : "Switch on"}</Button>
-                        <Button size="sm" variant="ghost" onClick={() => run(() => deleteSurcharge(s.id), { success: "Charge deleted.", confirm: `Delete ${s.label}?` })}>Delete</Button>
-                      </div>
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+    <div className="flex flex-col gap-6">
+      <PageHeader {...header}>{owner ? <Button onClick={() => setOpen("new")}><HugeiconsIcon icon={Add01Icon} strokeWidth={2} data-icon="inline-start" />Add charge</Button> : <p className="text-sm text-muted-foreground">Only the owner can change prices.</p>}</PageHeader>
+      <div>
+        <SimpleTable
+          empty="No extra charges. Night, hill, permit, airport and festival charges you add here are applied to fares automatically."
+          columns={[{ title: "Charge" }, { title: "Amount" }, { title: "When" }, { title: "Status" }, ...(owner ? [{ title: "" }] : [])]}
+          rows={rows.map((s) => ({
+            id: s.id,
+            cells: [
+              <div key="charge"><div className="font-medium">{s.label}</div><div className="text-xs text-muted-foreground">{KIND_LABEL[s.kind]}</div></div>,
+              s.amountPaise !== null ? formatPaise(s.amountPaise) : `${bpsToPercentText(s.bps)}%`,
+              <span key="when" className="text-muted-foreground">{describe(s)}</span>,
+              s.active ? <Badge key="s" variant="live">In use</Badge> : <Badge key="s" variant="secondary">Off</Badge>,
+              ...(owner ? [<DataTableRowActions key="actions" label={`Actions for ${s.label}`} actions={[{ label: "Edit", onClick: () => setOpen(s) }, { label: "Status", value: s.active ? "on" : "off", options: [{ value: "on", label: "In use" }, { value: "off", label: "Off" }], onSelect: (v) => run(() => setSurchargeActive(s.id, v === "on"), { success: v === "on" ? "Switched on." : "Switched off." }) }, { label: "Delete", destructive: true, confirm: { title: `Delete ${s.label}?` }, onClick: () => run(() => deleteSurcharge(s.id), { success: "Charge deleted." }) }]} />] : []),
+            ],
+          }))}
+        />
       </div>
       <Sheet open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <SheetContent className="overflow-y-auto">
@@ -349,7 +325,7 @@ export function SurchargesManager({ rows, classes, owner }: { rows: ChargeRow[];
             <SheetTitle>{editing ? "Edit charge" : "Add charge"}</SheetTitle>
             <SheetDescription>Added to the fare when the trip matches. You always see it as its own line.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">{open ? <ChargeFormView key={editing?.id ?? "new"} id={editing?.id ?? null} classes={classes} initial={editing ? fromCharge(editing) : blankCharge} onDone={() => setOpen(null)} /> : null}</div>
+          <div className="px-6 pb-6">{open ? <ChargeFormView key={editing?.id ?? "new"} id={editing?.id ?? null} classes={classes} initial={editing ? fromCharge(editing) : blankCharge} onDone={() => setOpen(null)} /> : null}</div>
         </SheetContent>
       </Sheet>
     </div>

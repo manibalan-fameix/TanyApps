@@ -1,6 +1,5 @@
 import { FareCalculator } from "@/components/cabs/calculator"
 import { RateCardsManager } from "@/components/cabs/pricing"
-import { PageHeader } from "@/components/restaurant/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { classOptions, loadClasses, loadPricing } from "@/lib/cabs/page-data"
 import { requireIndustry } from "@/lib/core/guards"
@@ -16,8 +15,7 @@ export default async function PricingPage() {
   const options = classOptions(classes)
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title="Rate cards" description="What you charge for each kind of trip, by vehicle class. Extra charges, tour packages and GST are set on their own pages." />
-      <RateCardsManager cards={pricing.cards} classes={options} owner={owner} />
+      <RateCardsManager header={{ title: "Rate cards", description: "What you charge for each kind of trip, by vehicle class. Extra charges, tour packages and GST are set on their own pages." }} cards={pricing.cards} classes={options} owner={owner} />
       <Card>
         <CardHeader>
           <CardTitle>Try a fare</CardTitle>

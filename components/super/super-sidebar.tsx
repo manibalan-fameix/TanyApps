@@ -1,18 +1,17 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
 import * as React from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
 
-import { superNavGroups } from "@/components/super/nav-config"
+import { superMenu } from "@/components/super/nav-config"
+import { MENU_STYLE } from "@/components/app-sidebar"
+import { SidebarTopRow } from "@/components/admin/sidebar-top-row"
+import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -20,11 +19,7 @@ import {
 } from "@/components/ui/sidebar"
 import { copy } from "@/lib/copy"
 import { DealerMark } from "@/components/dealer-mark"
-
-const isActive = (pathname: string, url: string) =>
-  url === "/super"
-    ? pathname === url
-    : pathname === url || pathname.startsWith(`${url}/`)
+import { cn } from "@/lib/utils"
 
 /** The dealer sidebar's shell and groups, pointed at the Tany team's pages. */
 export function SuperSidebar({
@@ -33,10 +28,10 @@ export function SuperSidebar({
 }: { user: { name: string; email: string } } & React.ComponentProps<
   typeof Sidebar
 >) {
-  const pathname = usePathname()
   return (
-    <Sidebar variant="inset" {...props}>
-      <SidebarHeader>
+    <Sidebar variant="sidebar" collapsible="icon" {...props}>
+      {/* On desktop the logo and the account menu sit in the top bar, as in the store backend. */}
+      <SidebarHeader className="md:hidden">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link href="/super" />}>
@@ -49,28 +44,11 @@ export function SuperSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
-        {superNavGroups.map((g) => (
-          <SidebarGroup key={g.label}>
-            <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
-            <SidebarMenu>
-              {g.items.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    isActive={isActive(pathname, item.url)}
-                    render={<Link href={item.url} />}
-                  >
-                    <HugeiconsIcon icon={item.icon} strokeWidth={2} />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
+      <SidebarTopRow />
+      <SidebarContent className={cn(MENU_STYLE, "thin-scroll group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto md:pt-3")}>
+        <NavMain menu={superMenu} />
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="md:hidden">
         <NavUser user={user} minimal />
       </SidebarFooter>
     </Sidebar>

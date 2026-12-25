@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation"
 
+import { PageInfo } from "@/components/admin/page-info"
+import { useScreenTitle } from "@/components/app/screen-title"
 import { superTitleFor } from "@/components/super/nav-config"
 import {
   Breadcrumb,
@@ -13,7 +15,9 @@ import {
 import { copy } from "@/lib/copy"
 
 export function SuperBreadcrumb() {
-  const title = superTitleFor(usePathname())
+  const pathname = usePathname()
+  const title = superTitleFor(pathname)
+  const own = useScreenTitle(pathname)
   return (
     <Breadcrumb>
       <BreadcrumbList>
@@ -25,6 +29,7 @@ export function SuperBreadcrumb() {
         <BreadcrumbSeparator className="hidden md:block" />
         <BreadcrumbItem>
           <BreadcrumbPage>{title}</BreadcrumbPage>
+          {own?.info ? <div className="md:hidden"><PageInfo title={own.title} text={own.info} /></div> : null}
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>

@@ -9,12 +9,12 @@ const KEYWORDS: Record<ProductKey, string[]> = {
   tanyeats: ["restaurant", "cafe", "food", "kitchen", "biryani", "bakery", "hotel", "catering"],
   tanycabs: ["taxi", "cab", "driver", "travels", "ride"],
   tanyecom: ["online", "gift", "ecommerce", "store", "d2c", "clothes", "jewellery", "handmade"],
-  tanyexpert: ["consult", "coach", "lawyer", "doctor", "tutor", "trainer", "advisor", "freelanc"],
+  tanyexpert: ["consult", "coach", "lawyer", "doctor", "tutor", "trainer", "advisor", "freelanc", "influencer", "content creator", "instagram", "youtuber", "ugc"],
   tanygaming: ["gaming", "game", "esports", "playstation"],
   tanygarage: ["garage", "mechanic", "service centre", "service center", "car wash", "repair"],
   tanymeat: ["meat", "fish", "chicken", "mutton", "poultry", "seafood"],
   tanymeds: ["pharmacy", "medical", "medicine", "chemist", "clinic"],
-  tanyretail: ["shop", "supermarket", "grocery", "kirana", "provision", "retail"],
+  tanyretail: ["shop", "supermarket", "hypermarket", "grocery", "kirana", "provision", "retail", "textile", "saree", "garments", "hardware", "stationery", "mobile shop", "electronics"],
   tanysalon: ["salon", "spa", "barber", "beauty", "parlour", "parlor", "makeup"],
   tanysport: ["turf", "court", "sports", "cricket", "football", "badminton", "club"],
 }
@@ -48,7 +48,7 @@ export function parseRecommendation(raw: string): Recommendation | null {
 }
 
 const SYSTEM = [
-  "You match a small business to one TanyApps product. Products:",
+  "You match a small business to one Tany product. Products:",
   ...PRODUCTS.map((p) => `- ${p.key}: ${p.blurb}`),
   'Reply with JSON only: {"product":"<key>","reason":"<one friendly sentence, max 20 words, addressed to the owner>"}.',
   "The owner may paste a website or social media link; its words, title and description appear in a <link_info> block.",

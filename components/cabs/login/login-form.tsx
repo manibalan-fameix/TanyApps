@@ -35,7 +35,7 @@ const REDIRECT_KEY = "tany:cab-login-redirect"
  * So Google, Facebook and email sign in first, and a first-time sign-in then adds and verifies a phone, once, at this business.
  * What Firebase proves here never leaves this page except as a one-minute ticket for this one business.
  */
-export function CustomerLoginForm({ config, emulator, appCheckSiteKey, host, state, next, lang, operator }: { config: FirebaseWebConfig | null; emulator: string | null; appCheckSiteKey: string | null; host: string; state: string; next: string; lang: Lang; operator: string }) {
+export function CustomerLoginForm({ config, emulator, appCheckSiteKey, host, state, next, lang, operator, phoneOnly, demoPhones, whatsapp = false, waVerify = false }: { config: FirebaseWebConfig | null; emulator: string | null; appCheckSiteKey: string | null; host: string; state: string; next: string; lang: Lang; operator: string; phoneOnly?: boolean; demoPhones?: string[]; /** The shop sends sign-in codes from its own WhatsApp number. */ whatsapp?: boolean; /** Offer "Verify with WhatsApp" first. */ waVerify?: boolean }) {
   const t = bookingText(lang)
   const [method, setMethod] = useState<"phone" | "email">("phone")
   const [mode, setMode] = useState<"signin" | "signup">("signin")
@@ -150,6 +150,10 @@ export function CustomerLoginForm({ config, emulator, appCheckSiteKey, host, sta
     })
   }
 
+  // Shops: one step. Name and mobile number up front, then the code. No Google, Facebook or email, so no second phone prompt.
+  // Before the Firebase check: a shop whose codes come on its WhatsApp does not need Firebase at all.
+  if (phoneOnly) return <OtpLogin whatsapp={whatsapp} waVerify={waVerify} demoPhones={demoPhones} config={config} emulator={emulator} appCheckSiteKey={appCheckSiteKey} host={host} state={state} next={next} lang={lang} askName />
+
   if (!config) return <p className="text-center text-sm text-muted-foreground">{t.loginOff}</p>
 
   // The sign-in is proved but new at this business: only a verified phone is missing.
@@ -160,7 +164,7 @@ export function CustomerLoginForm({ config, emulator, appCheckSiteKey, host, sta
           <h2 className="font-semibold">{t.loginAddPhone}</h2>
           <p className="text-sm text-muted-foreground">{t.loginAddPhoneSub.replace("{operator}", operator)}</p>
         </div>
-        <OtpLogin config={config} emulator={emulator} appCheckSiteKey={appCheckSiteKey} host={host} state={state} next={next} lang={lang} link={link} />
+        <OtpLogin whatsapp={whatsapp} waVerify={waVerify} demoPhones={demoPhones} config={config} emulator={emulator} appCheckSiteKey={appCheckSiteKey} host={host} state={state} next={next} lang={lang} link={link} />
         <button type="button" className="text-sm text-muted-foreground underline underline-offset-4" onClick={() => setLink(null)}>
           {t.loginOtherWay}
         </button>
@@ -197,7 +201,7 @@ export function CustomerLoginForm({ config, emulator, appCheckSiteKey, host, sta
       <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">{t.loginOr}</FieldSeparator>
 
       {method === "phone" ? (
-        <OtpLogin config={config} emulator={emulator} appCheckSiteKey={appCheckSiteKey} host={host} state={state} next={next} lang={lang} />
+        <OtpLogin whatsapp={whatsapp} waVerify={waVerify} demoPhones={demoPhones} config={config} emulator={emulator} appCheckSiteKey={appCheckSiteKey} host={host} state={state} next={next} lang={lang} />
       ) : (
         <form onSubmit={submit}>
           <FieldGroup>

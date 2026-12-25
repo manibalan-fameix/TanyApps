@@ -15,6 +15,7 @@ import {
   SteeringIcon,
 } from "@hugeicons/core-free-icons"
 
+import { useShortlist } from "@/components/motos/store/shortlist"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -29,7 +30,8 @@ type Specification = { icon: IconSvgElement; label: string }
 
 export function CarGridCard({ item }: { item: ListingItem }) {
   const [index, setIndex] = useState(0)
-  const [saved, setSaved] = useState(false)
+  const shortlist = useShortlist()
+  const saved = shortlist.has(item.id)
   const hasMultiple = item.images.length > 1
 
   const specifications = [
@@ -97,7 +99,7 @@ export function CarGridCard({ item }: { item: ListingItem }) {
           size="icon-sm"
           aria-label={saved ? "Remove from saved cars" : "Save this car"}
           aria-pressed={saved}
-          onClick={() => setSaved((value) => !value)}
+          onClick={() => shortlist.toggle(item.id)}
           className="absolute top-3 right-3 rounded-full bg-background/90 shadow-sm backdrop-blur-sm hover:bg-background"
         >
           <HugeiconsIcon

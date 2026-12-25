@@ -15,6 +15,8 @@ import type { FareLine, TripType } from "@/lib/cabs/fare"
 import { formatPaise } from "@/lib/cabs/money"
 import { TRIP_TYPE_LABEL } from "@/lib/cabs/schemas"
 import type { PlaceDetail } from "@/lib/core/geo/places"
+import { ArrowUpRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 const TRIP_OPTIONS = (Object.keys(TRIP_TYPE_LABEL) as TripType[]).map((t) => ({ value: t, label: TRIP_TYPE_LABEL[t] }))
 const toPlace = (p: PlaceDetail) => ({ placeId: p.placeId, name: p.name, address: p.address, lat: p.lat, lng: p.lng, stateCode: p.stateCode })
@@ -94,7 +96,7 @@ export function ManualBookingForm({ classes, localPackages, tours }: { classes: 
         <Button
           type="button"
           variant="outline"
-          className="self-start"
+          className="w-fit"
           disabled={pending || !ready}
           data-testid="mb-preview"
           onClick={() =>
@@ -107,7 +109,7 @@ export function ManualBookingForm({ classes, localPackages, tours }: { classes: 
           }
         >
           See the fare
-        </Button>
+        <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {preview ? (
           <>
@@ -115,7 +117,7 @@ export function ManualBookingForm({ classes, localPackages, tours }: { classes: 
             <FareLines lines={preview.lines} totalPaise={preview.totalPaise} advanceDuePaise={preview.advanceDuePaise} notices={preview.notices} lang="en" />
             <Button
               type="button"
-              className="self-start"
+              className="w-fit"
               disabled={pending}
               data-testid="mb-create"
               onClick={() =>
@@ -126,7 +128,7 @@ export function ManualBookingForm({ classes, localPackages, tours }: { classes: 
                   router.push(`/cabs/bookings/${r.id}`)
                 })
               }
-            >
+            ><HugeiconsIcon icon={Tick02Icon} strokeWidth={2} data-icon="inline-start" />
               Confirm booking
             </Button>
           </>

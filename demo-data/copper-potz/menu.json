@@ -1,0 +1,3311 @@
+{
+ "source": "https://copperpotz.com/menu.html",
+ "categories": [
+  "Biryani & Pulao",
+  "Mandhi",
+  "BBQ & Grill",
+  "Tandoori Starters",
+  "Special Starters",
+  "Chinese Veg Starters",
+  "Chinese Non Veg Starters",
+  "Sea Food Starters",
+  "Veg Gravy",
+  "Chicken & Non Veg Gravy",
+  "Mutton Gravy",
+  "Sea Food Gravy",
+  "Breads",
+  "Fried Rice",
+  "Noodles",
+  "Pasta",
+  "South Indian",
+  "Soups",
+  "Salads",
+  "Sandwiches",
+  "Chaat",
+  "Sweets",
+  "Ice Cream",
+  "Falooda & Jigar Thanda",
+  "Cold Coffee & Fruit Salad",
+  "Milkshakes",
+  "Lassi",
+  "Mojitos & Mocktails"
+ ],
+ "items": [
+  {
+   "name": "Chicken Coconut Pepper Soup",
+   "category": "Soups",
+   "price": 255,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Curry Leaves Soup",
+   "category": "Soups",
+   "price": 230,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Coriander Chicken Soup",
+   "category": "Soups",
+   "price": 255,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Cream Of Chicken & Roasted Garlic",
+   "category": "Soups",
+   "price": 300,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Copper Potz Special Soup",
+   "category": "Soups",
+   "price": 285,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Cream Of Mushroom Soup",
+   "category": "Soups",
+   "price": 270,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Cream Of Veg Soup",
+   "category": "Soups",
+   "price": 270,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Lentil Soup",
+   "category": "Soups",
+   "price": 245,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tomato Soup",
+   "category": "Soups",
+   "price": 230,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Clear Soup",
+   "category": "Soups",
+   "price": 230,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Hot & Sour Soup",
+   "category": "Soups",
+   "price": 240,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Lemon Coriander Soup",
+   "category": "Soups",
+   "price": 240,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Manchow Soup",
+   "category": "Soups",
+   "price": 240,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Sweet Corn Soup",
+   "category": "Soups",
+   "price": 240,
+   "veg": true,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Copper Potz Special Soup",
+   "category": "Soups",
+   "price": 310,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken French Onion Soup",
+   "category": "Soups",
+   "price": 265,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Hot & Sour Soup",
+   "category": "Soups",
+   "price": 260,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Lemon Coriander Soup",
+   "category": "Soups",
+   "price": 265,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Manchow Soup",
+   "category": "Soups",
+   "price": 260,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Sweet Corn Soup",
+   "category": "Soups",
+   "price": 265,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Clear Chicken Soup",
+   "category": "Soups",
+   "price": 260,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Cream Of Chicken Soup",
+   "category": "Soups",
+   "price": 265,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Egg Drop Soup",
+   "category": "Soups",
+   "price": 260,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Elumbu Charu",
+   "category": "Soups",
+   "price": 310,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Sea Food Soup",
+   "category": "Soups",
+   "price": 265,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tom Yum Soup",
+   "category": "Soups",
+   "price": 310,
+   "veg": false,
+   "description": "A warm bowl to begin your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Caesar Salad",
+   "category": "Salads",
+   "price": 345,
+   "veg": false,
+   "description": "A fresh salad for the table.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Coleslaw Salad",
+   "category": "Salads",
+   "price": 220,
+   "veg": true,
+   "description": "A fresh salad for the table.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Green Salad",
+   "category": "Salads",
+   "price": 160,
+   "veg": true,
+   "description": "A fresh salad for the table.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Hawaiian Chicken Salad",
+   "category": "Salads",
+   "price": 300,
+   "veg": false,
+   "description": "A fresh salad for the table.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Hawaiian Veg Salad",
+   "category": "Salads",
+   "price": 290,
+   "veg": true,
+   "description": "A fresh salad for the table.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mexican Salad",
+   "category": "Salads",
+   "price": 310,
+   "veg": true,
+   "description": "A fresh salad for the table.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Russian Salad",
+   "category": "Salads",
+   "price": 230,
+   "veg": true,
+   "description": "A fresh salad for the table.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tandoori Chicken Salad",
+   "category": "Salads",
+   "price": 380,
+   "veg": false,
+   "description": "A fresh salad for the table.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Cola Urundai",
+   "category": "Special Starters",
+   "price": 450,
+   "veg": false,
+   "description": "A Copper Potz special starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fish Cola Urundai",
+   "category": "Special Starters",
+   "price": 590,
+   "veg": false,
+   "description": "A Copper Potz special starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Cola Urundai",
+   "category": "Special Starters",
+   "price": 675,
+   "veg": false,
+   "description": "A Copper Potz special starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Achari Tikka",
+   "category": "Tandoori Starters",
+   "price": 510,
+   "veg": true,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Malai Tikka",
+   "category": "Tandoori Starters",
+   "price": 540,
+   "veg": true,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Tikka",
+   "category": "Tandoori Starters",
+   "price": 510,
+   "veg": true,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tandoori Gobi",
+   "category": "Tandoori Starters",
+   "price": 460,
+   "veg": true,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tandoori Mushroom",
+   "category": "Tandoori Starters",
+   "price": 475,
+   "veg": true,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Tikki",
+   "category": "Tandoori Starters",
+   "price": 440,
+   "veg": true,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Achari Fish Tikka",
+   "category": "Tandoori Starters",
+   "price": 620,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Afghani Chicken",
+   "category": "Tandoori Starters",
+   "price": 630,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Ajwaini Fish Tikka",
+   "category": "Tandoori Starters",
+   "price": 620,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Cheese Sheek Kabab",
+   "category": "Tandoori Starters",
+   "price": 635,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Seekh Kabab",
+   "category": "Tandoori Starters",
+   "price": 555,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Tikka",
+   "category": "Tandoori Starters",
+   "price": 475,
+   "veg": false,
+   "description": "Tender chicken marinated in aromatic Indian spices and grilled to perfection for a smoky, flavourful bite.",
+   "featured": true,
+   "ownPhoto": "chicken-tikka"
+  },
+  {
+   "name": "Fish Tikka",
+   "category": "Tandoori Starters",
+   "price": 620,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Haryali Kabab",
+   "category": "Tandoori Starters",
+   "price": 475,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kalimirchi Kabab",
+   "category": "Tandoori Starters",
+   "price": 510,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Lasooni Tikka",
+   "category": "Tandoori Starters",
+   "price": 475,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Malai Prawn",
+   "category": "Tandoori Starters",
+   "price": 715,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Malai Tikka",
+   "category": "Tandoori Starters",
+   "price": 475,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mix Tandoori Non Veg Platter",
+   "category": "Tandoori Starters",
+   "price": 3000,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Murgh Malai Kabab",
+   "category": "Tandoori Starters",
+   "price": 495,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Cheese Seekh Kabab",
+   "category": "Tandoori Starters",
+   "price": 730,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Seekh Kabab",
+   "category": "Tandoori Starters",
+   "price": 635,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Prawn Tikka",
+   "category": "Tandoori Starters",
+   "price": 630,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Resmi Kabab",
+   "category": "Tandoori Starters",
+   "price": 495,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tandoori Chicken",
+   "category": "Tandoori Starters",
+   "price": 460,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": true,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tandoori Prawns",
+   "category": "Tandoori Starters",
+   "price": 630,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Zafrani Kabab",
+   "category": "Tandoori Starters",
+   "price": 570,
+   "veg": false,
+   "description": "A starter from our tandoor.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Baby Corn 65",
+   "category": "Chinese Veg Starters",
+   "price": 445,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Baby Corn Chilli",
+   "category": "Chinese Veg Starters",
+   "price": 410,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Baby Corn Manchurian",
+   "category": "Chinese Veg Starters",
+   "price": 430,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Baby Corn Salt & Pepper",
+   "category": "Chinese Veg Starters",
+   "price": 445,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Cheese Balls Manchurian",
+   "category": "Chinese Veg Starters",
+   "price": 475,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dragon Paneer",
+   "category": "Chinese Veg Starters",
+   "price": 555,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "French Fries",
+   "category": "Chinese Veg Starters",
+   "price": 285,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Gobi Chilli",
+   "category": "Chinese Veg Starters",
+   "price": 445,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Gobi Manchurian",
+   "category": "Chinese Veg Starters",
+   "price": 445,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mushroom 65",
+   "category": "Chinese Veg Starters",
+   "price": 460,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mushroom Chilli",
+   "category": "Chinese Veg Starters",
+   "price": 460,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mushroom Manchurian",
+   "category": "Chinese Veg Starters",
+   "price": 460,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer 65",
+   "category": "Chinese Veg Starters",
+   "price": 510,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Chilli",
+   "category": "Chinese Veg Starters",
+   "price": 510,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Majestic",
+   "category": "Chinese Veg Starters",
+   "price": 555,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Manchurian",
+   "category": "Chinese Veg Starters",
+   "price": 510,
+   "veg": true,
+   "description": "A Chinese style vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken 65",
+   "category": "Chinese Non Veg Starters",
+   "price": 460,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Lollipop (6 pcs)",
+   "category": "Chinese Non Veg Starters",
+   "price": 460,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Majestic",
+   "category": "Chinese Non Veg Starters",
+   "price": 540,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Manchurian",
+   "category": "Chinese Non Veg Starters",
+   "price": 460,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Wings",
+   "category": "Chinese Non Veg Starters",
+   "price": 395,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Wings Chilli Garlic",
+   "category": "Chinese Non Veg Starters",
+   "price": 410,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chilli Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 460,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dragon Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 540,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Lemon Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 540,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Schezwan Wings",
+   "category": "Chinese Non Veg Starters",
+   "price": 445,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "American Chicken Chop Suey",
+   "category": "Chinese Non Veg Starters",
+   "price": 630,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Pepper & Salt",
+   "category": "Chinese Non Veg Starters",
+   "price": 475,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chinese Chicken Chop Suey",
+   "category": "Chinese Non Veg Starters",
+   "price": 630,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Creamy Cheesy Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 570,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Crispy Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 540,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Garlic Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 475,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Ginger Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 475,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Honey Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 510,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Honey Chilli Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 510,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Schezwan Chicken",
+   "category": "Chinese Non Veg Starters",
+   "price": 475,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chilli Mutton",
+   "category": "Chinese Non Veg Starters",
+   "price": 680,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Lamb Roast",
+   "category": "Chinese Non Veg Starters",
+   "price": 695,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Schezwan Lamb",
+   "category": "Chinese Non Veg Starters",
+   "price": 680,
+   "veg": false,
+   "description": "A Chinese style non-vegetarian starter.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Apollo Fish",
+   "category": "Sea Food Starters",
+   "price": 665,
+   "veg": false,
+   "description": "A sea food starter, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chilli Fish",
+   "category": "Sea Food Starters",
+   "price": 665,
+   "veg": false,
+   "description": "A sea food starter, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chilli Garlic Prawns",
+   "category": "Sea Food Starters",
+   "price": 695,
+   "veg": false,
+   "description": "A sea food starter, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fish Finger",
+   "category": "Sea Food Starters",
+   "price": 665,
+   "veg": false,
+   "description": "A sea food starter, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fish Manchurian",
+   "category": "Sea Food Starters",
+   "price": 665,
+   "veg": false,
+   "description": "A sea food starter, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Ginger Prawn",
+   "category": "Sea Food Starters",
+   "price": 695,
+   "veg": false,
+   "description": "A sea food starter, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Lemon Fish",
+   "category": "Sea Food Starters",
+   "price": 665,
+   "veg": false,
+   "description": "A sea food starter, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Schezwan Fish",
+   "category": "Sea Food Starters",
+   "price": 665,
+   "veg": false,
+   "description": "A sea food starter, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Afghani Bbq",
+   "category": "BBQ & Grill",
+   "price": 570,
+   "veg": false,
+   "description": "From our barbecue and grill.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Al-Faham",
+   "category": "BBQ & Grill",
+   "price": 570,
+   "veg": false,
+   "description": "From our barbecue and grill.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Bbq Chicken",
+   "category": "BBQ & Grill",
+   "price": 570,
+   "veg": false,
+   "description": "From our barbecue and grill.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Bbq Fish Mixed Jumbo Platters",
+   "category": "BBQ & Grill",
+   "price": 2500,
+   "veg": false,
+   "description": "From our barbecue and grill.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Green Pepper Bbq",
+   "category": "BBQ & Grill",
+   "price": 570,
+   "veg": false,
+   "description": "From our barbecue and grill.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grill Chicken Full",
+   "category": "BBQ & Grill",
+   "price": 960,
+   "veg": false,
+   "description": "From our barbecue and grill.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grill Chicken Half",
+   "category": "BBQ & Grill",
+   "price": 480,
+   "veg": false,
+   "description": "From our barbecue and grill.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Pepper Bbq",
+   "category": "BBQ & Grill",
+   "price": 570,
+   "veg": false,
+   "description": "From our barbecue and grill.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Malai Kofta",
+   "category": "Veg Gravy",
+   "price": 510,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Methi Chaman",
+   "category": "Veg Gravy",
+   "price": 475,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Lababdar",
+   "category": "Veg Gravy",
+   "price": 510,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Diwani Handi",
+   "category": "Veg Gravy",
+   "price": 445,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Kofta",
+   "category": "Veg Gravy",
+   "price": 475,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Aloo Gobi Masala",
+   "category": "Veg Gravy",
+   "price": 360,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Aloo Mutter",
+   "category": "Veg Gravy",
+   "price": 365,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Aloo Palak",
+   "category": "Veg Gravy",
+   "price": 350,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dal Fry",
+   "category": "Veg Gravy",
+   "price": 300,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dal Makhani",
+   "category": "Veg Gravy",
+   "price": 395,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dal Palak",
+   "category": "Veg Gravy",
+   "price": 350,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dal Tadka",
+   "category": "Veg Gravy",
+   "price": 350,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kadai Mushroom",
+   "category": "Veg Gravy",
+   "price": 460,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kadai Paneer",
+   "category": "Veg Gravy",
+   "price": 395,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kadai Veg",
+   "category": "Veg Gravy",
+   "price": 395,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kaju Masala",
+   "category": "Veg Gravy",
+   "price": 510,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kaju Paneer Masala",
+   "category": "Veg Gravy",
+   "price": 555,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mix Veg Curry",
+   "category": "Veg Gravy",
+   "price": 395,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mixed Veg Kadai",
+   "category": "Veg Gravy",
+   "price": 315,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mushroom Butter Masala",
+   "category": "Veg Gravy",
+   "price": 415,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mushroom Masala",
+   "category": "Veg Gravy",
+   "price": 475,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutter Paneer",
+   "category": "Veg Gravy",
+   "price": 460,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Palak Paneer",
+   "category": "Veg Gravy",
+   "price": 475,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Butter Masala",
+   "category": "Veg Gravy",
+   "price": 460,
+   "veg": true,
+   "description": "Soft paneer cubes in a rich, creamy tomato gravy infused with traditional Indian spices.",
+   "featured": true,
+   "ownPhoto": "paneer-butter-masala"
+  },
+  {
+   "name": "Paneer Tikka Masala",
+   "category": "Veg Gravy",
+   "price": 445,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Shahi Paneer",
+   "category": "Veg Gravy",
+   "price": 395,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Jaipuri",
+   "category": "Veg Gravy",
+   "price": 395,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Kolhapuri",
+   "category": "Veg Gravy",
+   "price": 395,
+   "veg": true,
+   "description": "A vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Butter Chicken",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": true,
+   "ownPhoto": "main-course"
+  },
+  {
+   "name": "Achari Chicken",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 460,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Afghani Chicken Masala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 445,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Butter Chicken Masala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 510,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chettinad Chicken Masala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Chatpata",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Curry",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 460,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Kolhapuri",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Masala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 375,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Roast",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Roast Masala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Tikka Masala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 510,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kadai Chicken",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Murgh Malai",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Murgh Masala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 445,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Roast",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 630,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Rogan Josh",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 630,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Pepper Chicken Masala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Hyderabadi",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Murgh Lababdar",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 510,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Methi Chicken",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 475,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Punjabi Chicken",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 510,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Achari Mutton",
+   "category": "Mutton Gravy",
+   "price": 650,
+   "veg": false,
+   "description": "A mutton gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kadai Mutton",
+   "category": "Mutton Gravy",
+   "price": 665,
+   "veg": false,
+   "description": "A mutton gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Methi Mutton",
+   "category": "Mutton Gravy",
+   "price": 665,
+   "veg": false,
+   "description": "A mutton gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Chukka",
+   "category": "Mutton Gravy",
+   "price": 715,
+   "veg": false,
+   "description": "A mutton gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Ghee Roast",
+   "category": "Mutton Gravy",
+   "price": 715,
+   "veg": false,
+   "description": "A mutton gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Kurma",
+   "category": "Mutton Gravy",
+   "price": 665,
+   "veg": false,
+   "description": "A mutton gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Masala",
+   "category": "Mutton Gravy",
+   "price": 635,
+   "veg": false,
+   "description": "A mutton gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Pepper Masala",
+   "category": "Mutton Gravy",
+   "price": 650,
+   "veg": false,
+   "description": "A mutton gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Achari Fish",
+   "category": "Sea Food Gravy",
+   "price": 620,
+   "veg": false,
+   "description": "A sea food gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fish Curry",
+   "category": "Sea Food Gravy",
+   "price": 570,
+   "veg": false,
+   "description": "A sea food gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fish Kolhapuri",
+   "category": "Sea Food Gravy",
+   "price": 620,
+   "veg": false,
+   "description": "A sea food gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fish Masala",
+   "category": "Sea Food Gravy",
+   "price": 620,
+   "veg": false,
+   "description": "A sea food gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kadai Fish",
+   "category": "Sea Food Gravy",
+   "price": 600,
+   "veg": false,
+   "description": "A sea food gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Prawn Curry",
+   "category": "Sea Food Gravy",
+   "price": 620,
+   "veg": false,
+   "description": "A sea food gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Prawn Masala",
+   "category": "Sea Food Gravy",
+   "price": 630,
+   "veg": false,
+   "description": "A sea food gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Punjabi Prawn Masala",
+   "category": "Sea Food Gravy",
+   "price": 630,
+   "veg": false,
+   "description": "A sea food gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Patiala",
+   "category": "Chicken & Non Veg Gravy",
+   "price": 540,
+   "veg": false,
+   "description": "A non-vegetarian gravy, good with breads or rice.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Butter Masala Dosa",
+   "category": "South Indian",
+   "price": 225,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Combo Break Fast",
+   "category": "South Indian",
+   "price": 190,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Combo Special",
+   "category": "South Indian",
+   "price": 570,
+   "veg": false,
+   "description": "Parotta (2), Grilled Chicken (Half), 7UP",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dosa",
+   "category": "South Indian",
+   "price": 130,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fried Idli",
+   "category": "South Indian",
+   "price": 190,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Ghee Pongal",
+   "category": "South Indian",
+   "price": 130,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Ghee Roast",
+   "category": "South Indian",
+   "price": 190,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Idli",
+   "category": "South Indian",
+   "price": 30,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Masala Dosa",
+   "category": "South Indian",
+   "price": 160,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": true,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mini Idli (Ghee Idli)",
+   "category": "South Indian",
+   "price": 145,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Podi Idli",
+   "category": "South Indian",
+   "price": 125,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Puri Masala",
+   "category": "South Indian",
+   "price": 130,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Vada",
+   "category": "South Indian",
+   "price": 30,
+   "veg": true,
+   "description": "A South Indian favourite.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Curd Rice",
+   "category": "Fried Rice",
+   "price": 255,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Ghee Rice",
+   "category": "Fried Rice",
+   "price": 350,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Jeera Rice",
+   "category": "Fried Rice",
+   "price": 300,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kaju Fried Rice",
+   "category": "Fried Rice",
+   "price": 395,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mushroom Fried Rice",
+   "category": "Fried Rice",
+   "price": 380,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Fried Rice",
+   "category": "Fried Rice",
+   "price": 380,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Butter Garlic Fried Rice",
+   "category": "Fried Rice",
+   "price": 380,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Fried Rice",
+   "category": "Fried Rice",
+   "price": 315,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Schezwan Fried Rice",
+   "category": "Fried Rice",
+   "price": 350,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Singapore Fried Rice",
+   "category": "Fried Rice",
+   "price": 380,
+   "veg": true,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Fried Rice",
+   "category": "Fried Rice",
+   "price": 380,
+   "veg": false,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Schezwan Fried Rice",
+   "category": "Fried Rice",
+   "price": 400,
+   "veg": false,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Egg Fried Rice",
+   "category": "Fried Rice",
+   "price": 350,
+   "veg": false,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kaju Chicken Fried Rice",
+   "category": "Fried Rice",
+   "price": 475,
+   "veg": false,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mix Non Veg Fried Rice",
+   "category": "Fried Rice",
+   "price": 475,
+   "veg": false,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Shanghai Chicken Fried Rice",
+   "category": "Fried Rice",
+   "price": 415,
+   "veg": false,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Singapore Chicken Fried Rice",
+   "category": "Fried Rice",
+   "price": 415,
+   "veg": false,
+   "description": "Fried rice, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Aloo Paratha",
+   "category": "Breads",
+   "price": 95,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Butter Kulcha",
+   "category": "Breads",
+   "price": 95,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Butter Naan",
+   "category": "Breads",
+   "price": 110,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Butter Roti",
+   "category": "Breads",
+   "price": 80,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chapathi",
+   "category": "Breads",
+   "price": 50,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Cheese Naan",
+   "category": "Breads",
+   "price": 130,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Garlic Naan",
+   "category": "Breads",
+   "price": 110,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kashmiri Naan",
+   "category": "Breads",
+   "price": 145,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Lacha Paratha",
+   "category": "Breads",
+   "price": 95,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Masala Kulcha",
+   "category": "Breads",
+   "price": 95,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Methi Paratha",
+   "category": "Breads",
+   "price": 110,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Murtabak Paratha Chicken",
+   "category": "Breads",
+   "price": 395,
+   "veg": false,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Murtabak Paratha Mix",
+   "category": "Breads",
+   "price": 555,
+   "veg": false,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Murtabak Paratha Mutton",
+   "category": "Breads",
+   "price": 475,
+   "veg": false,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Murtabak Paratha Veg",
+   "category": "Breads",
+   "price": 285,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Onion Kulcha",
+   "category": "Breads",
+   "price": 110,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Kulcha",
+   "category": "Breads",
+   "price": 125,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Paratha",
+   "category": "Breads",
+   "price": 125,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Parotta",
+   "category": "Breads",
+   "price": 50,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Phulka",
+   "category": "Breads",
+   "price": 40,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Plain Naan",
+   "category": "Breads",
+   "price": 95,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Pudina Kulcha",
+   "category": "Breads",
+   "price": 95,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tandoori Roti",
+   "category": "Breads",
+   "price": 65,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Wheat Paratha",
+   "category": "Breads",
+   "price": 80,
+   "veg": true,
+   "description": "Bread made to go with our gravies.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kaju Biryani",
+   "category": "Biryani & Pulao",
+   "price": 475,
+   "veg": true,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kashmiri Pulao",
+   "category": "Biryani & Pulao",
+   "price": 475,
+   "veg": true,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Biryani",
+   "category": "Biryani & Pulao",
+   "price": 475,
+   "veg": true,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Briyani",
+   "category": "Biryani & Pulao",
+   "price": 285,
+   "veg": true,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Pulao",
+   "category": "Biryani & Pulao",
+   "price": 315,
+   "veg": true,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken 65 Briyani",
+   "category": "Biryani & Pulao",
+   "price": 410,
+   "veg": false,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Dum Briyani",
+   "category": "Biryani & Pulao",
+   "price": 360,
+   "veg": false,
+   "description": "Aromatic rice, made to share.",
+   "featured": true,
+   "ownPhoto": "briyani-dum"
+  },
+  {
+   "name": "Egg Briyani",
+   "category": "Biryani & Pulao",
+   "price": 240,
+   "veg": false,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fish Briyani",
+   "category": "Biryani & Pulao",
+   "price": 460,
+   "veg": false,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Dum Briyani",
+   "category": "Biryani & Pulao",
+   "price": 520,
+   "veg": false,
+   "description": "Fragrant basmati rice layered with flavourful mutton and aromatic spices, slow-cooked dum style.",
+   "featured": true,
+   "ownPhoto": "mutton-briyani"
+  },
+  {
+   "name": "Prawn Briyani",
+   "category": "Biryani & Pulao",
+   "price": 460,
+   "veg": false,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Special Combo Briyani",
+   "category": "Biryani & Pulao",
+   "price": 630,
+   "veg": false,
+   "description": "Aromatic rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Al-Faham Mandhi",
+   "category": "Mandhi",
+   "price": 420,
+   "veg": false,
+   "description": "Aromatic mandhi rice, made to share.",
+   "featured": true,
+   "ownPhoto": "al-faham-mandhi"
+  },
+  {
+   "name": "Chicken Mandhi",
+   "category": "Mandhi",
+   "price": 375,
+   "veg": false,
+   "description": "Aromatic mandhi rice, made to share.",
+   "featured": true,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mutton Mandhi",
+   "category": "Mandhi",
+   "price": 950,
+   "veg": false,
+   "description": "Aromatic mandhi rice, made to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Noodles",
+   "category": "Noodles",
+   "price": 380,
+   "veg": false,
+   "description": "Noodles, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Schezwan Noodles",
+   "category": "Noodles",
+   "price": 410,
+   "veg": false,
+   "description": "Noodles, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chilli Garlic Chicken Noodles",
+   "category": "Noodles",
+   "price": 430,
+   "veg": false,
+   "description": "Noodles, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Egg Soft Noodles",
+   "category": "Noodles",
+   "price": 350,
+   "veg": false,
+   "description": "Noodles, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Hakka Noodles Nonveg",
+   "category": "Noodles",
+   "price": 410,
+   "veg": false,
+   "description": "Noodles, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Hakka Noodles Veg",
+   "category": "Noodles",
+   "price": 365,
+   "veg": true,
+   "description": "Noodles, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Singapore Chicken Noodles",
+   "category": "Noodles",
+   "price": 410,
+   "veg": false,
+   "description": "Noodles, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Veg Soft Noodles",
+   "category": "Noodles",
+   "price": 310,
+   "veg": true,
+   "description": "Noodles, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mix Veg Pasta",
+   "category": "Pasta",
+   "price": 635,
+   "veg": true,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mushroom Pasta",
+   "category": "Pasta",
+   "price": 600,
+   "veg": true,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Pasta",
+   "category": "Pasta",
+   "price": 635,
+   "veg": true,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Pasta Red Sauce",
+   "category": "Pasta",
+   "price": 715,
+   "veg": true,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Paneer Pasta White Sauce",
+   "category": "Pasta",
+   "price": 715,
+   "veg": true,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Spinach Pasta",
+   "category": "Pasta",
+   "price": 555,
+   "veg": true,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Bbq Pasta",
+   "category": "Pasta",
+   "price": 635,
+   "veg": false,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Carbonara Pasta Chicken",
+   "category": "Pasta",
+   "price": 715,
+   "veg": false,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Carbonara Pasta Mutton",
+   "category": "Pasta",
+   "price": 795,
+   "veg": false,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chicken Pasta",
+   "category": "Pasta",
+   "price": 635,
+   "veg": false,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mix Sauce Pasta",
+   "category": "Pasta",
+   "price": 715,
+   "veg": false,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Penne Arrabbiata",
+   "category": "Pasta",
+   "price": 600,
+   "veg": false,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Spaghetti Bolognese",
+   "category": "Pasta",
+   "price": 600,
+   "veg": false,
+   "description": "Pasta, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Chicken Cheese Sandwich",
+   "category": "Sandwiches",
+   "price": 320,
+   "veg": false,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Chicken Combo Sandwich / Lemon Juice & Veg Salad",
+   "category": "Sandwiches",
+   "price": 445,
+   "veg": false,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Chicken Sandwich",
+   "category": "Sandwiches",
+   "price": 285,
+   "veg": false,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Coleslaw Sandwich",
+   "category": "Sandwiches",
+   "price": 255,
+   "veg": true,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Double Egg Cheese Sandwich",
+   "category": "Sandwiches",
+   "price": 320,
+   "veg": false,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Double Egg Sandwich",
+   "category": "Sandwiches",
+   "price": 285,
+   "veg": false,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Egg Cheese Sandwich",
+   "category": "Sandwiches",
+   "price": 285,
+   "veg": false,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Egg Sandwich",
+   "category": "Sandwiches",
+   "price": 255,
+   "veg": false,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Veg Cheese Sandwich",
+   "category": "Sandwiches",
+   "price": 270,
+   "veg": true,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Grilled Veg Sandwich",
+   "category": "Sandwiches",
+   "price": 240,
+   "veg": true,
+   "description": "A grilled sandwich, made to order.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Bhel Puri",
+   "category": "Chaat",
+   "price": 160,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dahi Kachori",
+   "category": "Chaat",
+   "price": 190,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dahi Papadi Chaat",
+   "category": "Chaat",
+   "price": 190,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dahi Puri",
+   "category": "Chaat",
+   "price": 160,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Masala Puri",
+   "category": "Chaat",
+   "price": 190,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Pani Puri",
+   "category": "Chaat",
+   "price": 160,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Papadi Chaat",
+   "category": "Chaat",
+   "price": 160,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Samosa Chaat",
+   "category": "Chaat",
+   "price": 160,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Sev Puri",
+   "category": "Chaat",
+   "price": 160,
+   "veg": true,
+   "description": "A chaat favourite to share.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Bhadusa",
+   "category": "Sweets",
+   "price": 50,
+   "veg": true,
+   "description": "A sweet finish to your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chandra Kala",
+   "category": "Sweets",
+   "price": 50,
+   "veg": true,
+   "description": "A sweet finish to your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Gulab Jamun",
+   "category": "Sweets",
+   "price": 65,
+   "veg": true,
+   "description": "A sweet finish to your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mottisur Laddu",
+   "category": "Sweets",
+   "price": 50,
+   "veg": true,
+   "description": "A sweet finish to your meal.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Black Current Ice Cream",
+   "category": "Ice Cream",
+   "price": 205,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chocolate Ice Cream",
+   "category": "Ice Cream",
+   "price": 160,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Jack Fruit Ice Cream",
+   "category": "Ice Cream",
+   "price": 270,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mango Ice Cream",
+   "category": "Ice Cream",
+   "price": 205,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Pista Ice Cream",
+   "category": "Ice Cream",
+   "price": 205,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Spanish Ice Cream",
+   "category": "Ice Cream",
+   "price": 270,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Strawberry Ice Cream",
+   "category": "Ice Cream",
+   "price": 205,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tender Coconut Ice Cream",
+   "category": "Ice Cream",
+   "price": 285,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Vanilla Ice Cream",
+   "category": "Ice Cream",
+   "price": 160,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Cold Coffee",
+   "category": "Cold Coffee & Fruit Salad",
+   "price": 285,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Custard Fruit Salad",
+   "category": "Cold Coffee & Fruit Salad",
+   "price": 395,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fresh Cream Cold Coffee",
+   "category": "Cold Coffee & Fruit Salad",
+   "price": 285,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fresh Creamy Fruit Salad",
+   "category": "Cold Coffee & Fruit Salad",
+   "price": 395,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fruit Salad",
+   "category": "Cold Coffee & Fruit Salad",
+   "price": 320,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fruit Salad With Ice Cream",
+   "category": "Cold Coffee & Fruit Salad",
+   "price": 395,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Jelly Fruit Salad",
+   "category": "Cold Coffee & Fruit Salad",
+   "price": 350,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Jelly Fruit Salad With Ice Cream",
+   "category": "Cold Coffee & Fruit Salad",
+   "price": 445,
+   "veg": true,
+   "description": "Served chilled.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Fruit Falooda",
+   "category": "Falooda & Jigar Thanda",
+   "price": 395,
+   "veg": true,
+   "description": "A chilled dessert drink.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Normal Falooda",
+   "category": "Falooda & Jigar Thanda",
+   "price": 395,
+   "veg": true,
+   "description": "A chilled dessert drink.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Nuts Falooda",
+   "category": "Falooda & Jigar Thanda",
+   "price": 395,
+   "veg": true,
+   "description": "A chilled dessert drink.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Oreo Falooda",
+   "category": "Falooda & Jigar Thanda",
+   "price": 395,
+   "veg": true,
+   "description": "A chilled dessert drink.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Royal Falooda",
+   "category": "Falooda & Jigar Thanda",
+   "price": 395,
+   "veg": true,
+   "description": "A chilled dessert drink.",
+   "featured": true,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chocolate Jigar Thanda",
+   "category": "Falooda & Jigar Thanda",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled dessert drink.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Pista Jigar Thanda",
+   "category": "Falooda & Jigar Thanda",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled dessert drink.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Strawberry Jigar Thanda",
+   "category": "Falooda & Jigar Thanda",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled dessert drink.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Apple Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Badam Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Banana Milk Shake",
+   "category": "Milkshakes",
+   "price": 300,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Black Current Milk Shake",
+   "category": "Milkshakes",
+   "price": 300,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Blueberry Milk Shake",
+   "category": "Milkshakes",
+   "price": 300,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Brownie Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chickoo Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chocolate Milk Shake",
+   "category": "Milkshakes",
+   "price": 270,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Chocolate Sharjah Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Dates Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Jack Fruit Milk Shake",
+   "category": "Milkshakes",
+   "price": 300,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mango Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mango Sharjah Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Oreo Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Papaya Milk Shake",
+   "category": "Milkshakes",
+   "price": 300,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Pista Milk Shake",
+   "category": "Milkshakes",
+   "price": 300,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Strawberry Milk Shake",
+   "category": "Milkshakes",
+   "price": 300,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tender Coconut Milk Shake",
+   "category": "Milkshakes",
+   "price": 320,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Vanilla Milk Shake",
+   "category": "Milkshakes",
+   "price": 270,
+   "veg": true,
+   "description": "A chilled milkshake.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Banana Lassi",
+   "category": "Lassi",
+   "price": 255,
+   "veg": true,
+   "description": "A chilled lassi.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Mango Lassi",
+   "category": "Lassi",
+   "price": 255,
+   "veg": true,
+   "description": "A chilled lassi.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Strawberry Lassi",
+   "category": "Lassi",
+   "price": 255,
+   "veg": true,
+   "description": "A chilled lassi.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Sweet Lassi",
+   "category": "Lassi",
+   "price": 190,
+   "veg": true,
+   "description": "A chilled lassi.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Blue Lagoon",
+   "category": "Mojitos & Mocktails",
+   "price": 290,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Blue Mojito",
+   "category": "Mojitos & Mocktails",
+   "price": 255,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Green Apple Mojito",
+   "category": "Mojitos & Mocktails",
+   "price": 255,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Lemon Mint Mojito",
+   "category": "Mojitos & Mocktails",
+   "price": 240,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Pine Apple Mojito",
+   "category": "Mojitos & Mocktails",
+   "price": 255,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Strawberry Mojito",
+   "category": "Mojitos & Mocktails",
+   "price": 255,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Virgin Blue Mojito",
+   "category": "Mojitos & Mocktails",
+   "price": 255,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Water Melon Mojito",
+   "category": "Mojitos & Mocktails",
+   "price": 255,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Strawberry Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 255,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tangy Jamun Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 240,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tangy Mango Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 240,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Tangy Pine Apple Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 240,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Coke Ice Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 270,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Kiwi Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 270,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Rainbow Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 285,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Rose Gulkand Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 270,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  },
+  {
+   "name": "Sunset Mocktail",
+   "category": "Mojitos & Mocktails",
+   "price": 270,
+   "veg": true,
+   "description": "A refreshing chilled drink, without alcohol.",
+   "featured": false,
+   "ownPhoto": null
+  }
+ ]
+}

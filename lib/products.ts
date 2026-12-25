@@ -1,17 +1,17 @@
 import { type IndustryKey, verticalList } from "@/lib/verticals"
 
-/** Every TanyApps product. Brand files live in /public/brand as `<key>-icon.svg` and `<key>-wordmark.svg`. */
+/** Every Tanyverse product. Brand files live in /public/brand as `<key>-icon.svg` and `<key>-wordmark.svg`. */
 export const PRODUCTS = [
   { key: "tanymotos", name: "TanyMotos", blurb: "Used car and bike dealers. List vehicles and take test drive bookings.", industry: "motors" },
   { key: "tanyeats", name: "TanyEats", blurb: "Restaurants, cafes and cloud kitchens. Share your menu and take orders.", industry: "restaurants" },
   { key: "tanycabs", name: "TanyCabs", blurb: "Taxi and cab operators. Take ride bookings and manage drivers.", industry: "cabs" },
   { key: "tanyecom", name: "TanyEcom", blurb: "Online stores. Sell products with a catalogue and checkout." },
-  { key: "tanyexpert", name: "TanyExpert", blurb: "Consultants and professionals. Share your profile and take appointments." },
+  { key: "tanyexpert", name: "TanyExpert", blurb: "Pet groomers, makeup artists, plumbers, influencers and more. Share your services and take bookings.", industry: "experts" },
   { key: "tanygaming", name: "TanyGaming", blurb: "Gaming cafes and game stores. Manage slots, tournaments and sales." },
   { key: "tanygarage", name: "TanyGarage", blurb: "Garages and service centres. Book services and track repairs." },
   { key: "tanymeat", name: "TanyMeat", blurb: "Meat and fish shops. Share your daily stock and take orders." },
   { key: "tanymeds", name: "TanyMeds", blurb: "Pharmacies and medical stores. Take prescriptions and orders." },
-  { key: "tanyretail", name: "TanyRetail", blurb: "Local shops and supermarkets. Showcase your range and take orders." },
+  { key: "tanyretail", name: "TanyRetail", blurb: "Shops, supermarkets, textile and hardware stores. Share your range and take orders.", industry: "retail" },
   { key: "tanysalon", name: "TanySalon", blurb: "Salons and spas. Share services and take appointments." },
   { key: "tanysport", name: "TanySport", blurb: "Turfs, courts and sports clubs. Manage slot bookings and memberships." },
 ] as const satisfies readonly {
@@ -32,7 +32,7 @@ export const PRODUCT_STORY: Record<ProductKey, readonly string[]> = {
   tanyeats: ["Set up your restaurant online in 3 minutes", "Share your menu with a link and a QR code", "Take orders directly from your guests", "Keep every rupee, zero aggregator commission"],
   tanycabs: ["Put your cab service online in minutes", "Share fares, vehicles and service areas", "Take ride bookings around the clock", "Assign drivers and track every trip"],
   tanyecom: ["Open your online store in minutes", "Add products with photos, prices and variants", "Take orders and payments at checkout", "Ship, track and grow without a marketplace cut"],
-  tanyexpert: ["Put your practice online in minutes", "Share your profile, services and experience", "Let clients book appointments themselves", "Get reminders and follow-ups handled for you"],
+  tanyexpert: ["Put your services online in minutes", "Share your services, prices and work", "Let customers book a free time themselves", "Keep every visit in your own calendar"],
   tanygaming: ["Set up your gaming cafe online in minutes", "Show your machines, games and pricing", "Let players book slots and join tournaments", "Track sales and peak hours in one place"],
   tanygarage: ["Put your garage online in minutes", "List your services with clear prices", "Take service bookings from vehicle owners", "Update customers as each repair progresses"],
   tanymeat: ["Open your meat and fish shop online", "Share today's stock, cuts and prices", "Take orders for pickup and delivery", "Update availability as the day goes on"],
@@ -48,7 +48,7 @@ export const PRODUCT_AUDIENCE: Record<ProductKey, readonly string[]> = {
   tanyeats: ["Restaurants", "Cafes", "Cloud kitchens"],
   tanycabs: ["Taxi operators", "Cab fleets", "Drivers"],
   tanyecom: ["Online stores", "D2C brands", "Home sellers"],
-  tanyexpert: ["Consultants", "Coaches", "Professionals"],
+  tanyexpert: ["Pet groomers", "Makeup artists", "Home services"],
   tanygaming: ["Gaming cafes", "Game stores", "Esports arenas"],
   tanygarage: ["Garages", "Service centres", "Car wash"],
   tanymeat: ["Meat shops", "Fish shops", "Poultry"],
@@ -67,7 +67,7 @@ export const PRODUCT_EXAMPLES: Record<ProductKey, { lead: string; focus: string 
   tanyeats: { lead: "I run a ", focus: "restaurant" },
   tanycabs: { lead: "I run a ", focus: "taxi service" },
   tanyecom: { lead: "I sell ", focus: "gifts online" },
-  tanyexpert: { lead: "I am a ", focus: "business consultant" },
+  tanyexpert: { lead: "I am a ", focus: "pet groomer" },
   tanygaming: { lead: "I own a ", focus: "gaming cafe" },
   tanygarage: { lead: "I run a ", focus: "car repair garage" },
   tanymeat: { lead: "I sell ", focus: "fresh chicken and fish" },

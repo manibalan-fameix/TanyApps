@@ -3,11 +3,18 @@ import { sql } from "drizzle-orm"
 import { unscopedDb } from "../db/client"
 import { safeErrorMessage } from "./safe-error"
 import { cronRuns } from "../db/schema"
+import { checkCustomDomainsJob } from "./jobs/check-custom-domains"
+import { createMonthlyOrdersJob } from "./jobs/create-monthly-orders"
+import { dailyJob } from "./jobs/daily"
+import { erpSyncJob } from "./jobs/erp-sync"
 import { expireTripHoldsJob } from "./jobs/expire-trip-holds"
 import { expireUnpaidOrdersJob } from "./jobs/expire-unpaid-orders"
 import { retryBookingRefundsJob } from "./jobs/retry-booking-refunds"
 import { reconcileSubscriptionsJob } from "./jobs/reconcile-subscriptions"
 import { retryOrderRefundsJob } from "./jobs/retry-order-refunds"
+import { sendEmailJob } from "./jobs/send-email"
+import { sendWhatsAppJob } from "./jobs/send-whatsapp"
+import { vendorMessagesJob } from "./jobs/vendor-messages"
 
 /**
  * Scheduled jobs. A job is a function plus a name; the Cloudflare cron worker (workers/cron) calls
@@ -28,9 +35,15 @@ export const JOBS: Record<string, Job> = Object.fromEntries(
     retryBookingRefundsJob,
     retryOrderRefundsJob,
     reconcileSubscriptionsJob,
-    // Placeholders for the daily (08:00 IST) and monthly (06:00 IST, 1st) triggers, so the whole path is proven end to end.
+    createMonthlyOrdersJob,
+    sendWhatsAppJob,
+    sendEmailJob,
+    vendorMessagesJob,
+    checkCustomDomainsJob,
+    erpSyncJob,
+    dailyJob,
+    // Placeholder for the monthly (06:00 IST, 1st) trigger, so the whole path is proven end to end.
     // Document-expiry digests, corporate invoices and the like replace these in the phases that build them.
-    noop("daily"),
     noop("monthly"),
     noop("ping"),
   ].map((j) => [j.name, j]),

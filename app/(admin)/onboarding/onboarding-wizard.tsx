@@ -3,27 +3,8 @@
 import Link from "next/link"
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import { toast } from "@/lib/toast"
-import { HugeiconsIcon } from "@hugeicons/react"
-import {
-  Add01Icon,
-  AiMagicIcon,
-  GridViewIcon,
-  ArrowRight01Icon,
-  Calendar03Icon,
-  CancelCircleIcon,
-  Call02Icon,
-  Car01Icon,
-  CheckmarkCircle01Icon,
-  DashboardSpeed01Icon,
-  FavouriteIcon,
-  FilterHorizontalIcon,
-  Fuel02Icon,
-  HeartIcon,
-  ImageUpload01Icon,
-  Search01Icon,
-  SteeringIcon,
-  UserCircleIcon,
-} from "@hugeicons/core-free-icons"
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
+import { Add01Icon, AiMagicIcon, ArrowLeft01Icon, ArrowRight01Icon, Book02Icon, BrushCleaningIcon, Calendar03Icon, Call02Icon, Camera01Icon, CancelCircleIcon, Car01Icon, CheckmarkCircle01Icon, Copy01Icon, DashboardSpeed01Icon, Delete02Icon, Dumbbell01Icon, FavouriteIcon, FilterHorizontalIcon, FlowerIcon, Fuel02Icon, GridViewIcon, HammerIcon, HeartIcon, ImageUpload01Icon, InstagramIcon, Notebook01Icon, Package01Icon, PaintBrush01Icon, PawPrintIcon, PlayIcon, Plug01Icon, Search01Icon, Settings01Icon, Shirt01Icon, ShoppingBasket01Icon, SmartPhone01Icon, SteeringIcon, Store01Icon, Upload04Icon, UserCircleIcon, UserIcon, Wrench01Icon } from "@hugeicons/core-free-icons"
 
 import { Logo } from "@/components/logo"
 import { signOutAction } from "@/lib/auth/actions"
@@ -59,10 +40,19 @@ import { useEnabledIndustries } from "@/components/onboarding/enabled-industries
 import { IndustryPicker } from "@/components/onboarding/industry-picker"
 import { FindMyTany } from "@/components/onboarding/find-my-tany"
 import { PhoneVerify } from "@/components/onboarding/phone-verify"
+import { GstFill } from "@/components/onboarding/gst-fill"
+import type { GstDetails } from "@/lib/gst/gstin"
 import { RestaurantPreview } from "@/components/onboarding/restaurant-preview"
 import { CabsPreview } from "@/components/onboarding/cabs-preview"
+import { RetailPreview } from "@/components/onboarding/retail-preview"
+import { worksOnline } from "@/lib/verticals"
+import { type BusinessTypeKey, businessTypesFor, getBusinessType } from "@/lib/verticals/business-types"
 import { type IndustryKey, getIndustry } from "@/lib/industries"
-import type { FirebaseWebConfig } from "@/lib/firebase/client"
+import { GatewayLogo, PaymentGatewayFields, type GatewayForm } from "@/components/settings/payment-gateway-fields"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { RAZORPAY_CHANNEL } from "@/components/onboarding/razorpay-return"
+import { RAZORPAY_RESULTS, RazorpayConnectButton } from "@/components/settings/razorpay-connect"
+import { parseGatewayInput } from "@/lib/core/payments/gateway-profiles"
 import { PlanPicker } from "@/components/billing/plan-picker"
 import {
   PLANS,
@@ -76,13 +66,46 @@ import {
 
 import { type SlugStatus, checkSlug, createDealership } from "./actions"
 
-const STEPS = [
-  "Explore your app",
-  "Your business",
-  "Contact details",
-  "Make it yours",
-  "Choose your plan",
-] as const
+/** An icon for each kind of shop and professional on the picker cards. */
+const TYPE_ICON: Record<BusinessTypeKey, IconSvgElement> = {
+  grocery: ShoppingBasket01Icon,
+  supermarket: Store01Icon,
+  textile: Shirt01Icon,
+  hardware: HammerIcon,
+  electronics: SmartPhone01Icon,
+  stationery: Notebook01Icon,
+  general: Package01Icon,
+  pet_care: PawPrintIcon,
+  beauty: PaintBrush01Icon,
+  mehandi: FlowerIcon,
+  plumbing: Wrench01Icon,
+  electrical: Plug01Icon,
+  appliance: Settings01Icon,
+  cleaning: BrushCleaningIcon,
+  fitness: Dumbbell01Icon,
+  tutor: Book02Icon,
+  photography: Camera01Icon,
+  influencer: InstagramIcon,
+  expert: UserIcon,
+}
+
+type Stage = "explore" | "type" | "business" | "contact" | "brand" | "payments" | "plan"
+const STAGE_TITLE: Record<Stage, string> = {
+  explore: "Explore your app",
+  type: "Your kind of business",
+  business: "Your business",
+  contact: "Contact details",
+  brand: "Make it yours",
+  payments: "Connect your payments",
+  plan: "Choose your plan",
+}
+/** Where an owner without a payment gateway opens a Razorpay account. */
+const RAZORPAY_SIGNUP_URL = "https://dashboard.razorpay.com/signup"
+/** The steps for an industry. Shops and professionals say what kind they are on their own step, before the name. */
+const stagesFor = (industry: IndustryKey | null): Stage[] =>
+  businessTypesFor(industry)
+    ? ["explore", "type", "business", "contact", "brand", "payments", "plan"]
+    : ["explore", "business", "contact", "brand", "payments", "plan"]
 const CITY_SUGGESTIONS = [
   "Chennai",
   "Bengaluru",
@@ -98,7 +121,7 @@ const CITY_SUGGESTIONS = [
   "Jaipur",
 ]
 
-type Errors = Partial<Record<keyof OnboardDraft | "form" | "logo", string>>
+type Errors = Partial<Record<keyof OnboardDraft | "form" | "logo" | "gateway", string>>
 
 const initialHours = () => {
   const p = HOURS_PRESETS[0]
@@ -112,20 +135,25 @@ export function OnboardingWizard({
   firstName,
   email,
   verifiedPhone,
-  firebaseConfig,
-  testPhones,
   initialIndustry,
   phoneNotice,
+  razorpayConnect,
+  razorpayHeld,
+  gstLookup = false,
 }: {
   rootDomain: string
   firstName: string
   email: string
   verifiedPhone: string
-  firebaseConfig: FirebaseWebConfig | null
-  testPhones: string[]
   /** Set by a product-specific signup entry, such as /onboarding/cabs. */
   initialIndustry?: IndustryKey
   phoneNotice?: string
+  /** "Connect with Razorpay" is set up, so it is offered before typing keys. */
+  razorpayConnect: boolean
+  /** Razorpay was already connected on this step, before a refresh. */
+  razorpayHeld: boolean
+  /** A GST lookup key is set, so "Fill in from GST" is offered on the name step. */
+  gstLookup?: boolean
 }) {
   const [step, setStep] = useState(initialIndustry ? 1 : 0)
   const [done, setDone] = useState<string | null>(null)
@@ -135,6 +163,12 @@ export function OnboardingWizard({
   const compact = useIsCompact()
   const [industry, setIndustry] = useState<IndustryKey | null>(initialIndustry ?? null)
   const ind = getIndustry(industry ?? "motors")
+  // Shops and professionals only: which kind this is. It sets the words, sample products and starter categories.
+  const [businessType, setBusinessType] = useState<BusinessTypeKey | null>(null)
+  const businessTypes = businessTypesFor(industry)
+  const typeInfo = businessTypes && businessType ? getBusinessType(industry, businessType) : null
+  const stages = stagesFor(industry)
+  const stage: Stage = stages[step] ?? "plan"
 
   const [displayName, setDisplayName] = useState("")
   const [slug, setSlug] = useState("")
@@ -144,6 +178,8 @@ export function OnboardingWizard({
     status: SlugStatus
   } | null>(null)
   const [city, setCity] = useState("")
+  // What the GST register said, when the owner pasted a GST number. Saved with the business.
+  const [gst, setGst] = useState<GstDetails | null>(null)
   const [phone, setPhone] = useState(verifiedPhone)
   const [verified, setVerified] = useState(verifiedPhone)
   // Hours are not asked here; the default applies until the dealer edits them in Settings.
@@ -158,6 +194,23 @@ export function OnboardingWizard({
   const offered = getIndustry(industry ?? "motors").offeredPlans
   const plan = (offered.includes(chosenPlan) ? chosenPlan : offered[0]) as SignupPlanKey
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly")
+  // The business does not exist yet, so the gateway is held here and saved with it on the last step.
+  const [gateway, setGateway] = useState<GatewayForm>({ provider: "razorpay", credentials: {} })
+  const [gatewaySkipped, setGatewaySkipped] = useState(false)
+  // "Connect with Razorpay" instead of typed keys. It opens in its own tab, which reports back here when it is done.
+  const [useConnect, setUseConnect] = useState(razorpayConnect)
+  const [razorpayState, setRazorpayState] = useState<"idle" | "waiting" | "connected">(razorpayHeld ? "connected" : "idle")
+  useEffect(() => {
+    const channel = new BroadcastChannel(RAZORPAY_CHANNEL)
+    channel.onmessage = (event: MessageEvent<string>) => {
+      const connected = event.data === "connected"
+      setRazorpayState(connected ? "connected" : "idle")
+      setErrors((e) => ({ ...e, gateway: connected ? undefined : (RAZORPAY_RESULTS[event.data] ?? RAZORPAY_RESULTS.failed).text }))
+      if (connected) setGatewaySkipped(false)
+    }
+    return () => channel.close()
+  }, [])
+  const [gatewayResult, setGatewayResult] = useState<"connected" | "failed" | "skipped">("skipped")
   const [billingNote, setBillingNote] = useState<
     "authorised" | "later" | "free"
   >(isFreePlan(plan) ? "free" : "later")
@@ -202,6 +255,7 @@ export function OnboardingWizard({
 
   const draft: OnboardDraft = {
     industry: industry ?? "motors",
+    businessType: businessTypes?.some((t) => t.key === businessType) ? (businessType ?? undefined) : undefined,
     displayName,
     slug,
     city,
@@ -212,6 +266,17 @@ export function OnboardingWizard({
     radius,
     plan,
     billingCycle,
+    ...(gst ? { gstin: gst.gstin } : {}),
+  }
+
+  /** Fills the name, web address and city from the GST register. A web address the owner typed is kept. */
+  const fillFromGst = (details: GstDetails | null) => {
+    setGst(details)
+    if (!details) return
+    setDisplayName(details.shopName.slice(0, 80))
+    if (!slugEdited) setSlug(slugify(details.shopName).replace(/-/g, "").slice(0, 40))
+    if (details.city) setCity(details.city)
+    setErrors((e) => ({ ...e, displayName: undefined, slug: undefined }))
   }
 
   function validate(fields: (keyof OnboardDraft)[]): boolean {
@@ -256,16 +321,34 @@ export function OnboardingWizard({
       return
     }
     const ok =
-      step === 0
+      stage === "explore"
         ? true
-        : step === 1
-          ? validate(["displayName", "slug"])
-          : step === 2
-            ? validate(["city", "phone"])
-            : step === 3
-              ? validate(["primary", "accent", "radius"])
-              : validate(["plan", "billingCycle"])
+        : stage === "type"
+          ? validate(["businessType"])
+          : stage === "business"
+            ? validate(["displayName", "slug"])
+            : stage === "contact"
+              ? validate(["city", "phone"])
+              : stage === "brand"
+                ? validate(["primary", "accent", "radius"])
+                : stage === "payments"
+                  ? validateGateway()
+                  : validate(["plan", "billingCycle"])
     if (ok) setStep((s) => s + 1)
+  }
+
+  function validateGateway(): boolean {
+    if (useConnect) {
+      setGatewaySkipped(false)
+      setErrors(razorpayState === "connected" ? {} : { gateway: "Connect Razorpay first, or skip for now." })
+      return razorpayState === "connected"
+    }
+    const result = parseGatewayInput(gateway)
+    setGatewaySkipped(false)
+    setErrors(result.ok ? {} : { gateway: result.error })
+    // The fields scroll, so the message beneath them may be out of sight.
+    if (!result.ok) toast.error(result.error)
+    return result.ok
   }
 
   async function pickLogo(file: File | undefined) {
@@ -301,8 +384,9 @@ export function OnboardingWizard({
   function submit() {
     if (!validate(["plan", "billingCycle"])) return
     startTransition(async () => {
-      const result = await createDealership(draft, logo)
+      const result = await createDealership(draft, logo, gatewaySkipped || useConnect ? null : gateway, useConnect && !gatewaySkipped && razorpayState === "connected")
       if (result.ok) {
+        setGatewayResult(result.gateway)
         if (isFreePlan(plan)) setBillingNote("free")
         else if (result.checkout) {
           const authorised = await authorisePayment(result.checkout, {
@@ -316,13 +400,16 @@ export function OnboardingWizard({
       }
       if (result.fieldErrors) {
         setErrors(result.fieldErrors as Errors)
-        setStep(
-          result.fieldErrors.slug || result.fieldErrors.displayName
-            ? 0
+        const target: Stage = result.fieldErrors.businessType
+          ? "type"
+          : result.fieldErrors.slug || result.fieldErrors.displayName
+            ? "business"
             : result.fieldErrors.logo
-              ? 2
-              : 1
-        )
+              ? "brand"
+              : result.fieldErrors.gateway
+                ? "payments"
+                : "contact"
+        setStep(Math.max(stages.indexOf(target), 0))
       } else {
         setErrors({ form: result.error })
       }
@@ -334,7 +421,10 @@ export function OnboardingWizard({
       <Success
         url={done}
         billingNote={billingNote}
+        gatewayResult={gatewayResult}
+        connectRazorpay={useConnect && gatewayResult === "skipped"}
         industry={industry ?? "motors"}
+        businessType={businessType}
         name={displayName}
         city={city}
         primary={primary}
@@ -349,11 +439,11 @@ export function OnboardingWizard({
         className="flex gap-2"
         role="progressbar"
         aria-valuemin={0}
-        aria-valuemax={STEPS.length}
+        aria-valuemax={stages.length}
         aria-valuenow={step + 1}
-        aria-label={`Step ${step + 1} of ${STEPS.length}`}
+        aria-label={`Step ${step + 1} of ${stages.length}`}
       >
-        {STEPS.map((name, i) => (
+        {stages.map((name, i) => (
           <span
             key={name}
             className={cn(
@@ -367,7 +457,7 @@ export function OnboardingWizard({
       </div>
       <div className="relative flex items-center justify-between">
         <p className="absolute left-1/2 hidden -translate-x-1/2 text-sm text-muted-foreground sm:block">
-          Step {step + 1} of {STEPS.length}
+          Step {step + 1} of {stages.length}
         </p>
         {step > 0 ? (
           <Button
@@ -379,7 +469,7 @@ export function OnboardingWizard({
               setErrors({})
               setStep((s) => s - 1)
             }}
-          >
+          ><HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />
             Back
           </Button>
         ) : (
@@ -393,16 +483,32 @@ export function OnboardingWizard({
             Have an account? Log in
           </Button>
         )}
-        {step < STEPS.length - 1 ? (
+        {stage === "payments" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className="ml-auto"
+            onClick={() => {
+              setGatewaySkipped(true)
+              setGateway({ provider: "razorpay", credentials: {} })
+              setErrors({})
+              setStep((s) => s + 1)
+            }}
+          >
+            Skip for now
+          </Button>
+        ) : null}
+        {step < stages.length - 1 ? (
           <Button
             type="button"
             size="lg"
-            className="ml-auto h-14 px-8"
-            disabled={step === 0 && (!industry || comingSoon)}
+            className={cn("h-14 px-8", stage !== "payments" && "ml-auto")}
+            disabled={(step === 0 && (!industry || comingSoon)) || (stage === "payments" && useConnect && razorpayState !== "connected")}
             onClick={next}
           >
             Continue
-          </Button>
+          <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} data-icon="inline-end" /></Button>
         ) : (
           <Button
             type="button"
@@ -410,7 +516,7 @@ export function OnboardingWizard({
             className="ml-auto h-14 px-8"
             disabled={pending}
             onClick={submit}
-          >
+          ><HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />
             {pending
               ? `Creating your ${ind.pageNoun}...`
               : isFreePlan(plan)
@@ -446,6 +552,7 @@ export function OnboardingWizard({
       {pending ? <CreatingShowroom /> : null}
       <OnboardShell
         wide={step === 0}
+        roomy={stage === "type"}
         flush={step === 0 && exploreStory !== null}
         showAside={step > 0 || exploreStory !== null}
         balanced={step === 0}
@@ -470,6 +577,7 @@ export function OnboardingWizard({
                 accent={accent}
                 radius={radius}
                 logo={logo}
+                businessType={businessType}
               />
             </div>
           )
@@ -505,10 +613,12 @@ export function OnboardingWizard({
                 ) : (
                   "What kind of business do you run?"
                 )
-              ) : step === 1 ? (
+              ) : stage === "type" ? (
+                industry === "experts" ? "What kind of work do you do?" : "What kind of shop do you run?"
+              ) : stage === "business" ? (
                 `Set up your ${ind.pageNoun}`
               ) : (
-                STEPS[step]
+                STAGE_TITLE[stage]
               )}
             </h1>
             <p
@@ -517,13 +627,19 @@ export function OnboardingWizard({
                 step === 0 && "hidden"
               )}
             >
-              {step === 1 &&
+              {stage === "type" &&
+                (industry === "experts"
+                  ? "We use this to set up your service categories and wording. You can add anything else later."
+                  : "We use this to set up your categories, units and wording. You can add anything else later.")}
+              {stage === "business" &&
                 `This is what ${ind.customerNoun} will see. You can change it any time.`}
-              {step === 2 &&
-                `${ind.customerNoun.charAt(0).toUpperCase()}${ind.customerNoun.slice(1)} call this number to reach you. Add your opening hours later in Settings.`}
-              {step === 3 &&
+              {stage === "contact" &&
+                `${ind.customerNoun.charAt(0).toUpperCase()}${ind.customerNoun.slice(1)} call this number to reach you.${worksOnline(industry, businessType) ? "" : " Add your opening hours later in Settings."}`}
+              {stage === "brand" &&
                 `Pick a colour for your ${ind.pageNoun}. The preview updates live.`}
-              {step === 4 &&
+              {stage === "payments" &&
+                "Use your own payment gateway account. You can also do this later in Settings, under Payments."}
+              {stage === "plan" &&
                 `Start free with ${freeTierPhrase(ind.key)}, no card needed. Paid plans include a ${TRIAL_DAYS}-day free trial.`}
             </p>
           </div>
@@ -534,7 +650,7 @@ export function OnboardingWizard({
               step === 0
                 ? "gap-9 max-lg:gap-8"
                 : "gap-8",
-              step === 0 ? "flex-1" : "overflow-y-auto p-1"
+              step === 0 ? "flex-1" : "thin-scroll overflow-y-auto p-1"
             )}
           >
             {step === 0 && (
@@ -594,14 +710,58 @@ export function OnboardingWizard({
               />
             )}
 
-            {step === 1 && (
+            {stage === "type" && (
               <>
+                {businessTypes ? (
+                  <div className="grid gap-2">
+                    <Label id="business-type-label" className="sr-only">{industry === "experts" ? "What kind of work do you do?" : "What kind of shop do you run?"}</Label>
+                    <div role="radiogroup" aria-labelledby="business-type-label" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {businessTypes.map((t) => (
+                        <button
+                          key={t.key}
+                          type="button"
+                          role="radio"
+                          aria-checked={businessType === t.key}
+                          onClick={() => {
+                            setBusinessType(t.key)
+                            setErrors((e) => ({ ...e, businessType: undefined }))
+                          }}
+                          className={cn(
+                            "flex flex-col items-start gap-3 rounded-xl border bg-card p-4 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                            businessType === t.key && "border-primary bg-primary/5 ring-1 ring-primary"
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground",
+                              businessType === t.key && "bg-primary text-primary-foreground"
+                            )}
+                          >
+                            <HugeiconsIcon icon={TYPE_ICON[t.key]} strokeWidth={1.75} className="size-5" />
+                          </span>
+                          <span className="flex min-w-0 flex-col gap-1">
+                            <span className="font-medium">{t.label}</span>
+                            <span className="text-xs text-muted-foreground">{t.examples}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <FieldError message={errors.businessType} />
+                  </div>
+                ) : null}
+              </>
+            )}
+
+            {stage === "business" && (
+              <>
+                {gstLookup ? <GstFill industry={industry ?? "motors"} found={gst} onFound={fillFromGst} /> : null}
                 <div className="grid gap-2">
                   <Label htmlFor="displayName">{ind.nameLabel}</Label>
                   <Input
                     id="displayName"
                     value={displayName}
-                    placeholder={ind.namePlaceholder}
+                    placeholder={typeInfo?.namePlaceholder ?? ind.namePlaceholder}
                     autoFocus
                     autoComplete="organization"
                     onChange={(e) => {
@@ -643,7 +803,7 @@ export function OnboardingWizard({
               </>
             )}
 
-            {step === 2 && (
+            {stage === "contact" && (
               <>
                 <div className="grid gap-2">
                   <Label htmlFor="city">City</Label>
@@ -665,8 +825,6 @@ export function OnboardingWizard({
                 <div className="grid gap-2">
                   <Label htmlFor="phone">{ind.phoneLabel}</Label>
                   <PhoneVerify
-                    config={firebaseConfig}
-                    testPhones={testPhones}
                     phone={phone}
                     onPhone={setPhone}
                     verified={verified}
@@ -689,7 +847,7 @@ export function OnboardingWizard({
               </>
             )}
 
-            {step === 3 && (
+            {stage === "brand" && (
               <>
                 <div className="grid gap-2">
                   <Label>Logo (optional)</Label>
@@ -715,7 +873,7 @@ export function OnboardingWizard({
                           buttonVariants({ variant: "outline", size: "sm" }),
                           "cursor-pointer"
                         )}
-                      >
+                      ><HugeiconsIcon icon={Upload04Icon} strokeWidth={2} data-icon="inline-start" />
                         {logo ? "Change logo" : "Upload logo"}
                         <input
                           type="file"
@@ -736,7 +894,7 @@ export function OnboardingWizard({
                             setLogo(null)
                             setColourFromLogo(false)
                           }}
-                        >
+                        ><HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
                           Remove
                         </Button>
                       ) : null}
@@ -818,7 +976,120 @@ export function OnboardingWizard({
               </>
             )}
 
-            {step === 4 && (
+            {stage === "payments" && useConnect && (
+              <>
+                <GatewayLogo value="razorpay" />
+                {razorpayState === "connected" ? (
+                  <Alert>
+                    <AlertTitle>Razorpay is connected</AlertTitle>
+                    <AlertDescription>
+                      Customer payments will go straight to your own Razorpay account. Press Continue.
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <>
+                    <div className="grid gap-3">
+                      {(
+                        [
+                          ["I have a Razorpay account", "Sign in to Razorpay and allow Tany. There are no keys to copy."],
+                          ["Open a new Razorpay account", "Use your mobile number or email. Razorpay must approve the account before you can take real payments."],
+                        ] as const
+                      ).map(([title, text]) => (
+                        <Button
+                          key={title}
+                          type="button"
+                          variant="outline"
+                          className="h-auto justify-between gap-3 rounded-xl p-4 text-left whitespace-normal"
+                          onClick={() => {
+                            setErrors((e) => ({ ...e, gateway: undefined }))
+                            setRazorpayState("waiting")
+                            window.open("/api/payments/razorpay/start?for=onboarding", "_blank")
+                          }}
+                        >
+                          <span className="grid gap-1">
+                            <span className="font-medium">{title}</span>
+                            <span className="text-sm font-normal text-muted-foreground">{text}</span>
+                          </span>
+                          <HugeiconsIcon icon={ArrowRight01Icon} />
+                        </Button>
+                      ))}
+                    </div>
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {razorpayState === "waiting"
+                        ? "Finish in the Razorpay tab, then come back here. If it did not open, allow pop-ups for this site and try again."
+                        : "Razorpay opens in a new tab. Your setup here is kept."}
+                    </p>
+                    {razorpayState === "waiting" ? (
+                      <p className="text-sm text-muted-foreground">
+                        New to Razorpay? If it asks you to sign in from another tab, create your account there. Then go
+                        back to the page that says &ldquo;Tany wants access&rdquo;, reload it and press Authorize.
+                      </p>
+                    ) : null}
+                  </>
+                )}
+                <FieldError message={errors.gateway} />
+                {razorpayState === "connected" ? null : (
+                  <Button type="button" variant="link" className="w-fit px-0" onClick={() => setUseConnect(false)}>
+                    Enter keys or use another gateway
+                  </Button>
+                )}
+              </>
+            )}
+
+            {stage === "payments" && !useConnect && (
+              <>
+                {razorpayConnect ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="w-fit px-0"
+                    onClick={() => {
+                      setUseConnect(true)
+                      setErrors({})
+                    }}
+                  >
+                    Use Connect with Razorpay instead
+                  </Button>
+                ) : null}
+                {/* An account opened at this address is not linked to Tany, so it is offered only without Connect. */}
+                {razorpayConnect ? null : (
+                  <div className="grid gap-3 rounded-xl border bg-muted/50 p-4">
+                    <div className="grid gap-1">
+                      <p className="text-sm font-medium">Don&apos;t have an account?</p>
+                      <p className="text-xs text-muted-foreground">
+                        Create one with Razorpay. It opens in a new tab. When it is approved, copy your keys here, or
+                        skip for now and add them later.
+                      </p>
+                    </div>
+                    <a
+                      href={RAZORPAY_SIGNUP_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+                    >
+                      Create a Razorpay account
+                      <HugeiconsIcon icon={ArrowRight01Icon} />
+                    </a>
+                  </div>
+                )}
+                <PaymentGatewayFields
+                  value={gateway}
+                  onChange={(value) => {
+                    setGateway(value)
+                    setErrors((e) => ({ ...e, gateway: undefined }))
+                  }}
+                />
+                <FieldError message={errors.gateway} />
+                <p className="text-xs text-muted-foreground">
+                  {gateway.provider === "razorpay"
+                    ? "Choose any webhook secret now. After setup, Settings, under Payments, shows the webhook address to add in Razorpay. "
+                    : ""}
+                  Tany does not receive or store customer card details.
+                </p>
+              </>
+            )}
+
+            {stage === "plan" && (
               <>
                 <PlanPicker
                   industry={industry ?? "motors"}
@@ -854,6 +1125,7 @@ function OnboardShell({
   aside,
   footer,
   wide,
+  roomy = false,
   flush,
   showAside = true,
   balanced = false,
@@ -865,6 +1137,8 @@ function OnboardShell({
   /** Industry whose animation colour tints the whole page. */
   tinted?: ProductKey | null
   wide?: boolean
+  /** A wider form column without the full-height "wide" layout (the shop-type picker). */
+  roomy?: boolean
   flush?: boolean
   children: React.ReactNode
   aside: React.ReactNode
@@ -893,7 +1167,7 @@ function OnboardShell({
         <div className="flex justify-center gap-2 md:justify-start">
           <Link
             href="/"
-            aria-label="TanyApps home"
+            aria-label="Tany home"
             className="flex items-center gap-2 font-medium"
           >
             <Logo className="h-7" />
@@ -905,7 +1179,7 @@ function OnboardShell({
           <div
             className={cn(
               "flex min-h-0 w-full min-w-0 flex-col",
-              wide ? "max-w-2xl" : "max-w-sm"
+              wide || roomy ? "max-w-2xl" : "max-w-sm"
             )}
           >
             {children}
@@ -1261,9 +1535,11 @@ function Preview({
 
 function IndustryPreview({
   industry,
+  businessType,
   ...props
 }: {
   industry: IndustryKey
+  businessType?: string | null
   name: string
   city: string
   primary: string
@@ -1273,6 +1549,8 @@ function IndustryPreview({
 }) {
   return industry === "restaurants" ? (
     <RestaurantPreview {...props} />
+  ) : businessTypesFor(industry) ? (
+    <RetailPreview {...props} industry={industry} businessType={businessType} />
   ) : industry === "cabs" ? (
     <CabsPreview {...props} />
   ) : (
@@ -1281,8 +1559,11 @@ function IndustryPreview({
 }
 
 function Success({
+  businessType,
   url,
   billingNote,
+  gatewayResult,
+  connectRazorpay,
   industry,
   name,
   city,
@@ -1292,7 +1573,11 @@ function Success({
 }: {
   url: string
   billingNote: "authorised" | "later" | "free"
+  gatewayResult: "connected" | "failed" | "skipped"
+  /** Razorpay was skipped earlier, so it is offered once more. */
+  connectRazorpay: boolean
   industry: IndustryKey
+  businessType?: string | null
   name: string
   city: string
   primary: string
@@ -1311,6 +1596,7 @@ function Success({
       aside={
         <IndustryPreview
           industry={industry}
+          businessType={businessType}
           name={name}
           city={city}
           primary={primary}
@@ -1332,6 +1618,15 @@ function Success({
                 ? `Your ${TRIAL_DAYS}-day free trial has started.`
                 : `Your ${TRIAL_DAYS}-day free trial has started. Add a payment method before it ends to keep your showroom live.`}
           </p>
+          {gatewayResult === "failed" ? (
+            <p role="alert" className="text-xs text-balance text-destructive">
+              We could not save your payment gateway.{" "}
+              <Link href="/settings/payments" className="underline">
+                Connect it in Settings
+              </Link>
+              .
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center gap-2 rounded-lg border p-3">
           <span className="min-w-0 flex-1 truncate text-sm font-medium">
@@ -1347,13 +1642,21 @@ function Success({
                 () => toast.error("Could not copy")
               )
             }
-          >
+          ><HugeiconsIcon icon={Copy01Icon} strokeWidth={2} data-icon="inline-start" />
             Copy
           </Button>
         </div>
+        {connectRazorpay ? (
+          <div className="grid gap-2">
+            <RazorpayConnectButton className="w-full" label="Connect or create a Razorpay account" />
+            <p className="text-center text-xs text-muted-foreground">
+              One step left to take online payments. You can also do this later in Settings, under Payments.
+            </p>
+          </div>
+        ) : null}
         <Link
           href={ind.firstItemHref}
-          className={cn(buttonVariants({ size: "lg" }), "w-full")}
+          className={cn(buttonVariants({ size: "lg", variant: connectRazorpay ? "outline" : "default" }), "w-full")}
         >
           {ind.firstItemCta}
         </Link>

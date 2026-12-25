@@ -13,6 +13,8 @@ import { scopedDb } from "@/lib/db/scoped"
 import { requireRestaurant } from "@/lib/restaurant/guard"
 import { STATUS_LABEL, type OrderStatus } from "@/lib/restaurant/orders"
 import { cn } from "@/lib/utils"
+import { DeliveryTruck01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export const metadata = { title: "Live deliveries" }
 export const dynamic = "force-dynamic"
@@ -40,13 +42,13 @@ export default async function LiveDeliveriesPage() {
   const card = (o: (typeof delivery)[number]) => {
     const p = o.partnerId ? rider.get(o.partnerId) : null
     return (
-      <Link key={o.id} href={`/orders/${o.id}`} className="block rounded-xl border bg-card p-4 transition-colors hover:bg-muted/50">
+      <Link key={o.id} href={`/orders/${o.id}`} className="block card-surface p-4 transition-colors hover:bg-muted/50">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-medium">{o.code} · {o.customerName}</p>
             <p className="truncate text-sm text-muted-foreground">{o.address}{o.pincode ? ` · ${o.pincode}` : ""}</p>
           </div>
-          <Badge variant={o.status === "out_for_delivery" ? "default" : "secondary"}>{STATUS_LABEL[o.status as OrderStatus]}</Badge>
+          <Badge variant={o.status === "out_for_delivery" ? "live" : "secondary"}>{STATUS_LABEL[o.status as OrderStatus]}</Badge>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>{p ? `${p.name} · ${p.phone}` : "No rider yet"}</span>
@@ -59,7 +61,7 @@ export default async function LiveDeliveriesPage() {
   const section = (title: string, hint: string, list: typeof delivery, empty: string) => (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{title} <span className="text-sm font-normal text-muted-foreground">({list.length})</span></CardTitle>
+        <CardTitle>{title} <span className="text-sm font-normal text-muted-foreground">({list.length})</span></CardTitle>
         <CardDescription>{hint}</CardDescription>
       </CardHeader>
       <CardContent>{list.length === 0 ? <p className="text-sm text-muted-foreground">{empty}</p> : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{list.map(card)}</div>}</CardContent>
@@ -67,10 +69,10 @@ export default async function LiveDeliveriesPage() {
   )
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <AutoRefresh seconds={30} />
       <PageHeader title="Live deliveries" description="Delivery orders in progress. This page refreshes every 30 seconds.">
-        <Link href="/delivery-partners" className={cn(buttonVariants({ variant: "outline" }))}>Delivery partners</Link>
+        <Link href="/delivery-partners" className={cn(buttonVariants({ variant: "outline" }))}><HugeiconsIcon icon={DeliveryTruck01Icon} strokeWidth={2} data-icon="inline-start" />Delivery partners</Link>
       </PageHeader>
       {board.ok ? <LiveBoard initial={board} /> : null}
       {section("Out for delivery", "On the road right now.", out, "No orders are out for delivery.")}

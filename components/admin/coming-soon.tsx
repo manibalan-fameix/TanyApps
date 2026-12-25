@@ -1,15 +1,12 @@
 import { pageTitleFor } from "@/components/admin/nav-config"
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { EmptyState, PageHeader } from "@/components/restaurant/page-header"
 import { copy } from "@/lib/copy"
 
 export function ComingSoon({ path }: { path: string }) {
   return (
-    <Card className="max-w-lg">
-      <CardHeader>
-        <CardDescription>{pageTitleFor(path)}</CardDescription>
-        <CardTitle>{copy.admin.comingSoon.title}</CardTitle>
-        <CardDescription>{copy.admin.comingSoon.body}</CardDescription>
-      </CardHeader>
-    </Card>
+    <div className="flex w-full flex-col gap-6">
+      <PageHeader title={pageTitleFor(path)} />
+      <EmptyState title={copy.admin.comingSoon.title} body={copy.admin.comingSoon.body} />
+    </div>
   )
 }

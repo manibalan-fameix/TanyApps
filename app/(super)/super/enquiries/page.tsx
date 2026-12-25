@@ -7,7 +7,7 @@ export const metadata = { title: "Enquiries" }
 export default async function Page() {
   const rows = await loadEnquiries()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Enquiries"
         description="Messages guests sent to restaurants through their page."

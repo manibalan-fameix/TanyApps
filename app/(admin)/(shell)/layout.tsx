@@ -1,29 +1,38 @@
+import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { ConnectionBar } from "@/components/app/connection-bar"
+import { AppInstaller } from "@/components/app/install-app"
+import { NavProgress } from "@/components/app/nav-progress"
+import { PushKeeper } from "@/components/app/push-alerts"
+import { PhoneProvider } from "@/components/app/phone"
 import { AdminMobileNav } from "@/components/admin/mobile-nav"
-import { AdminBreadcrumb } from "@/components/admin/admin-breadcrumb"
-import { desc } from "drizzle-orm"
+import { AdminTopBar } from "@/components/admin/top-bar"
+import { eq, sql } from "drizzle-orm"
 
-import { OrderAlertsBell, OrderAlertsProvider } from "@/components/restaurant/order-alerts"
+import { OrderAlertsProvider } from "@/components/restaurant/order-alerts"
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { UploadProvider } from "@/components/capture/upload-provider"
 import { AppSidebar } from "@/components/app-sidebar"
 import type { RecentCar } from "@/components/nav-projects"
-import { ThemeToggle } from "@/components/theme-toggle"
-import { Separator } from "@/components/ui/separator"
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { SheetDock } from "@/components/ui/sheet"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { addableProducts } from "@/lib/auth/businesses"
 import { copy } from "@/lib/copy"
 import { getDealerContext } from "@/lib/auth/context"
-import { cars } from "@/lib/db/schema"
+import { recentCarLabel } from "@/lib/cars/title"
+import { cars, leads } from "@/lib/db/schema"
+import { accountShown } from "@/lib/auth/account"
 import { scopedDb } from "@/lib/db/scoped"
-import { tenantUrl } from "@/lib/env"
+import { siteUrl } from "@/lib/tenant/domains"
 import Link from "next/link"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import type { IndustryKey } from "@/lib/industries"
 import { billingState, effectivePlanKey } from "@/lib/billing/state"
 import { bookingsBanner, bookingsUsage } from "@/lib/cabs/limits"
 import { monthlyBookingCount, recordBookingsThreshold } from "@/lib/cabs/usage"
+import { isOrderIndustry, takesVisits, worksOnline } from "@/lib/verticals"
+import { getVertical } from "@/lib/verticals"
 
 const DEMO_CARS = [
   { id: "demo-1", year: 2017, regPrefix: "tn11", shortCode: "k7x2m" },
@@ -41,34 +50,36 @@ export default async function ShellLayout({ children }: { children: React.ReactN
 
   const dealerName = ctx.status === "ok" ? ctx.dealer.displayName : copy.brand.name
   const planLabel = ctx.status === "ok" ? ctx.plan.label : ""
-  const publicUrl = ctx.status === "ok" ? tenantUrl(ctx.dealer.slug) : "/"
-  const user = { name: ctx.user.name ?? "", email: ctx.user.email ?? "" }
+  const publicUrl = ctx.status === "ok" ? await siteUrl(ctx.dealer.slug) : "/"
+  const user = await accountShown(ctx.user, ctx.status === "ok" ? ctx.role : undefined)
 
   let recentCars: RecentCar[] = []
   if (ctx.status === "ok") {
     const rows = !ctx.dealerInDb
       ? DEMO_CARS
-      : await scopedDb(ctx.dealer.id).cars.select(undefined, { orderBy: [desc(cars.listedAt)], limit: 4 })
+      : await scopedDb(ctx.dealer.id).cars.select(undefined, { orderBy: [sql`${cars.listedAt} desc nulls last`], limit: 4 })
     // Only id, year, plate prefix and short code go to the client. Never the encrypted reg number.
+    // Drafts may have no year or plate yet: never print "null", fall back to the Cars list's own label.
     recentCars = rows.map((c) => ({
       id: c.id,
-      name: `${c.year} ${(c.regPrefix ?? "").toUpperCase()}`.trim(),
+      name: recentCarLabel(c.year, c.regPrefix, copy.admin.cars.untitled),
       shareUrl: `${publicUrl}${c.shortCode}`,
     }))
   }
 
   const billing = ctx.status === "ok" && ctx.dealerInDb ? billingState(ctx.dealer) : null
+  const page = getVertical(ctx.status === "ok" ? ctx.dealer.industry : null).pageNoun
   const banner =
     billing?.phase === "suspended"
-      ? { title: "Your showroom is offline", body: "Your free trial has ended. Add a payment method to bring it back online.", destructive: true }
+      ? { title: `Your ${page} is offline`, body: "Your free trial has ended. Add a payment method to bring it back online.", destructive: true }
       : billing?.phase === "grace"
-        ? { title: "Payment pending", body: "We could not collect your last payment. Your showroom stays online for a few days while we retry.", destructive: false }
+        ? { title: "Payment pending", body: `We could not collect your last payment. Your ${page} stays online for a few days while we retry.`, destructive: false }
         : billing?.paymentIssue
-          ? { title: "Your last payment failed", body: "Add a payment method again so your showroom is not taken offline.", destructive: true }
+          ? { title: "Your last payment failed", body: `Add a payment method again so your ${page} is not taken offline.`, destructive: true }
           : billing?.cancelling && billing.accessUntil
-            ? { title: "Your plan is cancelled", body: `Your showroom stays online until ${billing.accessUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, then goes offline.`, destructive: false }
+            ? { title: "Your plan is cancelled", body: `Your ${page} stays online until ${billing.accessUntil.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, then goes offline.`, destructive: false }
         : billing?.phase === "trial" && !billing.hasPaymentMethod && billing.daysLeft <= 7
-          ? { title: `${billing.daysLeft} ${billing.daysLeft === 1 ? "day" : "days"} left in your free trial`, body: "Add a payment method to keep your showroom online. You are not charged until the trial ends.", destructive: false }
+          ? { title: `${billing.daysLeft} ${billing.daysLeft === 1 ? "day" : "days"} left in your free trial`, body: `Add a payment method to keep your ${page} online. You are not charged until the trial ends.`, destructive: false }
           : null
 
   // Cab operators see how much of the month's bookings allowance is used. It is a soft limit: customers are never turned away.
@@ -81,33 +92,52 @@ export default async function ShellLayout({ children }: { children: React.ReactN
     await recordBookingsThreshold(db, usage, now).catch(() => false)
   }
 
-  const restaurant = ctx.status === "ok" && ctx.dealer.industry === "restaurants"
+  const restaurant = ctx.status === "ok" && isOrderIndustry(ctx.dealer.industry)
+  // Showrooms get a bell too: it counts enquiries nobody has picked up yet. Only the number leaves the server.
+  const newLeads =
+    ctx.status === "ok" && ctx.dealer.industry === "motors"
+      ? ctx.dealerInDb
+        ? await scopedDb(ctx.dealer.id).leads.count(eq(leads.status, "new")).catch(() => 0)
+        : 0
+      : null
   const switcher =
     ctx.status === "ok" && ctx.businesses
       ? {
           active: { id: ctx.dealer.id, name: ctx.dealer.displayName, industry: ctx.dealer.industry, logoUrl: ctx.dealer.logoUrl },
           businesses: ctx.businesses,
           addable: addableProducts(ctx.businesses, ctx.user.email),
+          canAddBranch: ctx.role === "owner" && ctx.dealerInDb,
         }
       : undefined
+  const industry = ctx.status === "ok" ? (ctx.dealer.industry as IndustryKey) : undefined
+  const online = ctx.status === "ok" && worksOnline(ctx.dealer.industry, ctx.dealer.businessType)
+  // The menu stays collapsed or open between visits (the cookie is written by SidebarProvider).
+  const menuOpen = (await cookies()).get("sidebar_state")?.value !== "false"
   const shell = (
-    <SidebarProvider>
-      <AppSidebar switcher={switcher} dealerName={dealerName} dealerLogoUrl={ctx.status === "ok" ? ctx.dealer.logoUrl : null} planLabel={planLabel} publicUrl={publicUrl} user={user} recentCars={recentCars} industry={ctx.status === "ok" ? (ctx.dealer.industry as IndustryKey) : undefined} />
-      <SidebarInset>
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background/90 pt-[var(--safe-area-inset-top)] backdrop-blur max-md:border-b max-md:border-border md:static md:h-16 md:bg-transparent md:pt-0 md:backdrop-blur-none">
-          <div className="flex items-center gap-2 px-4 md:px-10">
-            <SidebarTrigger className="-ml-1 max-md:hidden" />
-            <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-auto max-md:hidden" />
-            <AdminBreadcrumb dealerName={dealerName} />
-          </div>
-          <div className="ml-auto flex items-center gap-1 px-4 md:px-10">
-            {restaurant ? <OrderAlertsBell /> : null}
-            <ThemeToggle />
-          </div>
+    // Cloudflare-style frame: the white sidebar runs the full height on the left (logo, business switcher and search at its top),
+    // and the white top bar spans only the grey page beside it. --header-height (58px) lines the bar up with the sidebar's top cell.
+    <SidebarProvider data-backend="" defaultOpen={menuOpen} data-store-backend="" className="[--header-height:--spacing(14.5)]">
+      <AppSidebar switcher={switcher} dealerName={dealerName} dealerLogoUrl={ctx.status === "ok" ? ctx.dealer.logoUrl : null} planLabel={planLabel} user={user} recentCars={recentCars} industry={industry} online={online} />
+      {/* Store backend canvas: a grey page with white cards in a centred column. */}
+      <SidebarInset className="min-w-0 bg-(--backend-canvas)">
+        <header className="sticky top-0 z-30 w-full shrink-0 border-b border-border bg-card pt-[var(--safe-area-inset-top)] md:pt-0">
+          <AdminTopBar
+            industry={industry}
+            online={online}
+            dealerName={dealerName}
+            publicUrl={publicUrl}
+            user={user}
+            switcher={switcher ? { ...switcher, planLabel } : undefined}
+            showUpgrade={billing?.phase === "free" || billing?.phase === "trial"}
+            orderAlerts={restaurant}
+            newLeads={newLeads}
+            assistant={restaurant && ctx.status === "ok" && ctx.dealerInDb ? { enabled: ctx.plan.assistant } : null}
+          />
+          <ConnectionBar />
         </header>
         {/* Uploads run for the whole admin session, so they carry on while the dealer navigates. */}
         <UploadProvider>
-          <div className="flex flex-1 flex-col gap-4 p-4 pt-4 pb-[calc(5.5rem+var(--safe-area-inset-bottom))] md:px-10 md:pt-0 md:pb-8">
+          <div data-backend-column className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-4 p-4 pt-4 pb-[calc(1.5rem+var(--safe-area-inset-bottom))] md:gap-7 md:px-8 md:pt-8 md:pb-12">
             {banner ? (
               <Alert variant={banner.destructive ? "destructive" : "default"}>
                 <AlertTitle>{banner.title}</AlertTitle>
@@ -135,9 +165,18 @@ export default async function ShellLayout({ children }: { children: React.ReactN
         </UploadProvider>
       </SidebarInset>
       <PullToRefresh />
-      <AdminMobileNav publicUrl={publicUrl} industry={ctx.status === "ok" ? (ctx.dealer.industry as IndustryKey) : undefined} />
+      <NavProgress />
+      <AppInstaller />
+      {(restaurant || newLeads !== null) && ctx.status === "ok" && ctx.dealerInDb ? <PushKeeper shopId={ctx.dealer.id} /> : null}
+      <AdminMobileNav industry={industry} online={online} />
     </SidebarProvider>
   )
   // Restaurants hear about new orders on every page, not only on the Orders screen.
-  return restaurant ? <OrderAlertsProvider>{shell}</OrderAlertsProvider> : shell
+  const onPhone = /Mobi/.test((await headers()).get("user-agent") ?? "")
+  return (
+    <PhoneProvider guess={onPhone}>
+      <SheetDock>{restaurant ? <OrderAlertsProvider visits={ctx.status === "ok" && takesVisits(ctx.dealer.industry)}>{shell}</OrderAlertsProvider> : shell}</SheetDock>
+    </PhoneProvider>
+  )
 }
+

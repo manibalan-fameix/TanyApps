@@ -1,15 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import {
-  ArrowLeft01Icon,
-  Car01Icon,
-  ChartLineData01Icon,
-  CheckmarkBadge01Icon,
-  ShoppingBag01Icon,
-  StarIcon,
-  UserMultiple02Icon,
-  Wallet01Icon,
-} from "@hugeicons/core-free-icons"
+import { ArrowLeft01Icon, ArrowUpRight01Icon, Car01Icon, ChartLineData01Icon, CheckmarkBadge01Icon, ShoppingBag01Icon, StarIcon, UserMultiple02Icon, Wallet01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { DealerMark } from "@/components/dealer-mark"
@@ -76,6 +67,7 @@ import {
   loadZones,
 } from "@/lib/super/queries"
 import { cn } from "@/lib/utils"
+import { isOrderIndustry } from "@/lib/verticals"
 
 export const metadata = { title: "Business" }
 
@@ -126,7 +118,7 @@ function Panel({
     <Card>
       <CardHeader>
         <CardDescription>{hint}</CardDescription>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
@@ -145,7 +137,7 @@ export default async function BusinessPage({
   const b = await loadBusiness(id)
   if (!b) notFound()
   const r = b.row
-  const restaurant = r.industry === "restaurants"
+  const restaurant = isOrderIndustry(r.industry)
   const url = tenantUrl(r.slug)
   const plan = getPlan(r.plan)
 
@@ -175,10 +167,10 @@ export default async function BusinessPage({
   const base = `/super/businesses/${id}`
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title={r.name}
-        description={`${label(r.industry)} · ${r.city} · joined ${fmtDate(r.createdAt)} · last active ${r.lastActivityAt ? fmtDate(r.lastActivityAt) : "never"}`}
+        detail={`${label(r.industry)} · ${r.city} · joined ${fmtDate(r.createdAt)} · last active ${r.lastActivityAt ? fmtDate(r.lastActivityAt) : "never"}`}
       >
         <Link
           href="/super/businesses"
@@ -194,7 +186,7 @@ export default async function BusinessPage({
           className={cn(buttonVariants())}
         >
           Open public page
-        </a>
+        <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} data-icon="inline-end" /></a>
       </PageHeader>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -261,6 +253,7 @@ export default async function BusinessPage({
                 ["Public address", url],
                 ["Phone", r.phone],
                 ["City", r.city],
+                ["GST number", b.gstin ? <span className="font-mono">{b.gstin}</span> : "Not added"],
                 ["Email", text(b.profile.email)],
                 ["Address", text(b.profile.address)],
                 ["Tagline", text(b.profile.tagline)],
@@ -582,7 +575,7 @@ async function Overview({
       <Card>
         <CardHeader>
           <CardDescription>Last {days} days</CardDescription>
-          <CardTitle className="text-base">
+          <CardTitle>
             {restaurant ? "Sales" : "Leads"}
           </CardTitle>
         </CardHeader>
@@ -694,7 +687,7 @@ async function DeliveryTab({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Riders</h2>
+        <h2 className="type-subsection">Riders</h2>
         {partners.length ? (
           <PartnersGrid rows={partners} scoped />
         ) : (
@@ -705,7 +698,7 @@ async function DeliveryTab({ id }: { id: string }) {
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Delivery zones</h2>
+        <h2 className="type-subsection">Delivery zones</h2>
         {zones.length ? (
           <ZonesGrid rows={zones} scoped />
         ) : (
@@ -727,7 +720,7 @@ async function FeedbackTab({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Reviews</h2>
+        <h2 className="type-subsection">Reviews</h2>
         {reviews.length ? (
           <ReviewsGrid rows={reviews} scoped />
         ) : (
@@ -738,7 +731,7 @@ async function FeedbackTab({ id }: { id: string }) {
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Enquiries</h2>
+        <h2 className="type-subsection">Enquiries</h2>
         {enquiries.length ? (
           <EnquiriesGrid rows={enquiries} scoped />
         ) : (
@@ -760,7 +753,7 @@ async function MarketingTab({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Coupons</h2>
+        <h2 className="type-subsection">Coupons</h2>
         {coupons.length ? (
           <CouponsGrid rows={coupons} scoped />
         ) : (

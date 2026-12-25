@@ -7,7 +7,7 @@ export const metadata = { title: "Orders" }
 export default async function Page() {
   const rows = await loadOrders()
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Orders"
         description="Every guest order across all restaurants."

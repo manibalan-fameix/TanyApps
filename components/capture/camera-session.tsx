@@ -100,7 +100,7 @@ export function CameraSession({
       <header className="flex items-start justify-between gap-3 p-4">
         <div className="min-w-0">
           <p className="text-xs text-white/70">{t.counter(index + 1, angles.length)}</p>
-          <h2 className="text-lg font-semibold" aria-live="polite">
+          <h2 className="type-section" aria-live="polite">
             {meta.label}
           </h2>
           <p className="text-sm text-white/80">{meta.hint}</p>

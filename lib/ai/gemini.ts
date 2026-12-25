@@ -90,3 +90,49 @@ export async function* streamText(
     }
   }
 }
+
+// ---------- function calling ----------
+
+/** A function the model may ask to run, described with an OpenAPI-style schema. */
+export type GeminiFunction = { name: string; description: string; parameters?: Record<string, unknown> }
+export type GeminiCall = { name: string; args: Record<string, unknown> }
+export type GeminiToolPart =
+  | { text: string }
+  | { functionCall: GeminiCall }
+  | { functionResponse: { name: string; response: Record<string, unknown> } }
+export type GeminiToolContent = { role: "user" | "model"; parts: GeminiToolPart[] }
+
+/** What one model turn produced: functions it wants run (answer them and ask again), or its reply. */
+export type GeminiTurn = { calls: GeminiCall[]; text: string; parts: GeminiToolPart[] }
+
+/**
+ * One turn with functions on offer. The caller runs any calls, appends the model's parts and a `functionResponse` part for each,
+ * and calls again until the model answers in text. Resolves to null when the model was blocked or cut off.
+ */
+export async function generateTurn(
+  fetchFn: GeminiFetch,
+  apiKey: string,
+  model: string,
+  req: { system: string; contents: GeminiToolContent[]; functions: GeminiFunction[]; maxOutputTokens: number; signal?: AbortSignal },
+): Promise<GeminiTurn | null> {
+  const { url, headers } = target(apiKey, model, "generateContent")
+  const res = await fetchFn(url, {
+    method: "POST",
+    headers,
+    signal: req.signal,
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: req.system }] },
+      contents: req.contents,
+      ...(req.functions.length ? { tools: [{ functionDeclarations: req.functions }], toolConfig: { functionCallingConfig: { mode: "AUTO" } } } : {}),
+      generationConfig: { maxOutputTokens: req.maxOutputTokens, temperature: 0.2, thinkingConfig: { thinkingBudget: 0 } },
+    }),
+  })
+  if (!res.ok) throw new GeminiError(res.status)
+  type ToolCandidate = { content?: { parts?: GeminiToolPart[] }; finishReason?: string }
+  const candidate = ((await res.json()) as { candidates?: ToolCandidate[] }).candidates?.[0]
+  if (!candidate || (candidate.finishReason && candidate.finishReason !== "STOP")) return null
+  const parts = candidate.content?.parts ?? []
+  const calls = parts.flatMap((p) => ("functionCall" in p ? [{ name: p.functionCall.name, args: p.functionCall.args ?? {} }] : []))
+  const text = parts.map((p) => ("text" in p ? p.text : "")).join("").trim()
+  return { calls, text, parts }
+}

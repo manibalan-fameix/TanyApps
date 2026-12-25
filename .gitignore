@@ -56,3 +56,10 @@ next-env.d.ts
 
 # Duplicate agent skills
 .agents/
+certificates/
+
+# Emails written by the local "folder" email provider (lib/email/providers/folder.ts)
+/.emails/
+
+# Python bytecode (deploy/tryon)
+__pycache__/

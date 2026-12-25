@@ -21,7 +21,8 @@ export const motors: Vertical = {
   // Razorpay's list has no "automobile" category; car dealers are an ecommerce subcategory (checked 2026-10-21).
   razorpay: { category: "ecommerce", subcategory: "automobile_and_truck_dealers" },
   paymentsPurpose: "buyers can pay a booking amount online",
-  tenantMobileNav: true,
+  // The showroom shell (components/motos/store/shell.tsx) draws its own retail-style phone bar.
+  tenantMobileNav: false,
   liveMessage: "Your showroom has its own link. Add a car and share it on WhatsApp and Instagram.",
   welcomeCta: "Add my first car",
   welcomeSteps: [

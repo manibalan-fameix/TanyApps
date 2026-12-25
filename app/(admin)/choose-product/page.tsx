@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { selectBusiness } from "@/lib/auth/actions"
 import { addableProducts } from "@/lib/auth/businesses"
 import { getDealerContext } from "@/lib/auth/context"
+import { groupBusinesses } from "@/lib/dealers/branches"
 import { productForIndustry } from "@/lib/products"
 import type { IndustryKey } from "@/lib/verticals"
 
@@ -21,7 +22,8 @@ export default async function ChooseProductPage() {
   const ctx = await getDealerContext()
   if (ctx.status === "anonymous") redirect("/login")
   if (ctx.status === "no-dealer") redirect("/onboarding")
-  const businesses = ctx.businesses ?? []
+  const businesses = groupBusinesses(ctx.businesses ?? []).flatMap((g) => g.businesses)
+  const branches = businesses.some((b) => b.branch)
   // Nothing to choose between.
   if (businesses.length < 2) redirect("/dashboard")
   const addable = addableProducts(businesses, ctx.user.email)
@@ -32,8 +34,8 @@ export default async function ChooseProductPage() {
         <Logo className="h-9 self-center" />
         <Card>
           <CardHeader className="text-center">
-            <CardTitle className="text-xl">Which product do you want to open?</CardTitle>
-            <CardDescription>Your account runs more than one Tany product. You can switch any time from the menu at the top left.</CardDescription>
+            <CardTitle className="text-xl">{branches ? "Which business do you want to open?" : "Which product do you want to open?"}</CardTitle>
+            <CardDescription>{branches ? "Your account runs more than one business." : "Your account runs more than one Tany product."} You can switch any time from the menu at the top left.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {businesses.map((b) => (
@@ -42,14 +44,14 @@ export default async function ChooseProductPage() {
                   <DealerMark name={b.name} logoUrl={b.logoUrl} className="size-10" />
                   <span className="grid flex-1 leading-tight">
                     <span className="truncate text-base font-medium">{b.name}</span>
-                    <span className="truncate text-xs font-normal text-muted-foreground">{productForIndustry(b.industry as IndustryKey).name}</span>
+                    <span className="truncate text-xs font-normal text-muted-foreground">{productForIndustry(b.industry as IndustryKey).name}{b.branch ? ` · ${b.branch.name}` : ""}</span>
                   </span>
                   <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4 text-muted-foreground" />
                 </Button>
               </form>
             ))}
             {addable.map((industry) => (
-              <Button key={industry} variant="ghost" className="justify-start gap-3 text-muted-foreground" render={<Link href={`/onboarding?industry=${industry}`} />}>
+              <Button key={industry} nativeButton={false} variant="ghost" className="justify-start gap-3 text-muted-foreground" render={<Link href={`/onboarding?industry=${industry}`} />}>
                 <HugeiconsIcon icon={AddCircleIcon} strokeWidth={2} className="size-4" />
                 Add {productForIndustry(industry).name}
               </Button>

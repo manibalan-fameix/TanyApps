@@ -89,3 +89,56 @@ export function createFirebaseOtpClient(opts: FirebaseOtpOptions): PhoneOtpClien
     },
   }
 }
+
+/** A demo number on a development server: nothing is sent, and the server checks the fixed code. */
+export function createDemoOtpClient(): PhoneOtpClient {
+  let phone = ""
+  return {
+    name: "demo",
+    async send(phoneE164) {
+      phone = phoneE164
+    },
+    async confirm(code) {
+      return `${phone}:${code}`
+    },
+    reset() {
+      phone = ""
+    },
+  }
+}
+
+/** A code the server refused, with words to show as they are. `off` means WhatsApp cannot be used here: offer an SMS code. */
+export class OtpRefused extends Error {
+  constructor(message: string, public off = false) {
+    super(message)
+    this.name = "OtpRefused"
+  }
+}
+
+/**
+ * Codes from the shop's own WhatsApp number (Growth and up), sent and checked by Tany at /api/id/code. The challenge stays in this
+ * page; the server signed it and cannot be fooled by a changed one.
+ */
+export function createWhatsAppOtpClient(host: string): PhoneOtpClient {
+  let challenge = ""
+  const call = async (payload: Record<string, unknown>) => {
+    const res = await fetch("/api/id/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ host, ...payload }) })
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; off?: boolean; challenge?: string; proof?: string } | null
+    if (!data?.ok) throw new OtpRefused(data?.error || "Something went wrong. Please try again.", data?.off === true)
+    return data
+  }
+  return {
+    name: "whatsapp",
+    async send(phone) {
+      if (!INDIA_MOBILE.test(phone)) throw { code: "auth/invalid-phone-number" }
+      challenge = (await call({ action: "send", phone })).challenge ?? ""
+    },
+    async confirm(code) {
+      if (!challenge) throw { code: "auth/invalid-verification-code" }
+      return (await call({ action: "check", challenge, code })).proof ?? ""
+    },
+    reset() {
+      challenge = ""
+    },
+  }
+}
